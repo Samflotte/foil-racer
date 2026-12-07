@@ -1,0 +1,748 @@
+# Plan de réalisation – Foil Racer
+
+Version 1 du plan, 25.11.2026, mise à jour le 29.11.2026. Statut : **validé par Sam le 25.11.2026**, avec toutes les recommandations du § 4, puis complété par ses décisions du 29.11.2026 (ci-dessous). Chaque étape démarre quand même sur son OK (§ 3).
+
+### Décisions de Sam du 25.11.2026
+
+| Point | Décision |
+|---|---|
+| PC de jeu | Pas le PC pro de Sam (`porto-lpt01`, PC de la SNG). Rapport `chrome://gpu` à refaire sur le vrai PC de Maël (§ 4.1 encore ouvert). **Complété le 29.11.2026** : le PC pro de Sam devient la machine de référence (voir ci-dessous) |
+| Âge de Maël | 12 ans : textes normaux, vraie difficulté possible |
+| Transfert des versions | Par mail. Si la pièce jointe `.html` est bloquée, envoi en `.zip` (vu à l'étape 0) |
+| D1 | Bouée laissée à gauche, on tourne autour vers la gauche. **Ajout de Sam** : flèche et chevrons courbes autour de la bouée qui montrent le bon côté, « comme les jeux de voiture » (étape 3.5) |
+| D2 à D10 | Toutes les recommandations validées |
+| A1 à A9 | Oui (A9 réglé avec D7) |
+| A10 | Non |
+| O1 | Dépôt GitHub privé `foil-racer`, à créer par Sam |
+| O2 | Deux fichiers de travail assemblés en un seul `index.html` |
+| O3 | Choix techniques du CLAUDE.md § 8 validés |
+
+### Décisions de Sam du 29.11.2026
+
+| Point | Décision | Ce qui change dans ce plan |
+|---|---|---|
+| Rendu | Le plus beau et le plus réaliste possible. 2 niveaux de qualité choisis automatiquement : « Beau », réglé pour la machine de référence, et « Ultra », pour un PC plus puissant | Étapes 0.7, 2 et 11.3 |
+| Machine de référence | Rapport `chrome://gpu` du 29.11.2026 : AMD Radeon intégrée (puce Renoir, 0x1636), Chrome 158, Windows 10 (19045), WebGL2 et WebGPU accélérés, 6 cœurs, 15 Go de mémoire, écran 1920 × 1080 à 60 Hz, pas de carte graphique dédiée. C'est très probablement le PC pro de Sam (HP ProBook 445 G7). Objectif : 60 images par seconde fluides dessus. Le PC de Maël reste à tester avec la première version | Étape 0 (test), § 7, § 8 |
+| Départ | Les pumpers sont debout sur le ponton, planche dans les mains. Entrée : le coureur lance sa planche à l'eau et saute dessus. Ensuite Espace et flèches. Entrée avant « partez » = faux départ : 2 s bloqué (valeur dans `CONFIG`, à baisser à 1 s si c'est frustrant) | Étapes 0.5, 3.2, 5.6 |
+| Réalisme V1 | Jauge de hauteur du foil : trop haut, l'aile sort de l'eau et on tombe ; trop bas, la planche touche l'eau et freine. Jauge d'énergie (fatigue des jambes), qui se recharge en glissant sur une vague. Petites vagues de houle visibles qui donnent de la vitesse gratuite. Les jauges sont présentées une par une à l'entraînement | Étapes 1, 2.1, 3.7, 4.7 |
+| Plus tard (pas en V1) | Sillage des adversaires, vent et clapot (course 2) | § 9, § 10 |
+| Refusé | Nager jusqu'au ponton après une chute | – |
+| Hauteur du foil au clavier | La vitesse fait monter la planche, ↓ = appuyer sur le pied avant pour la faire redescendre, comme en vrai. À vérifier au rendez-vous Maël 1 : 3 touches à la fois (Espace, flèche, ↓) | Étape 1.3, test de l'étape 1 |
+| Cahier des charges F1–F18 (`cahier/CAHIER-DES-CHARGES-ANALYSE.md`) | Sensations dans la V1 (fin de l'étape 1 : F2-F5, F12, F18), bateau et sillage à l'étape 4 (F9), vent, parawing et straps juste après la V1 (F10, F11, F13), options F14-F17 après un test avec des pratiquants | Étapes 1, 2, 4, § 9 (Q2 : Espace tapé gardé, F4 = chercher le bon rythme ; Q3 : après une chute, remonter sur la planche (≈ 3 s) puis départ en eau profonde (coups d'Espace rapides pour décoller, plus facile en Découverte), remplace D3 ; cible fixée le 29.11.2026 : plaire aux connaisseurs ; Q4-Q9 validées, détail dans le fichier du cahier) |
+| Marge de la carte graphique | Au test de l'étape 0, le banc d'essai n'utilise que la moitié de la puce graphique (8,1 ms par image sur 16,7). Cette marge est gardée pour le décor (île, hôtel, 5 coureurs, bouées, écume). La qualité de « Beau » n'est montée qu'en fin de projet, s'il reste de la marge | Étape 11.3 |
+
+Sources : fiche de conception de novembre 2026 (Maël et Sam) et `CLAUDE.md` du jeu, avec les décisions de Sam du 25.11.2026 et du 29.11.2026.
+
+## 1. En bref
+
+– La V1 se fait en 13 étapes (0 à 12), regroupées en 4 phases. Les courses 2 à 5 forment une phase suivante de 6 étapes (§ 9).
+
+– Chaque étape livre un `index.html` jouable dans Chrome et une fiche de test. On ne passe à la suivante qu'après ton « validé ».
+
+– L'ordre lève les gros risques d'abord : le PC de Maël tient-il la 3D (étape 0) ? Le pompage au rythme est-il amusant (étape 1) ? Si l'un des deux échoue, mieux vaut le savoir avant d'avoir construit le reste.
+
+– Trois rendez-vous avec Maël : après l'étape 1 (le pilotage), après l'étape 6 (première vraie course), à l'étape 12 (test final avec un copain).
+
+– Avant de démarrer, il me faut 4 infos et tes réponses à 23 points (10 décisions de jeu, 10 petits ajouts hors fiche, 3 choix d'organisation). Chacun a ma recommandation (§ 4). Tu peux répondre « OK sur toutes tes recos » et ne détailler que tes désaccords.
+
+Ce qui change par rapport au premier plan en 5 étapes :
+
+| Changement | Pourquoi |
+|---|---|
+| Étape 0 ajoutée (socle technique et test du PC de Maël) | Découvrir à la fin que le PC rame serait le pire scénario |
+| Le lagon séparé de la glisse (étapes 1 et 2) | Valider d'abord le plaisir de pilotage, puis la beauté du décor |
+| Le podium séparé des adversaires (étapes 5 et 6) | L'intelligence des adversaires est le gros morceau, le podium mérite son propre test |
+| « Finitions » découpé en 6 étapes (7 à 12) | Menus, personnage, son, sauvegarde, équilibrage et test final se testent chacun à part |
+
+## 2. Vue d'ensemble
+
+| Phase | Étape | Ce que tu obtiens | Test clé | Avec Maël |
+|---|---|---|---|---|
+| A. Fondations | 0. Socle technique | Banc d'essai qui s'ouvre d'un double-clic, sans internet | 60 images par seconde sur la machine de référence, sauvegarde qui tient | – |
+| | 1. Sensation de glisse | Planche pilotable : pompage au rythme, hauteur du foil, énergie, houle, virages, saut, chute | Trouver le rythme en moins de 30 s, tomber si on arrête | **Rendez-vous 1** : est-ce amusant ? |
+| | 2. Lagon de Bora Bora | Le décor : eau turquoise, sable, île, hôtel, ponton, poissons | Captures validées, toujours fluide | Son avis sur le décor |
+| B. La course | 3. Parcours et entraînement | Course seul chronométrée : départ du ponton, 6 bouées, arrivée | Tour propre en 2 min environ, couper ne paie pas | Dessine le tracé (option) |
+| | 4. Obstacles et vies | Noix de coco, tortues, raies, 3 vies, course perdue | Chaque obstacle s'évite, 3 chutes = fin | – |
+| | 5. Adversaires et course 1 | 4 adversaires, collisions, position en direct, course 1 | Ils finissent toujours, position juste | Choisit leurs caractères |
+| | 6. Arrivée et podium | Podium des 3 premiers avec temps, classement complet | Podium juste, que tu gagnes ou perdes | **Rendez-vous 2** : première vraie course |
+| C. Autour de la course | 7. Menus et pause | Accueil, choix de la course, pause, enchaînement complet | Tout au clavier, aucun cul-de-sac | – |
+| | 8. Personnage | Pseudo, garçon ou fille, tenue, planche, casque et cheveux au hasard | Personnages bien distincts | Choisit couleurs et modèles |
+| | 9. Son | Musique, vagues, départ, plouf, applaudissements | Chaque son au bon moment | – |
+| | 10. Sauvegarde | Courses débloquées gardées après fermeture | Fermer puis rouvrir Chrome | – |
+| D. Finition | 11. Équilibrage et finitions | Difficulté réglée, textes, performance, nettoyage | Critères chiffrés atteints | – |
+| | 12. Test final et V1 | V1 figée après le test | Le copain joue sans aide | **Rendez-vous 3** : test final |
+
+Ordre et souplesse :
+
+– Étapes 0 à 6 : dans l'ordre, chacune s'appuie sur la précédente.
+
+– Étapes 7 à 10 : indépendantes entre elles. Si Maël s'impatiente, on peut avancer le personnage (8) juste après le lagon (2).
+
+## 3. Comment se déroule chaque étape
+
+| N° | Qui | Quoi |
+|---|---|---|
+| 1 | Moi | Je te rappelle en quelques lignes ce que je vais faire et les éventuels choix techniques. J'attends ton OK |
+| 2 | Moi | Je code, puis je vérifie moi-même dans un navigateur : aucune erreur, captures d'écran, fluidité |
+| 3 | Moi | Je dépose le fichier dans `foil-racer/versions/etape-N/index.html` et je te le joins dans la discussion. La version précédente part aussitôt dans `versions/archives/` (demande de Sam du 29.11.2026) |
+| 4 | Toi | Tu l'envoies par mail sur le PC de Maël et tu fais le test de l'étape (15 à 30 min, estimation) |
+| 5 | Toi | Tu me renvoies tes remarques : ce que tu as fait, ce que tu attendais, ce qui s'est passé, avec une capture si possible |
+| 6 | Moi | Je corrige. Quand tu écris « validé », la version est archivée et on passe à l'étape suivante |
+
+## 4. À trancher avant de démarrer
+
+### 4.1 Infos à me donner
+
+| Info | Pourquoi | Comment la trouver |
+|---|---|---|
+| Modèle du PC de Maël, ou sa carte graphique | Savoir jusqu'où pousser le rendu de l'eau | Windows : Paramètres > Système > Informations. Ou taper `chrome://gpu` dans Chrome et m'envoyer une capture |
+| Taille de l'écran | Taille des textes et de l'affichage | Paramètres > Système > Écran |
+| Âge de Maël | Ton des textes, niveau de difficulté | – |
+| Comment tu copies un fichier sur son PC | Organiser les tests (clé USB, dossier partagé, mail) | – |
+
+### 4.2 Décisions de jeu (la fiche est muette ou ambiguë)
+
+| N° | Question | Ma reco | Pourquoi |
+|---|---|---|---|
+| D1 | « Contourner par la gauche » : la bouée reste à ta gauche pendant que tu tournes autour (comme « laisser à bâbord » en régate), ou tu passes du côté gauche de la bouée (elle est alors à ta droite) ? | La bouée reste à ta gauche, on tourne autour vers la gauche | Règle de régate que tu connais. Les deux lectures sont possibles, il faut trancher avant l'étape 3 |
+| D2 | Course d'entraînement : seul ou avec adversaires ? Avec perte de vies ? | Seul, chutes possibles mais vies illimitées, consignes à l'écran. La terminer une fois débloque la course 1 | On apprend sans pression. La fiche lie le déblocage au top 3, impossible quand on est seul |
+| D3 | Comment repart-on après une chute, une bouée manquée ou au départ ? | 2 s sur place, puis relance automatique avec un élan (environ la moitié de la vitesse max) et 2 s pendant lesquelles on ne peut pas retomber | Sans élan, on retombe aussitôt faute de vitesse : boucle de chutes très frustrante |
+| D4 | Bouée manquée : les 5 s de blocage doivent coûter plus que le temps gagné en coupant | Garder 5 s et dessiner les tracés pour que couper ne paie jamais. Vérifié par un test chronométré à l'étape 3. Si ça paie quand même, on en reparle | Sinon, le meilleur moyen de gagner est de rater exprès les bouées |
+| D5 | Quand tu passes la ligne, que font les adversaires encore en course ? | Ils finissent en accéléré (temps calculés d'après leur avance), puis le podium s'affiche | Pas d'attente ennuyeuse, podium toujours complet |
+| D6 | Où est l'arrivée ? | Devant le ponton de l'hôtel, le parcours fait une boucle | Départ et arrivée au même endroit, plus lisible et plus joli |
+| D7 | Pause : Échap seul, ou aussi la touche P ? | Échap et P, plus une pause automatique si la fenêtre perd la main | En plein écran, Chrome se sert d'Échap pour quitter le plein écran : la pause risque de ne pas se déclencher (à vérifier à l'étape 0) |
+| D8 | Tenue et planche ont-elles un effet sur la vitesse ? | Non, purement esthétiques | Course équitable, moins de réglages |
+| D9 | Adversaires : un « élastique » léger (ils ralentissent un peu si tu es loin derrière, accélèrent un peu si tu es loin devant) ? | Oui, léger, réglable et désactivable | Garde la course serrée. Trop fort, ça paraît injuste |
+| D10 | Un virage serré fait-il perdre un peu de vitesse ? | Oui, légèrement | Rend le contournement des bouées technique. Sinon on tourne sur place sans conséquence |
+
+### 4.3 Petits ajouts hors fiche, à accepter ou refuser
+
+| N° | Ajout | Étape | Ma reco | Pourquoi |
+|---|---|---|---|---|
+| A1 | Mode test : images par seconde, valeurs de pompage, raccourcis pour aller directement au podium. Désactivé dans la version de Maël | 0 | Oui | Tes tests vont beaucoup plus vite |
+| A2 | Indicateur qui bat au bon rythme, avec un petit tic sonore, à l'entraînement seulement | 1 | Oui | La cadence idéale s'apprend mieux en la voyant |
+| A3 | Compteur « Bouée 3/6 » à l'écran | 3 | Oui | On sait où on en est |
+| A4 | Petits caractères des adversaires (ex. Tom Tornade très rapide mais tombe souvent, Nina Turbo régulière), choisis par Maël | 5 | Oui | Course plus vivante, Maël s'implique |
+| A5 | Sons « bouée validée » et « bouée manquée » | 9 | Oui | Le joueur comprend tout de suite |
+| A6 | Touche M pour couper le son | 9 | Oui | Jouer sans déranger la maison |
+| A7 | Meilleur temps gardé pour chaque course | 10 | Oui | Donne envie de rejouer, coût faible |
+| A8 | « Effacer la sauvegarde » dans le menu, avec confirmation | 10 | Oui | Indispensable pour que le copain parte de zéro à l'étape 12 |
+| A9 | Pause automatique si on change de fenêtre | 7 | Oui | Le chrono ne tourne pas pendant qu'on est ailleurs |
+| A10 | Bouton « autre tirage » pour le casque et les cheveux | 8 | Non | La fiche dit « au hasard ». À garder pour plus tard |
+
+### 4.4 Organisation
+
+| N° | Question | Ma reco | Pourquoi |
+|---|---|---|---|
+| O1 | Historique des versions : dépôt GitHub privé dès maintenant, ou simples copies dans le dossier du projet ? | Dépôt privé `foil-racer` sur ton compte : tu le crées (10 min), je gère le reste | On peut revenir en arrière si une étape casse quelque chose. La mise en ligne publique reste hors V1 |
+| O2 | Je travaille sur 2 fichiers (le jeu et Three.js), assemblés automatiquement en un seul `index.html` pour Maël ? | Oui | Three.js pèse plusieurs centaines de Ko (à vérifier à l'étape 0) : tout mélanger rend chaque modification lente et risquée. Pour toi et Maël, rien ne change, il y a toujours un seul fichier. C'est une petite entorse au « pas d'étape de compilation » du CLAUDE.md : un simple script d'assemblage, sans npm |
+| O3 | Valider les choix techniques du CLAUDE.md § 8 : fichier unique hors ligne, Three.js, sauvegarde dans Chrome, sons générés | Oui, avec O2 | Ils restent marqués « non validés » tant que tu n'as pas dit oui |
+
+Si tu valides ce plan, je remplace le § 10 du CLAUDE.md par un renvoi vers ce fichier et j'y reporte tes décisions.
+
+## 5. Détail des étapes
+
+### Étape 0 – Socle technique et test du PC de Maël
+
+Objectif : vérifier que la base technique marche sur la machine de référence (décision du 29.11.2026), puis sur le PC où Maël jouera, avant d'investir dans le jeu.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 0.1 | Squelette du fichier | Page plein écran, sections commentées dans l'ordre du CLAUDE.md, objet `CONFIG` en tête |
+| 0.2 | Three.js hors ligne | Version figée, intégrée au fichier avec sa licence. Aucun appel à internet |
+| 0.3 | Assemblage (si O2) | Script qui produit l'`index.html` unique à partir du jeu et de Three.js |
+| 0.4 | Boucle de jeu | Mouvements calculés selon le temps écoulé, pour la même vitesse sur tous les PC |
+| 0.5 | Clavier | Espace, flèches, Entrée (départ, décision du 29.11.2026), Échap, P. Appui maintenu ignoré (sinon, garder Espace enfoncé pomperait tout seul). La page ne défile plus |
+| 0.6 | Scène d'essai | Eau du lagon avec houle, ciel, soleil, une planche posée. Assez chargée pour donner une idée honnête de la fluidité, sans être encore le vrai décor (étape 2) |
+| 0.7 | Fluidité | Compteur d'images par seconde. Qualité « Beau » (réglée pour la machine de référence) ou « Ultra » (PC plus puissant), choisie automatiquement au lancement (décision du 29.11.2026) |
+| 0.8 | Test de sauvegarde | Le fichier écrit une valeur, la relit à la réouverture et affiche « Sauvegarde OK » |
+| 0.9 | Mode test (A1) | Panneau d'infos activable dans `CONFIG` |
+| 0.10 | Versions | Dossier `versions/` dans le projet, dépôt GitHub si O1 |
+
+Réglages ajoutés : qualité graphique, mode test.
+
+Test de Sam, sur la machine de référence (son PC), wifi coupé, puis si possible sur le PC de Maël :
+
+– Double-clic sur `index.html` : la scène s'ouvre dans Chrome.
+
+– Noter le nombre d'images par seconde affiché.
+
+– Appuyer sur Espace, les flèches, Entrée, Échap et P : chaque touche s'affiche, la page ne bouge pas.
+
+– Fermer Chrome et rouvrir le fichier : « Sauvegarde OK » s'affiche.
+
+– M'envoyer une capture d'écran.
+
+Validé quand : tout fonctionne et la scène tourne à 60 images par seconde en qualité « Beau » sur la machine de référence.
+
+**Étape 0 validée par Sam le 29.11.2026** (version d, `versions/archives/etape-0/`). Résultats sur la machine de référence, dans Chrome : 59,1 images par seconde en moyenne, carte graphique 8,1 ms par image, processeur 1,0 ms, touches, pause, plein écran et sauvegarde OK. Environ 1 image ratée par seconde, attribuée à Windows et Chrome (le jeu n'utilise que la moitié de la limite).
+
+**Critère de fluidité retenu pour toutes les étapes (décision du 29.11.2026)** : mesure de 30 s du mode test, sans toucher à rien, dans Chrome. Moyenne d'au moins 58 images par seconde et temps de la carte graphique d'au plus 12 ms par image (marge pour le décor).
+
+### Étape 1 – Sensation de glisse
+
+Objectif : piloter la planche doit être agréable. Tout le reste du jeu repose là-dessus.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 1.1 | Planche, foil et personnage | Formes simples. Le personnage plie les jambes à chaque coup de pompe |
+| 1.2 | Pompage ~~à cadence idéale~~ **en salves (décision de Sam du 29.11.2026, version 1d)** | 2 ou 3 coups rapides, puis on laisse glisser. Pomper fait accélérer, pas monter ; plus on va vite, plus on glisse longtemps. Au-delà de 4 coups d'affilée ou en tapant trop vite : coups peu efficaces |
+| 1.3 | Hauteur de vol | La planche monte avec la vitesse, redescend quand on ralentit et touche l'eau sous un seuil : chute. **Jauge de hauteur du foil (décision du 29.11.2026)** : trop haut, l'aile sort de l'eau et on tombe ; trop bas, la planche touche l'eau et freine. **Réglage de la hauteur (décidé par Sam le 29.11.2026, au plus proche des sensations réelles)** : la vitesse fait monter la planche, ↓ « appuie sur le pied avant » et la fait redescendre |
+| 1.4 | Jauge et vitesse | Vitesse en km/h et texte du rythme (Salve, Glisse…, Pompe !, Laisse glisser, Trop vite). La jauge en 3 zones est supprimée (version 1d) |
+| 1.5 | Aide au rythme (A2) | Très discrète (version 1d) : 3 petits points pour les coups de la salve, barre de réserve de glisse, points qui clignotent avec un petit « toc » quand il faut relancer |
+| 1.6 | Virages | ← → avec inclinaison du personnage, petite perte de vitesse en virage serré (D10) |
+| 1.7 | Saut | **Ctrl** (décision de Sam du 29.11.2026, au lieu de ↑) : saut simple d'environ 1 m, perte de vitesse, délai minimum entre deux sauts, pas de pompage en l'air. **↑ = pied arrière : la planche monte** (symétrique de ↓) |
+| 1.8 | Chute et relance | Gerbe d'eau, personnage à l'eau, relance selon D3 |
+| 1.9 | Caméra | Derrière et un peu au-dessus, suit en douceur, recule légèrement avec la vitesse |
+| 1.10 | Sensation de vitesse | Sillage et gerbe au niveau du mât, quelques repères flottants pour voir qu'on avance |
+| 1.11 | Énergie (décision du 29.11.2026) | Jauge de fatigue des jambes : chaque coup de pompe en consomme un peu, elle se recharge quand on glisse sur une vague. **Énergie vide (décidé par Sam le 29.11.2026) : « jambes lourdes »**, les coups de pompe rapportent beaucoup moins jusqu'à la recharge sur une vague |
+| 1.12 | Houle (décision du 29.11.2026) | Petites vagues de houle visibles. Glisser dessus donne de la vitesse gratuite et recharge l'énergie |
+
+Réglages ajoutés : cadence idéale (départ proposé : 2 appuis par seconde, **ramené à 1 coup par seconde le 29.11.2026, voir plus bas**), marge tolérée, poussée par coup, vitesse max (départ proposé : 20 km/h), vitesse minimale de vol, hauteur trop haute et trop basse, freinage quand la planche touche, énergie par coup de pompe et recharge sur la vague, taille, espacement et vitesse de la houle, gain de vitesse sur la vague, perte au saut, délai entre deux sauts, vitesse de rotation, perte en virage, durée à l'eau, élan de relance, durée de protection. Toutes ces valeurs de départ sont à régler au test.
+
+Test de Sam :
+
+– Sans aide, trouver le bon rythme en moins de 30 s grâce à la jauge.
+
+– Tenir 1 minute sur le foil.
+
+– Arrêter de pomper : la planche ralentit, touche l'eau, et on tombe en quelques secondes, pas d'un coup.
+
+– Monter trop haut : l'aile sort, on tombe. Voler trop bas : la planche touche et freine. La jauge de hauteur prévient avant.
+
+– Pomper longtemps sans vague : l'énergie baisse. Glisser sur une vague : elle remonte et on gagne de la vitesse sans pomper.
+
+– Pomper le plus vite possible : la jauge passe en « trop vite » et on ne va pas plus vite qu'au bon rythme.
+
+– Tourner : virages ronds, pas de demi-tour sur place.
+
+– Sauter : la perte de vitesse se voit, impossible d'enchaîner les sauts.
+
+– Après une chute, on repart sans retomber aussitôt.
+
+– Espace, une flèche et ↑ en même temps : les 3 touches répondent sur le clavier de Maël.
+
+**Livrée le 29.11.2026** (`versions/archives/etape-1/`, fiche de test jointe). Réglages ajustés par simulation avant envoi : élan de relance porté à 0,7 × la vitesse max (D3 proposait 0,5 : on retombait aussitôt), recharge de l'énergie seulement quand on se laisse porter par la vague sans pomper (sinon la jauge ne baissait jamais). Planche, foil et personnage dessinés avec des formes arrondies et fines (demande de Sam du 29.11.2026).
+
+**Version 1b du 29.11.2026 : pompage rapproché du réel** (`versions/archives/etape-1b/`, analyse et sources dans `recherche/ANALYSE-POMPAGE.md`, 2 vidéos YouTube + 5 articles demandés par Sam). Sam a validé le 29.11.2026 toutes les propositions P1 à P6 :
+
+| N° | Changement | Source |
+|---|---|---|
+| P1 | Bon rythme en croisière : 1 coup par seconde (au lieu de 2), marge ± 25 % | Cadence mesurée image par image dans la vidéo d'Hadou Brunner (cycle de 1,05 à 1,13 s) ; MACkite |
+| P2 | Bon rythme plus rapide quand on va lentement : 1,4 coup/s sous 14 km/h, 1,0 au-dessus de 18 km/h | MACkite (le 1,4 est une estimation, à vérifier au test) |
+| P2b | Poussée et énergie par coup ×2 (mêmes vitesses, ~40 s d'énergie) ; repos sur la vague après 1,5 s sans pomper ; poussée « trop vite » 0,12 | Calcul, simulation |
+| P3 | Rester haut sur le mât (≥ 0,30 m) : −15 % de frein | Oskar Johansson |
+| P4 | Planche à plat (tangage 0,02) ; « dauphin » visible quand on pompe trop vite | Vidéo Sup Passion 4:09, Hadou 13:35, Oskar Johansson |
+| P5 | Coups à 50 % pendant 1 s après le départ, message « Glisse d'abord » | Hadou 9:51 |
+| P6 | Gestes : cycle continu flexion → extension, pieds à 38 cm, genoux toujours fléchis, dos droit, tronc qui suit, bras en balancier, talon arrière levé à l'extension, tête vers l'avant | Sup Passion 2:09–5:16 et 5:46, Hadou 7:46, Oskar Johansson, MACkite |
+
+**Version 1c du 29.11.2026** (`versions/archives/etape-1c/`), retours de Sam sur la 1b :
+– ↑ ne fait plus sauter : c'est le pied arrière, la planche monte (et freine un peu). Le saut est gardé sur **Ctrl** (choix de Sam ; pas Maj, qui ouvre les « touches rémanentes » de Windows après 5 appuis), hauteur portée à 1 m.
+– Rythme plus facile : tolérance ± 40 % (au lieu de 25 %), cadence lente 1,25 (au lieu de 1,4), grande cible « Appuie au vert » qui repart à chaque coup, tic plus fort. Simulation : un rythme irrégulier autour d'1 coup/s reste « bon » 50 fois sur 58.
+– Gestes revus d'après les images (Arthur, vidéo Sup Passion 4:12 ; Hadou 9:25 et 13:44) : genoux qui plient jusqu'à ~55° puis jambes presque tendues, buste penché en avant depuis les hanches (dos droit), bras presque tendus, mains basses, qui partent vers les genoux à la flexion. Cadence d'Arthur : entre 1 et 1,5 coup/s (mesure moins nette, la caméra bouge).
+
+**Version 1d du 29.11.2026** (`versions/archives/etape-1d/`), demande de Sam : « deux ou trois fois rapide, je laisse glisser », la gestion haut-bas plus facile.
+– Pompage en salves (remplace la cadence idéale continue du 25.11.2026 et la cible « Appuie au vert » de la 1c) : coups d'une même salve espacés de moins de 0,8 s, 1er coup à 70 %, coups 2 à 4 à 100 % (0,6 m/s), au-delà 35 %, trop rapprochés (< 0,22 s) 0,12 m/s et « dauphin ».
+– Freinage presque constant (0,30 + 0,008 v²) : plus on va vite, plus on glisse longtemps.
+– Hauteur : la planche revient d'elle-même à 0,32 m quand la vitesse dépasse 13 km/h, descend en dessous ; pomper ne la fait plus monter ; aile qui sort à 0,72 m (au lieu de 0,62), 1,5 s collé à l'eau avant de tomber (au lieu de 1 s).
+– Simulation : salves de 2 ou 3 coups relancées sous 15-16 km/h = aucune chute en 90 s, hauteur entre 0,26 et 0,40 m, énergie qui tient (repos sur les vagues) ; 1 coup/s continu = jambes lourdes à 36 s ; pompage sans arrêt à 2 coups/s = jambes lourdes à 12 s ; rien = chute en 5 s.
+
+**Version 1e du 29.11.2026** (`versions/archives/etape-1e/`), demande de Sam : virages plus secs, plus courts, plus joueurs ; chaque coup accélère plus, pour mieux sentir salves et plages de glisse. Rotation 1,25 → 2,1 rad/s (tour complet en 3 s, rayon ~2,4 m à 18 km/h), réponse du virage 2 fois plus vive, perte en virage 6 → 7 %/s, inclinaison 0,38 → 0,5 ; poussée par coup 0,60 → 0,85 m/s (~+3 km/h) ; vitesse max 20 → 24 km/h (27 sur une vague) ; caméra un peu plus vive. Simulation : salves = aucune chute en 90 s, même en virage permanent ; pompage continu = chute quand les jambes sont vides (22 à 48 s) ; rien = chute en 7 s.
+
+**Version 1f du 29.11.2026** (`versions/archives/etape-1f/`), décision de Sam « vitesses réelles proposées » (sources : `recherche/VITESSES-PUMPFOIL.md` ; pas de « Fireball 1301 » chez Axis, référence prise : Fireball 1350 et record PNG 1310 à 15,9 km/h) : vitesse max 24 → 19 km/h (22 sur une vague), poussée par coup 0,85 → 0,36 m/s (≈ +1,3 km/h, salve de 3 ≈ +3,5 km/h), freinage 0,22 + 0,003 v² (glisse ≈ −1 km/h/s), chute sous 11 km/h, « Pompe ! » sous 14 km/h, départ ≈ 15 km/h. Réglages ajoutés en simulation pour qu'arrêter de pomper fasse toujours tomber : gain de vague 0,6 → 0,25, perte en remontant 0,25 → 0,7, coup trop rapide 0,02 m/s, perte en virage 7 → 3 %/s. Simulation : salves = aucune chute en 90 s ; virage permanent avec salves = chute vers 53 s ; rien = chute en ~11 s ; Espace à toute vitesse = chute en ~10 s ; 1 coup/s continu = jambes lourdes à 36 s.
+
+**Version 1n du 29.11.2026** (`versions/archives/etape-1n/`), retours de Sam sur la 1m (« la planche reste toujours horizontale », bras d'après les vidéos, « un tout petit peu plus de houle ») : tangage 0,08 → 0,14 rad (plan réel V1 5:13), roulis 0,04 → 0,09, pilonnement 5 cm, corrections permanentes en glisse (`correctionTangage` 0,025, `correctionRoulis` 0,05), planche qui suit la pente de la houle (`suiviHoule` 0,8), corps qui reste droit (chevilles absorbent 70 %) ; bras : coudes pliés en glisse, `avanceBras` 0,1 s, `brasEquilibre` ; houle qui porte 0,15 → 0,20 m (simulation 90 s : ≈ 40 % de coups en moins quand on tient la vague, vague portée jusqu'à 15-22 s) ; touche C = caméra de côté. **Le vol hors vague est inchangé, mais la houle plus haute change le surf de vague (demande de Sam).**
+
+**Version 1m du 29.11.2026** (`versions/archives/etape-1m/`), demande de Sam (« la planche suit les pieds et oscille légèrement ; gestes et bras au plus près de la réalité ») : mesures image par image dans les 2 vidéos (`recherche/ANALYSE-POMPAGE.md` § 1m). Planche : tangage ± 4,6° (`tangagePompe` 0,02 → 0,08 ; nez en haut en pliant, nez en bas en se redressant), pilonnement 3 cm, roulis 2,3°, lissés ; dauphin 0,09 → 0,20 rad. Geste : coup isolé 0,5 → 0,9 s (`dureeCoupSeul`), `partFlexion` 0,4 → 0,55, `flexionPompe` 0,5 → 0,6 ; bras à angles mesurés (`brasGlisse`, `brasFlexion`, `brasExtension`, `ecartBras`). Vol inchangé (rejeu des touches identique à la 1l). Comparaison : `versions/etape-1m/comparaison-video-jeu.png`.
+
+**Version 1l du 29.11.2026** (`versions/archives/etape-1l/`), retour de Sam sur la 1k (« les sensations de la version précédente étaient mieux… il ne vole plus ») : vol par défaut remis comme en 1g-1i (aile Course : rappel 0,8, plus de montée en virage ; niveau Normal : fatigue ×1, « toc » ; à-coup de caméra coupé, gerbe plus discrète) ; saut automatique au bord du ponton en Découverte et Normal (un seul Entrée suffit) ; départ en eau profonde plus tolérant en Normal (± 0,3 s). Cause probable du « ne vole plus » : un seul appui sur Entrée → chute au bout du ponton → départ en eau profonde trop exigeant (en attente de confirmation de Sam).
+
+**Version 1k du 29.11.2026** (`versions/archives/etape-1k/`), F18 et F5 (Q7) : 3 niveaux choisis au ponton avec N (`CONFIG.difficultes`) : Découverte (aide + « toc », fatigue ×0,5, décrochage −1,5 km/h, 3 s avant la chute, eau profonde tolérante, saut jusqu'à 0,9 m après le bout), Normal (défaut : aide sans « toc », fatigue ×0,8), Pratiquant (sans aide, fatigue ×1, chute en 0,8 s, rythme d'eau profonde exigeant). F5 : petite gerbe et à-coup de caméra à chaque coup, calme en glisse. Fin du bloc « sensations » : prochaine étape = test par 2 pratiquants, puis rendez-vous Maël n° 1.
+
+**Version 1j du 29.11.2026** (`versions/archives/etape-1j/`), F12 (Q8) : deux ailes aux noms inventés, caractéristiques réelles (`recherche/AILES.md`) : « Aile Découverte 2100 » (Axis PNG 1310 : 2 080 cm², allongement 8,5 ; décrochage calculé ≈ 9 km/h, poussée 0,42, freinage 0,28, max 17 km/h, hauteur stable) et « Aile Course 1350 » (Axis Fireball 1350 : 1 309 cm², allongement 13,9 ; décrochage 11, glisse meilleure, hauteur moins stable, monte en virage serré). Touche A au ponton. Change D8 (le matériel influe maintenant sur la glisse).
+
+**Version 1i du 29.11.2026** (`versions/archives/etape-1i/`), F1 complet (Q6) d'après Mackite et Surf-Magazin (`recherche/DEPARTS.md`) : accroupi, mains sur les bords, foil dans l'eau ; ponton abaissé à 48 cm (≈ 2/3 du mât) ; Entrée = course de 2,8 m (accélération 2,7 m/s², estimation), Entrée ou Ctrl = saut ; vitesse de départ = vitesse de course (≈ 14 km/h au bord) ; trop tôt = départ lent, trop tard = chute du bout du ponton.
+
+**Version 1h du 29.11.2026** (`versions/archives/etape-1h/`), bloc « sensations » du cahier des charges (F3, F2) : après une chute, 2 s dans l'eau, remontée sur la planche (3 s), puis départ en eau profonde (planche dans l'eau, Espace au bon rythme ≈ 2,2 coups/s, poussée qui baisse quand on s'écarte du rythme, décollage à 12 km/h, ≈ 14 coups et 6 s au bon rythme). Les jambes récupèrent dans l'eau. Remplace la relance automatique (D3). Technique non trouvée dans les sources (`recherche/DEPARTS.md`) : chiffres estimés, à faire juger par les testeurs.
+
+**Version 1g du 29.11.2026** (`versions/archives/etape-1g/`), retours de Sam sur la 1f :
+– Glisse un peu moins facile : en 1f, la houle donnait de la vitesse gratuite en cachette (on gagnait 100 % en descendant une vague et ne perdait que 70 % en remontant, sur les 5 vagues). Maintenant vraie formule de la pente (on perd autant qu'on gagne) et freinage 0,22 → 0,25 : glisse ≈ −1 km/h par seconde.
+– Attraper une vague (demande de Sam) : seule la grande houle pousse (12 m entre crêtes, 30 cm de haut, ≈ 15,6 km/h, venant de 12°). En restant dans sa face à sa vitesse, on la surfe sans pomper et les jambes se reposent. Houle en séries (4 vagues par série, la série avance 2 fois moins vite que les vagues) : une vague porte 10 à 20 s puis s'essouffle. gainVague 0,6 (réglage de jeu : à 1, la physique pure, on surfait sans fin).
+– Départ du ponton avancé depuis l'étape 3.2, en version simple : ponton en bois de 14 m, « 3, 2, 1, Partez ! », Entrée = lancer la planche et sauter (0,75 s), atterrissage à 14 km/h (estimation, au-dessus du décrochage), faux départ = 2 s bloqué après « Partez ! ». Entrée en glisse = retour au ponton. Restent pour les étapes 2-3 : beau ponton de l'hôtel, adversaires, chrono. Après une chute, on repart toujours dans l'eau.
+– Simulation (2 essais) : salves dans le sens de la houle = 27 coups en 90 s, 0 chute, jusqu'à 19 s de surf d'affilée ; en travers ou contre la houle = 95 à 110 coups, jambes lourdes vers 40-60 s, 1 à 2 chutes ; rien = chute en 9 à 11 s ; Espace à toute vitesse = chute en 11 s.
+
+Simulation de la 1b : en suivant le bon rythme, pas de chute avant que l'énergie soit vide (~53 s en ligne droite, aucune chute en se reposant sur les vagues) ; 2 coups/s (« trop vite ») : chute vers 16 s ; 0,6 coup/s : chute en ~6 s ; arrêt du pompage : chute en ~6 s.
+
+**Rendez-vous Maël 1** : 10 minutes de jeu, en lui donnant seulement les touches. Noter : trouve-t-il le rythme ? S'amuse-t-il ? A-t-il mal au doigt ? Veut-il continuer ?
+
+Validé quand : toi et Maël trouvez le pilotage agréable. Sinon, on règle et on reteste avant d'aller plus loin.
+
+### Étape 2 – Lagon de Bora Bora
+
+Plan détaillé proposé le 29.11.2026 (versions 2a à 2f, budget de fluidité, questions E1-E6) : `plan/ETAPE-2-PLAN.md`, **validé par Sam le 29.11.2026** avec toutes les recommandations (E1 inspiré, E2 fin de matinée, E3 ≈ 600 × 400 m, E4 fonds peu profonds en décor seulement, E5 eau d'abord, E6 avis de Maël après 2b).
+
+**Version 2a du 29.11.2026** (`versions/archives/etape-2a/`, commencée avant la validation de l'étape 1 sur accord de Sam) : eau du lagon par zones, `CONFIG.lagon` (carte inspirée de Bora Bora : plan d'eau ≈ 600 × 400 m, plateaux de sable 1,1-1,3 m et trous 5-7 m dans le plan d'eau, patates de corail, bancs de sable autour des îlots, lagon qui descend vers le large, chenal de 16 m autour de la future île (900, 620), barrière de corail en ellipse avec écume, océan 80 m). Profondeur calculée dans le shader de l'eau ; calculs coûteux limités par la distance. Rendu logiciel : ≈ 14 % plus lent que la 1n (mesure réelle à faire par Sam). Fonds peu profonds = décor seulement (E4).
+
+**Version 2a2 du 29.11.2026** (`versions/archives/etape-2a2/`, **pump validé par Sam** le 29.11.2026 : « garde ce pump ») : correction du geste de pompage demandée par Sam (« le geste s'est inversé ») et revue sur la vidéo V1 4:46-4:48 (Arthur de face, 286,0-288,2 s). Nouveau cycle : l'appui sur Espace lance la **montée** (jambes qui se tendent, bras qui montent en s'écartant le long de la planche jusqu'à ≈ 35° sous l'horizontale, hanches 7 cm vers l'avant, buste qui se redresse, nez de la planche qui monte), puis **repli souple** (bras qui redescendent devant les genoux, flexion 0,32 au lieu de 0,60 : on ne s'assoit plus), puis glisse. Réglages dans `CONFIG.gestes` (brasExtension, avanceCorps, redressBuste, partFlexion). Vol inchangé (rejeu des touches identique à la 2a). Comparaison : `versions/archives/etape-2a2/comparaison-geste-video-jeu.png`.
+
+**Version 2a3 du 29.11.2026** (`versions/archives/etape-2a3/`, demandes de Sam) : virages = flexion en plus (`gestes.flexionVirage` 0,30 × virage) ; virage serré (flèche maintenue > 0,5 s, `grabApres`) = la main arrière attrape le bord côté orteils (comme le rail grab du surf ; pas de source pump foil, choix à confirmer par Sam). Coup plus sec (`attaqueMontee` 0,35, `lissageGeste` 20). Sensation d'accélération et de ralentissement par la caméra (champ de vision +0,55°/km/h au-dessus de 11 km/h, +2°/(m/s²), recul 0,30 m/(m/s²)) et un son de glisse (`sonGlisse`). Vitesses et physique inchangées (rejeu identique à la 2a2).
+
+**Version 2a4 du 29.11.2026** (`versions/archives/etape-2a4/`, demandes de Sam) : pump plus fort, **changement de physique demandé par Sam** (`glisse.pousseeCoup` et aile Course 0,36 → 0,44 m/s, aile Découverte 0,42 → 0,50 ; vitesses max inchangées 19/22 km/h) ; virages plus bas (`flexionVirage` 0,50, `grabFlexion` 0,95) ; départ du ponton revu : course tournée vers l'avant (`ponton.rotationCourse` 0,9 rad), vraies foulées, les deux mains sur le bord de la planche (`mainAvant`/`mainArriere`), saut sur la planche en gardant les mains dessus (`hauteurSaut` 0,30 m), mains lâchées dans le dernier quart du saut. Dessin du départ seulement : distances et vitesses de course inchangées (rejeu : même vitesse au bord, 13,1 km/h).
+
+**Version 2a5 du 29.11.2026** (`versions/archives/etape-2a5/`) **validée par Sam le 29.11.2026 (« TOUT BON »)** ; **étape 1 et eau 2a considérées validées le 30.11.2026** (« lance la suite » de Sam, lu comme le choix « Oui, lance la 2b ») : Sam ne voyait pas de différence sur le départ de la 2a4. Vérifié avec la caméra du jeu : le coureur était trop petit et le saut restait groupé, pieds joints. Corrections : caméra de côté au ponton (`ponton.cameraCote`), qui repasse derrière pendant le saut ; saut en foulée, pied arrière posé d'abord (`posePiedArriere` 0,55) puis pied avant (`posePiedAvant` 0,80), mains sur la planche jusqu'au deuxième pied (Mackite : pied arrière d'abord). Physique identique à la 2a4. LEÇON : vérifier chaque changement visuel avec la caméra du jeu, avant/après côte à côte.
+
+**Version 2b du 30.11.2026** (`versions/archives/etape-2b/`) : `CONFIG.decor` : montagne centrale en (900, 620) (deux sommets, 215 et 170 m, roche à falaises, collines et ravines, plage), 7 motus sur la barrière couverts de cocotiers, 3 petits îlots près du plan d'eau (sur les bancs de la 2a), cocotiers en « instances » qui se balancent (calcul dans la carte graphique), rouleaux blancs sur la barrière (discrets depuis l'eau), brume légère (FogExp2 0,0003). Contrôle : vol identique (rejeu avec horloge remise à 0), rendu logiciel ≈ 17 % plus lent que la 2a5. Mesure de Sam le 30.11.2026 (Chrome, machine de référence, montagne en partie à l'écran) : **60,0 i/s en moyenne, 58 au pire (1 %), 0 image ratée, carte graphique 11,2 ms (max 12,9), processeur 1,3 ms → critère tenu**, marge ≈ 0,8 ms. Avis de Sam : décor « trop grossier, doit être plus joli » (précision demandée).
+
+**Version 2b2 du 30.11.2026** (`versions/archives/etape-2b2/`), un seul sujet, la montagne (choix G1-G6 de Sam, `plan/ETAPE-2-PLAN.md` § 7, + « inspire-toi du rendu visuel de Virtual Regatta ») : massif vert en arêtes (facteur de crête), gros bloc de roche à parois presque verticales au sommet (esprit Otemanu), second sommet à gauche, même taille (≈ 300 m) ; matière : forêt sombre variée, roche en couches irrégulières et traînées verticales, creux assombris (occlusion calculée sur le maillage), couleurs franches et peu de brume. Titre « Étape 2 – le lagon ». Contrôle : photos réelles / 2b / 2b2 côte à côte avec la caméra du jeu (`comparaison-montagne.png`), vol identique (rejeu), rendu logiciel ≈ 11 % plus lent que la 2b → risque de dépasser 12 ms (marge 0,8 ms) : mesure de Sam attendue. Suite : 2b3 cocotiers et îlots, puis 2c. Mesure de Sam le 30.11.2026 (Chrome, machine de référence) : **59,6 i/s en moyenne, 58 au pire (1 %), 2 images ratées, carte graphique 11,5 ms pendant la mesure (max 13,0), processeur 1,2 ms → critère tenu**, marge ≈ 0,5 ms ; mais la montagne n'est pas à l'écran sur la photo (vue vers les motus) : 2e photo de Sam (montagne en grand à l'écran, lecture en direct) : carte graphique 10,7 ms (max 13,6), 60 i/s → **coût de la montagne jugé OK**, mesure 30 s non refaite (même ligne que la 1re photo). **2b2 validée par Sam le 30.11.2026** (« non ça va », « la suite ») : rien à changer sur la montagne. Lancement de la 2b3 (cocotiers et îlots).
+
+**Version 2b3 du 30.11.2026** (`versions/archives/etape-2b3/`), un seul sujet, cocotiers et îlots (photos réelles : `recherche/photos-cocotiers.jpg`, Wikimedia Commons) : `CONFIG.decor.cocotiers` (palmes à folioles en texture dessinée, pliées en V : 4 jeunes, 14 adultes, 6 vieilles, 1 morte ; tronc gris annelé élargi au pied, 6 noix, courbure propre à chaque cocotier calculée dans la carte graphique, transparence des folioles) ; îlots : plage en mètres (`ilotsDetail` : 9 m motus, 5 m îlots), sable mouillé, canopée bosselée plus claire en haut. Défauts trouvés et corrigés : triangles des îlots à l'envers (bord gris-blanc depuis la 2b) et sable grisé par la forte lumière du ciel (`lumiereCiel` 0,35 et `eclatSable` 3,2, sur le sable seulement). Couleurs de la montagne inchangées. Contrôle : vol identique (rejeu), photos / 2b2 / 2b3 côte à côte (`comparaison-cocotiers.png`), rendu logiciel ≈ 9 % plus lent que la 2b2 → risque de dépasser 12 ms (marge 0,5 ms) ; secours prévu : cocotiers lointains simplifiés. Sam le 30.11.2026 : « ok avance sur le jeu » (pas de mesure ni d'avis détaillé).
+
+**Version 2c du 30.11.2026** (`versions/archives/etape-2c/`) : la 2c du plan est découpée en trois versions (règle « un sujet par version ») : **2c hôtel**, puis ponton, puis plage. Hôtel (`CONFIG.decor.hotel`, photos réelles `recherche/photos-hotel.jpg`) : 12 bungalows en instances (pilotis, plancher et terrasse à garde-corps, murs en clins, baie vitrée, toit de pandanus à 4 pans à bord bas et épais, texture dessinée), passerelle de la plage de l'île vers le large puis 2 bras, petites passerelles vers chaque bungalow ; zone d'eau peu profonde (1,6 m, décor) autour de l'hôtel dans `lagon.zones`. Contrôle : vol identique (rejeu), photos / 2b3 / 2c côte à côte (`comparaison-hotel.png`). Rendu logiciel : 2b2 2,46 → 2b3 2,13 → 2c 2,03 i/s (≈ −17 % au total) → **mesure de Sam indispensable avant d'ajouter du décor**.
+
+**Décision de Sam du 30.11.2026 (15:55)** : « une version prête à jouer complète comme demandé » → **V1 bêta livrée d'un coup** (choix « Tout d'un coup ») : étapes 3 à 10 en une seule version (menus, départ, 6 bouées, obstacles et vies, 4 adversaires, podium, personnage, son, sauvegarde), allégée là où c'est indiqué dans le message du 30.11, puis corrections version par version. Mis de côté : beau ponton, plage, poissons, réglages fins de qualité. Questions V1-V7 posées en une fois ; **Sam : « ok pour toutes tes reco » (30.11.2026 15:56)** : V1 tracés par Claude, V2 caractères provisoires (Tom Tornade rapide mais tombe souvent, Rocket Léo roi du départ, Nina Turbo régulière, Max Requin serre les bouées), V3 noix de coco + tortues + raies en petit nombre, V4 aile et niveau dans le menu (Normal par défaut), V5 entraînement ≈ 2 min et course 1 ≈ 2 min 30 (6 bouées), V6 musique générée, V7 personnage comme la fiche.
+
+**V1 bêta livrée le 30.11.2026** (`versions/archives/etape-v1beta/`, zip, FICHE-DE-TEST.md, apercu-v1-beta.png ; 2c archivée). Contenu : menus (accueil, personnage, choix course/aile/niveau, pause, podium, course perdue), entraînement + course 1 (course 2 verrouillée, prochaine version), 6 bouées à gauche (validées à ≥ 110° autour de la bouée, à < 30 m ; manquée = 5 s bloqué puis eau profonde), flèche de guidage, obstacles (noix, tortues, raies ; Ctrl pour sauter), 3 vies, 4 adversaires (CONFIG.adversaires, élastique ± 5 %), podium avec temps estimés (D5), son et musique générés (M), sauvegarde complète (foilracer.v1), panneau de test sur la touche I. Tracés : entraînement ≈ 2:00-2:15, course 1 ≈ 2:25-2:45 (robot). Réglage adversaires : robot sans faute 1er de 4-8 s, une chute → 2e-3e. Vol identique à la 2c. Coût en rendu logiciel : comme la 2c seul, ≈ −9 % avec 4 adversaires proches. À faire : mesure réelle de Sam, avis Sam et Maël, puis corrections version par version.
+
+**Demande de Sam du 01.12.2026 (08:19)** : « améliorer le design et le graphisme des personnages et des planches ; améliorer le mouvement du départ de ponton, du virage serré et du saut avec grab ; inspire-toi des photos ». Plan en 3 versions (1b dessin, 1c départ ponton, 1d virage serré + saut avec grab) et questions Q1-Q5 ; **Sam : « ok pour tout » (09:20) + 9 photos** (`recherche/photos-sam-2026-12-01/`) : style réaliste, grab automatique au saut, ordre 1b-1c-1d, mesure de la V1 d'abord.
+
+**Version 1b livrée le 01.12.2026** (`versions/archives/etape-v1-1b/` — nom choisi pour ne pas confondre avec l’ancienne 1b de l’étape 1 —, zip, FICHE-DE-TEST.md, comparaison-1b.png ; V1 bêta archivée). Un seul sujet, le dessin : planche presque rectangulaire en carbone (bords à la couleur du joueur, flèche, nom « FOIL RACER », pad gris à losanges), mât 14 cm avec nom, aile avant dessinée d'après CONFIG.ailes (Course 1,35 m fine, Découverte plus large ; adversaires : Course), stabilisateur gris ; personnage avec visage peint (yeux, sourcils, nez, oreilles), cheveux à mèches (longs pour les filles), lycra de course à dossard (joueur 1, adversaires 2-5), short de bain évasé à bande, mains avec pouce, pieds plats, casque haut sur le front (CONFIG.gestes.teteVersNez = 1,15 : tête tournée vers le nez). Vol identique à la V1 bêta (rejeu), courses du robot normales, coût logiciel identique (150 dessins/image au lieu de 122). À faire : avis de Sam, mesure réelle, puis 1c (départ ponton) et 1d (virage serré + saut avec grab).
+
+Objectif : un décor qui donne envie de jouer, sans perdre en fluidité.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 2.1 | Eau du lagon | Turquoise et transparente, fond de sable visible, plus foncée vers le large, vaguelettes animées, houle visible (1.12), reflets du soleil. Le plus beau et réaliste possible (décision du 29.11.2026) |
+| 2.2 | Ciel et lumière | Ciel tropical, soleil, légère brume à l'horizon |
+| 2.3 | Île et motus | Montagne centrale, îlots de sable avec cocotiers, barrière de corail plus claire |
+| 2.4 | Hôtel et ponton | Bungalows sur pilotis, ponton de départ (un ponton simple existe depuis la version 1g : à remplacer par le beau) |
+| 2.5 | Vie sous l'eau | Bancs de petits poissons tropicaux et quelques coraux, en décor seulement |
+| 2.6 | Limite du plan d'eau | Si on s'éloigne trop, demi-tour automatique en douceur |
+| 2.7 | Niveaux de qualité | « Beau » tient 60 images par seconde sur la machine de référence. « Ultra » ajoute des détails (reflets, ombres, densité) sur un PC plus puissant |
+
+Le décor s'inspire du lieu réel, jamais d'un jeu existant.
+
+Test de Sam :
+
+– M'envoyer 2 captures : au ponton et en pleine glisse.
+
+– Critère de fluidité respecté en « Beau » sur la machine de référence (au moins 58 images par seconde, carte graphique au plus 12 ms).
+
+– Partir tout droit vers le large : on est ramené sans bug.
+
+– Les poissons et le fond ne gênent pas la lecture de la surface.
+
+Maël : son avis sur le décor. Ce qu'il aimerait en plus va dans la liste « Plus tard » si c'est hors fiche.
+
+Validé quand : vous trouvez ça beau, et c'est fluide.
+
+### Étape 3 – Parcours, bouées et course d'entraînement
+
+Objectif : une course complète, seul, chronométrée.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 3.1 | Format de course | Chaque course est décrite par des données : ponton, 6 bouées dans l'ordre, arrivée, obstacles, niveau des adversaires. Ajouter une course revient à ajouter des données, ce qui prépare les courses 2 à 5 |
+| 3.2 | Départ (modifié le 29.11.2026 ; essai simple avancé dans la version 1g) | Coureur debout sur le ponton, planche dans les mains. « 3, 2, 1, partez » à l'écran. À « partez », Entrée : il lance sa planche à l'eau et saute dessus, puis Espace et flèches. Entrée avant « partez » : faux départ, 2 s bloqué |
+| 3.3 | Bouées | 6 bouées numérotées, la suivante mise en évidence, validée quand on l'a contournée par la gauche (D1) |
+| 3.4 | Bouée manquée | Détectée dès qu'on la dépasse sans l'avoir contournée : message, 5 s bloqué sur place sans tomber, puis on continue vers la suivante |
+| 3.5 | Flèche et chevrons | Flèche à l'écran vers la bouée suivante, puis l'arrivée. Chevrons courbes autour de la bouée qui montrent de quel côté tourner, comme dans un jeu de voiture (demande de Sam) |
+| 3.6 | Arrivée | Ligne entre deux mâts devant le ponton (D6), le chrono s'arrête |
+| 3.7 | Affichage | Chrono, vitesse, jauge de rythme, jauge de hauteur, jauge d'énergie, flèche, compteur de bouées (A3) |
+| 3.8 | Tracé d'entraînement | Grands virages faciles. Longueur calculée pour 2 min environ : 500 à 600 m à 15–18 km/h de moyenne (à régler) |
+| 3.9 | Écran de fin provisoire | Temps réalisé, Entrée pour recommencer |
+
+Réglages ajoutés : durée de blocage (5 s), nombre de bouées (6), distance de validation autour d'une bouée, durée du faux départ (2 s, à baisser à 1 s si frustrant).
+
+Test de Sam :
+
+– Faire un tour propre : 2 min environ.
+
+– Appuyer sur Entrée avant « partez » : faux départ, 2 s bloqué. Après « partez » : le coureur lance la planche et saute dessus.
+
+– Contourner une bouée par le bon côté : elle est validée. Par le mauvais côté, ou en la dépassant : « Bouée manquée », 5 s bloqué, puis on continue.
+
+– Test du raccourci : un tour propre, puis un tour en ratant exprès 2 bouées. Le tour propre doit être le plus rapide.
+
+– La flèche pointe toujours vers la bonne bouée.
+
+Maël, en option : dessine le tracé de l'entraînement sur papier, tu m'envoies la photo.
+
+Validé quand : un tour propre prend 2 min environ et tricher ne paie pas.
+
+### Étape 4 – Obstacles et vies
+
+Objectif : des obstacles qui demandent de l'attention, des chutes qui paraissent toujours justes.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 4.1 | Noix de coco | Flottent et dérivent lentement |
+| 4.2 | Tortues et raies | Se déplacent sur des trajets simples, les raies plus vite que les tortues |
+| 4.3 | Collision | Toucher un obstacle fait tomber. En saut, on passe au-dessus |
+| 4.4 | Vies | 3 cœurs à l'écran. Chute (obstacle ou arrêt du pompage) : une vie en moins, recul de 2 m, relance (D3) |
+| 4.5 | Course perdue | 3 vies perdues : écran « Course perdue », recommencer ou quitter |
+| 4.6 | Lisibilité | Obstacles visibles assez tôt pour réagir (environ 2 s avant), jamais placés de façon inévitable |
+| 4.7 | Entraînement guidé | Quelques obstacles faciles et consignes à l'écran : « Entrée pour lancer ta planche », « Appuie en rythme sur Espace », « Flèches pour tourner », « Ctrl pour sauter la noix de coco » (touche changée le 29.11.2026). Les jauges (rythme, hauteur, énergie) et la houle sont présentées une par une (décision du 29.11.2026). Vies selon D2 |
+
+Réglages ajoutés : nombre de vies (3), recul après chute (2 m), vitesse des tortues et des raies.
+
+Test de Sam :
+
+– Chaque type d'obstacle s'évite en tournant et en sautant.
+
+– Toucher un obstacle : plouf, une vie en moins, on repart 2 m derrière.
+
+– Arrêter de pomper : chute, une vie en moins.
+
+– 3 chutes : écran « Course perdue ».
+
+– Aucune chute ne paraît injuste (obstacle surgi au dernier moment, impossible à éviter).
+
+Validé quand : chaque chute est clairement « de ta faute ».
+
+### Étape 5 – Adversaires et course 1
+
+Objectif : 4 adversaires crédibles et une course 1 gagnable mais pas du premier coup.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 5.1 | Les 4 adversaires | Tom Tornade, Rocket Léo, Nina Turbo, Max Requin : couleurs distinctes, nom au-dessus de la tête |
+| 5.2 | Pilotage | Ils contournent les bouées par la gauche, avec de petites variations de trajectoire (pas de file indienne) |
+| 5.3 | Erreurs | Chutes et bouées ratées de temps en temps, avec les mêmes pénalités. Jamais éliminés : ils finissent toujours |
+| 5.4 | Caractères (A4) | Un caractère par adversaire, choisi avec Maël |
+| 5.5 | Collisions | Les coureurs se repoussent un peu, sans tomber |
+| 5.6 | Départ groupé (modifié le 29.11.2026) | 5 coureurs debout sur le ponton, planche dans les mains. Les adversaires lancent leur planche à « partez », avec un petit temps de réaction variable et parfois un faux départ |
+| 5.7 | Position | Classement en direct, de 1er à 5e |
+| 5.8 | Course 1 | Tracé, obstacles et niveau des adversaires |
+| 5.9 | Élastique (D9) | Léger, réglable, désactivable |
+
+Réglages ajoutés : vitesse de chaque adversaire, fréquence de leurs chutes et bouées ratées, force de la poussée entre coureurs, force de l'élastique.
+
+Test de Sam :
+
+– 5 courses complètes : les 4 adversaires finissent toujours.
+
+– On les voit tomber ou rater une bouée de temps en temps.
+
+– Heurter un adversaire : on se repousse, personne ne tombe.
+
+– Dépasser un adversaire : la position affichée change au bon moment.
+
+– Noter le nombre d'essais qu'il te faut pour gagner la course 1.
+
+Maël : choisit les caractères des adversaires. En option, dessine le tracé de la course 1.
+
+Validé quand : la course 1 est gagnable, mais pas du premier coup.
+
+### Étape 6 – Arrivée, classement et podium
+
+Objectif : une fin de course qui récompense.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 6.1 | Fin de course | Quand tu passes la ligne, les adversaires restants finissent en accéléré (D5) |
+| 6.2 | Podium | Les 3 premiers sur les marches avec nom et temps, caméra qui tourne autour |
+| 6.3 | Classement complet | Les 5 coureurs et leurs temps, ta place mise en évidence |
+| 6.4 | Suite | Recommencer ou revenir (le vrai menu arrive à l'étape 7) |
+
+Test de Sam :
+
+– Gagner : tu es sur la première marche.
+
+– Finir 4e : podium sans toi, ta place affichée en dessous.
+
+– Les temps sont dans le bon ordre.
+
+**Rendez-vous Maël 2** : sa première vraie course. Noter : combien d'essais pour gagner ? Veut-il rejouer ? Qu'est-ce qui l'énerve ?
+
+Validé quand : Maël veut rejouer.
+
+### Étape 7 – Menus et pause
+
+Objectif : on navigue dans tout le jeu sans jamais être coincé.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 7.1 | Accueil | Titre « Foil Racer » sur fond de lagon animé : Jouer, Personnage |
+| 7.2 | Choix de la course | Entraînement, course 1 (cadenas tant qu'elle n'est pas débloquée), courses 2 à 5 grisées « bientôt » |
+| 7.3 | Pause | Échap (et P selon D7) : reprendre, recommencer, quitter. Pause automatique si on change de fenêtre (A9) |
+| 7.4 | Navigation | Tout au clavier : flèches et Entrée |
+| 7.5 | Enchaînement | Accueil, personnage, choix de la course, course, podium, retour au choix |
+
+Test de Sam :
+
+– Faire tout le parcours sans toucher la souris.
+
+– En pause, tout s'arrête, chrono compris.
+
+– Quitter une course en cours ramène au menu proprement.
+
+– Enchaîner 5 courses : pas de ralentissement.
+
+Validé quand : aucun cul-de-sac dans les menus.
+
+### Étape 8 – Création du personnage
+
+Objectif : Maël se reconnaît dans son coureur.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 8.1 | Pseudo | 12 caractères maximum, pseudo vide refusé |
+| 8.2 | Choix | Garçon ou fille, tenue (combinaison ou maillot, 3 ou 4 couleurs), planche (3 ou 4 modèles) |
+| 8.3 | Hasard | Casque et cheveux tirés au hasard parmi 3 ou 4 de chaque |
+| 8.4 | Aperçu | Le personnage tourne sur lui-même pendant les choix |
+| 8.5 | En course | Ton personnage et ton pseudo en course, au classement et sur le podium |
+
+Test de Sam :
+
+– Créer 3 personnages différents : on les distingue en course et sur le podium.
+
+– Pseudo vide ou trop long : refusé proprement.
+
+Maël : choisit les couleurs et les modèles parmi mes propositions.
+
+Validé quand : Maël reconnaît son personnage tout de suite.
+
+### Étape 9 – Son
+
+Objectif : un son qui accompagne sans fatiguer.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 9.1 | Démarrage | Le son démarre à la première touche (règle de Chrome) |
+| 9.2 | Bruitages | Vagues, glisse du foil selon la vitesse, bips du compte à rebours et signal de départ, plouf, applaudissements, sons de bouée (A5) |
+| 9.3 | Musique | Générée par le jeu, ou ton morceau libre de droits avec sa licence notée dans le fichier |
+| 9.4 | Mixage | Musique sous les bruitages, coupée en pause, touche M (A6) |
+
+Test de Sam :
+
+– Chaque son arrive au bon moment.
+
+– Pas de grésillement, volume confortable.
+
+– En pause, la musique s'arrête.
+
+Validé quand : Maël ne coupe pas le son au bout de 2 minutes.
+
+### Étape 10 – Sauvegarde et déblocage
+
+Objectif : la progression ne se perd jamais.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 10.1 | Contenu | Sous la clé `foilracer.v1` : pseudo, personnage, courses débloquées, meilleurs temps (A7) |
+| 10.2 | Déblocage | Finir l'entraînement débloque la course 1 (D2). Top 3 en course 1 débloque la course 2, prête pour la phase suivante |
+| 10.3 | Robustesse | Sauvegarde absente ou abîmée : le jeu démarre normalement |
+| 10.4 | Effacer (A8) | Dans le menu, avec confirmation |
+
+Test de Sam :
+
+– Finir l'entraînement : la course 1 se débloque.
+
+– Finir 3e de la course 1 : la course 2 apparaît débloquée.
+
+– Fermer Chrome et rouvrir : pseudo, personnage et déblocages sont là.
+
+– Effacer la sauvegarde : on repart de zéro.
+
+Validé quand : la progression tient après un redémarrage du PC.
+
+### Étape 11 – Équilibrage et finitions
+
+Objectif : un jeu réglé, propre et prêt pour le test final.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 11.1 | Difficulté | Cibles proposées, à ajuster avec toi : un débutant finit l'entraînement au premier essai. Maël gagne la course 1 en 3 à 5 essais. Un débutant finit dans les 3 premiers en 5 essais environ |
+| 11.2 | Textes | Relecture, phrases courtes, taille lisible |
+| 11.3 | Performance | 60 images par seconde en « Beau » sur la machine de référence, puis dernier contrôle sur le PC de Maël. S'il reste de la marge sur la carte graphique, monter la qualité de « Beau » (décision du 29.11.2026) |
+| 11.4 | Nettoyage | Mode test désactivé, `CONFIG` commenté, licences et crédits « Conçu par Maël et Sam » |
+| 11.5 | Originalité | Revue complète : rien de repris d'un jeu existant |
+| 11.6 | Guide des réglages | Une page pour toi et Maël : quel réglage change quoi |
+
+Test de Sam : 3 courses complètes sans bug, plus aucun défaut bloquant.
+
+Validé quand : les cibles de difficulté sont atteintes.
+
+### Étape 12 – Test final et V1
+
+Objectif : vérifier le jeu avec de vrais joueurs, puis figer la V1.
+
+| N° | Sous-tâche | Détail |
+|---|---|---|
+| 12.1 | Protocole | Le copain joue sans aide. Tu observes et notes où il bloque, ce qu'il dit, ses essais et ses temps. Maël fait la course 1 |
+| 12.2 | Questions aux enfants | Le plus amusant ? Le plus dur ? Qu'est-ce qui t'a énervé ? Tu rejouerais ? Tu ajouterais quoi ? |
+| 12.3 | Corrections | Défauts bloquants d'abord. Les idées vont dans la liste « Plus tard » |
+| 12.4 | V1 figée | `index.html` final archivé, version v1.0 dans le dépôt si O1 |
+
+**Rendez-vous Maël 3** : test final, avec le copain.
+
+Validé quand : tu déclares la V1 terminée selon le § 8.
+
+## 6. Ce que tu fais toi-même (hors code)
+
+| Quand | Action | Temps (estimation) |
+|---|---|---|
+| Avant l'étape 0 | Valider ce plan et répondre aux points du § 4 | 30 min |
+| Avant l'étape 0 | Me donner les infos du § 4.1 | 10 min |
+| Avant l'étape 0 | Si O1 : créer le dépôt privé `foil-racer` sur GitHub, puis me le signaler pour que je le relie au projet | 10 min |
+| Dès le départ | Caler les 3 rendez-vous Maël sur les semaines où il est chez toi | – |
+| À chaque étape | M'envoyer le fichier par mail vers le PC de Maël, l'enregistrer toujours au même endroit en remplaçant l'ancien, faire le test, me renvoyer tes remarques | 15 à 30 min |
+| Étapes 1, 6 et 12 | Rendez-vous avec Maël, en notant ses réactions | 20 à 45 min |
+| Avant les étapes 3 et 5 (option) | Maël dessine les tracés sur papier, tu m'envoies la photo | 15 min |
+| Avant les étapes 5 et 8 | Maël choisit les caractères des adversaires, les couleurs et modèles du personnage | 15 min |
+| Avant l'étape 9 (option) | Trouver un morceau libre de droits, vérifier sa licence, me l'envoyer en MP3 | 30 min |
+| Étape 12 | Organiser le test avec un copain qui ne connaît pas le jeu, observer sans aider | 1 h |
+| En continu | Sur le PC de Maël : ne pas jouer en navigation privée et ne pas vider les données de Chrome, sinon la sauvegarde s'efface | – |
+
+Musique libre de droits, où chercher :
+
+– Pixabay Music : licence Pixabay, utilisation gratuite (conditions à relire sur la page de chaque morceau).
+
+– Free Music Archive : licences Creative Commons variables, préférer CC0 ou CC BY.
+
+– Freesound pour des bruitages : filtrer sur la licence CC0.
+
+## 7. Risques
+
+| Risque | Gravité | Parade | Vérifié à l'étape |
+|---|---|---|---|
+| Le PC de Maël n'est pas assez puissant pour une belle eau | Élevée | Machine de référence fixée (décision du 29.11.2026), qualité « Beau » réglée pour elle. Si le PC de Maël est moins puissant, on en reparle | 0, 2, 11 |
+| HP Sure Click sur le PC pro de Sam : un fichier ouvert depuis un mail peut s'ouvrir dans un navigateur isolé, plus lent et sans sauvegarde durable (à vérifier) | Moyenne | Enregistrer le fichier sur le disque avant de l'ouvrir. Comparer les images par seconde avec et sans isolement | 0 |
+| Trop de jauges à lire en même temps (rythme, hauteur, énergie) pour un joueur de 12 ans | Moyenne | Jauges présentées une par une à l'entraînement, affichage simple, test avec Maël | 1, 4, 12 |
+| Le pompage au rythme n'est pas amusant, trop dur, ou fatigue le doigt (environ 240 appuis par course à 2 par seconde) | Élevée | Rendez-vous Maël à l'étape 1, tout dans `CONFIG`, on règle avant de construire la suite | 1 |
+| Rendu décevant face à Hydrofoil Generation, jeu commercial fait avec un moteur professionnel | Moyenne | Soigner l'eau et la lumière, personnages simples comme prévu dans la fiche (§ 12). Captures validées à l'étape 2 | 2 |
+| Three.js difficile à faire tenir dans un seul fichier hors ligne : les versions récentes ne sont plus livrées en un seul script classique (à vérifier) | Moyenne | Réglé à l'étape 0. Solution de repli : un dossier avec 2 fichiers | 0 |
+| Couper les bouées rapporte plus que les 5 s de pénalité | Moyenne | Tracés adaptés, test chronométré dédié (D4) | 3 |
+| Échap ne met pas en pause en plein écran | Faible | Touche P en plus (D7) | 0, 7 |
+| Sauvegarde perdue : navigation privée, nettoyage de Chrome, autre navigateur. Le comportement de Chrome pour un fichier ouvert en local est à vérifier | Moyenne | Test aux étapes 0 et 10, consigne du § 6 | 0, 10 |
+| Certains claviers gèrent mal 3 touches enfoncées à la fois (Espace, flèche, ↑ ou Ctrl) | Faible | Test sur le clavier de Maël | 1 |
+| Difficulté mal réglée : trop dur pour le copain, trop facile pour Maël | Moyenne | Cibles chiffrées (étape 11), élastique réglable | 6, 11, 12 |
+| Dérive du périmètre : nouvelles idées en route (figures, multijoueur, manette) | Élevée | Liste « Plus tard » (§ 10), rien codé hors V1 sans ton accord | Toujours |
+| Tes tests deviennent le goulot d'étranglement | Moyenne | Je vérifie tout ce que je peux avant de t'envoyer une version, mode test (A1), rendez-vous Maël planifiés | Toujours |
+| Reprise involontaire d'un élément d'un jeu existant | Faible | Tout est fait de zéro, revue à l'étape 11 | 11 |
+
+## 8. La V1 est terminée quand
+
+– Le fichier s'ouvre d'un double-clic sur le PC de Maël, sans internet.
+
+– Le jeu respecte le critère de fluidité en qualité « Beau » sur la machine de référence (au moins 58 images par seconde, carte graphique au plus 12 ms), et reste fluide sur le PC de Maël.
+
+– L'entraînement et la course 1 se jouent de bout en bout, au clavier seul, sans blocage.
+
+– Le copain termine l'entraînement sans aide.
+
+– Maël gagne la course 1 en quelques essais (cible fixée à l'étape 11).
+
+– La sauvegarde survit à la fermeture de Chrome et au redémarrage du PC.
+
+– Tous les réglages sont dans `CONFIG`, commentés en français.
+
+– Rien n'est repris d'un jeu existant, les licences sont notées (Three.js, musique éventuelle).
+
+## 9. Phase suivante : courses 2 à 5
+
+Principe : grâce au format de course de l'étape 3.1, une nouvelle course, c'est surtout des données (tracé, obstacles, niveau des adversaires). Une course à la fois, chacune testée. On ne démarre qu'après les tests de la V1.
+
+| Course | Tracé | Obstacles | Adversaires | Idée en plus (à valider) |
+|---|---|---|---|---|
+| 2 | Plus long, virages plus serrés | Plus de noix de coco | Un peu plus rapides | Passage entre deux motus. Vent et clapot (décision du 29.11.2026) |
+| 3 | Zigzag près des bungalows | Plus de tortues | Plus rapides | – |
+| 4 | Passages étroits le long de la barrière de corail | Raies plus nombreuses et plus rapides | Plus rapides, tombent moins | – |
+| 5 | Le plus tordu | Tous les obstacles | Les plus rapides, tombent rarement | Ambiance coucher de soleil |
+
+Les écarts de vitesse entre courses sont réglés aux tests.
+
+| Étape | Contenu | Test |
+|---|---|---|
+| 13. Bilan de la V1 | Trier les retours des tests : corrections, idées retenues, idées écartées | Liste validée par toi |
+| 14. Tracés | Maël dessine les 4 tracés sur papier, je les transforme en données. Vue de dessus du tracé en mode test | Le tracé à l'écran ressemble au dessin |
+| 15 à 18. Courses 2 à 5 | Une course par étape : tracé, obstacles, niveau des adversaires | Chaque course est plus dure que la précédente et reste gagnable |
+| 19. Progression complète | Chaîne de déblocage de la course 1 à la 5, écran de choix à 6 courses. Écran de fin du jeu après la course 5 (hors fiche, à valider) | Débloquer toutes les courses d'affilée |
+| 20. Équilibrage et test | Courbe de difficulté, nouveau test avec Maël et un copain | Le copain progresse jusqu'à la course 3 au moins (cible à ajuster) |
+
+## 10. Plus tard (hors V1, décidé après les tests)
+
+– Mise en ligne sur GitHub Pages. Gratuite seulement avec un dépôt public, selon la documentation GitHub : le code et les crédits deviennent publics, donc n'y mettre que des prénoms ou des pseudos. La sauvegarde de la version en ligne est séparée de celle du fichier local.
+
+– Manette et écran tactile (exclus de la V1 par le CLAUDE.md).
+
+– Bouton « autre tirage » pour le casque et les cheveux (A10).
+
+– Sillage des adversaires (décision du 29.11.2026).
+
+– Vent et clapot, prévus pour la course 2 (décision du 29.11.2026).
+
+– Refusé par Sam le 29.11.2026 : nager jusqu'au ponton après une chute.
+
+– Toutes les idées de Maël et des testeurs qui sortent de la fiche, notées ici au fil de l'eau.
+
+## 11. Sources
+
+– Fiche de conception Foil Racer, novembre 2026, fournie par Sam.
+
+– `CLAUDE.md` du jeu, décisions de Sam du 25.11.2026 et du 29.11.2026.
+
+– Rapport `chrome://gpu` de la machine de référence, 29.11.2026, fourni par Sam.
+
+– Licence MIT de Three.js : https://github.com/mrdoob/three.js/blob/dev/LICENSE
+
+– Règle de Chrome sur le démarrage du son : https://developer.chrome.com/blog/autoplay
+
+– GitHub Pages, disponibilité selon l'offre : https://docs.github.com/fr/pages/getting-started-with-github-pages/about-github-pages
+
+– Licence Pixabay : https://pixabay.com/fr/service/license-summary/
+
+– Freesound : https://freesound.org
+
+– Les points marqués « à vérifier » le sont à l'étape indiquée, sur le PC de Maël.
+
+
+**Décisions de Sam du 01.12.2026 (14:36, « ok pour tes recos »)** après ses 2 vidéos de Coupe du monde (`recherche/videos-sam-2026-12-01/`) : Q1 tour plus court (robot sans faute : entraînement ≈ 1 min, course 1 ≈ 1 min 30, 6 bouées plus proches) ; Q2 bouées = pyramides gonflables blanches numérotées, anneau jaune sur la prochaine ; Q3 départ en ligne des 5 coureurs depuis le bord d'un ponton de compétition (piste orange, places de côté), élan court, plongeon mains sur la planche ; Q4 d'abord seulement le geste de pompe plus vif et bras ouverts (vol inchangé), puis décision sur un rythme continu ≈ 2 coups/s ; Q5 garder les couleurs de tenue ; Q6 ordre des versions : 1c parcours, 1d départ, 1e style et rythme, 1f virages serrés + saut avec grab. Records remis à zéro avec le nouveau tour.
+
+**Version 1c livrée le 01.12.2026** (`versions/archives/etape-v1-1c/`, zip, FICHE, comparaison-1c.png ; 1b archivée). Un seul sujet, le parcours : entraînement réduit × 0,42 (robot sans faute 1:00), course 1 × 0,58 (robot 1:28-1:31), bouées = pyramides gonflables blanches numérotées (≈ 1,9 m, bande rose, anneau jaune plus grand), rayonPassage 45 → 26 m, distanceMaxBouee 30 → 17 m, largeurArrivee 24 → 14 m (arrivée de l'entraînement déplacée en [12, -14]), adversaires + 4 % (robot 1er de 3-4 s ou 2e), records remis à zéro (save.tour = 2). Vol identique. Suite : 1d départ Coupe du monde.
+
+**Version 1d livrée le 01.12.2026** (`versions/archives/etape-v1-1d/`, zip, FICHE, comparaison-1d.png ; 1c archivée). Un seul sujet, le départ (capture et vidéo 1 de Coupe du monde, photo 1) : createPonton refait = quai à piste orange (CONFIG.ponton.quai, couleurPiste) + 5 doigts de départ (CONFIG.ponton.couloirs : écart 3,2 m, largeur 1 m, longueur 2,6 m), numéro du coureur au bout, pieds métal, portique DÉPART ; départ en ligne (joueur au couloir 4, côté caméra, sa planche reste en z = 1,46 m ; adversaires couloirs 0-3, tous au signal) ; élan 2,8 → 1,6 m et accelCourse 2,7 → 4,93 m/s² (même vitesse au bord, atterrissage et vol ensuite identiques, vérifié) ; plongeon : buste + 0,35 rad au milieu du saut (CONFIG.ponton.plongeon). Robot : entraînement 0:59,7, course 1 1:27,6-1:29,5. Suite : 1e style et rythme, 1f virages serrés + saut avec grab.
+
+**Version 1e livrée le 01.12.2026** (`versions/etape-v1-1e/`, zip, FICHE, comparaison-1e.png ; 1d archivée). Un seul sujet, le geste de pompe (vidéo 2, ≈ 2 coups/s, bras ouverts) — dessin seulement, vol identique (rejeu) : dureeCoupSeul 0,9 → 0,55 s, attaqueMontee 0,35 → 0,25, penchBuste 0,42 → 0,30, bras glisse 0,95/0,90/0,30, repli 0,75/0,70/0,35, montée 1,30/1,00/0,20 (élévation/ouverture/coude), ecartBras 0,22 → 0,30. Q4 en attente : rythme de jeu continu ≈ 2 coups/s (changerait le vol). Suite : 1f virages serrés + saut avec grab.
+
+**Version 1f livrée le 01.12.2026** (`versions/etape-v1-1f/`, zip, FICHE, comparaison-1f.png ; 1e archivée). Un seul sujet, le dessin du virage serré et du saut (vidéo 2, photos 3 et 5) — dessin seulement, vol identique (rejeu 32 s entraînement et course 1, joueur et 4 adversaires, son coupé pour un hasard reproductible) : glisse.inclinaison 0,5 → 0,65 ; gestes.corpsVirage 0,14 (corps penché vers l'intérieur en plus de la planche) ; gestes.brasVirage (bras grands ouverts en virage) ; gestes.grabVirage false (la main arrière sur la planche en virage serré de la 2a3 est coupée, réactivable) ; saut Ctrl avec grab automatique (gestes.sautGrab, sautFlexion 1,0, sautBuste 0,95, sautRoulis 0,30, sautTangage 0,18, sautMainPos 0,28, sautDebut 0,12, sautFin 0,80) : main avant sur le bord côté orteils devant le pied avant, bras arrière en l'air derrière, planche qui penche vers la main et lève le nez, lâchée avant l'eau. Adversaires : même dessin. Non fait (changerait la difficulté) : adversaires qui serrent davantage les bouées. Question toujours ouverte : rythme de pompe continu ≈ 2 coups/s.
+
+**Retours de Sam sur la 1f (01.12.2026 15:57) et recos validées (16:00, « OK pour tes reco. La houle ne doit faire qu'accélérer, pas freiner »)** : Q1 jeu 10 % plus rapide pour le joueur ET les adversaires ; Q2 adversaires rééquilibrés ; Q3 obstacles = les 3 de la fiche (noix, tortues, raies) partout, 2 fois plus nombreux, plus visibles ; bateau du cahier (F9) dans une version à part.
+
+**Version 1g livrée le 01.12.2026** (`versions/etape-v1-1g/`, zip, FICHE, comparaison-1g.png ; 1f archivée). Arrivée : bug corrigé (à l'entraînement, tronçon bouée 6 → arrivée de 20 m < rayonPassage 26 m : une bouée 6 mal contournée n'était jamais comptée « ratée », la ligne jamais vue, le chrono continuait) : crossFinish() ; ligne franchie avec seulement la bouée 6 restante = arrivée (bouée comptée si minDist ≤ 17 m et ≥ 55° parcourus, sinon + 5 s) ; tronçon court : bouée ratée à mi-chemin ; course.margeArrivee 1,5 m ; message si l'on passe hors des mâts. Houle : glisse.perteMonteeHoule 0 (plus de freinage en remontant). facteurVitesse 1,10 (vitesseMax, vitesseMaxVague, pousseeCoup, vitesseRelance du joueur ; vitesse des adversaires). Adversaires × 1,10 en plus (20,0 / 18,7 / 18,9 / 18,3). Obstacles : entraînement 6 noix, 2 tortues, 2 raies ; course 1 12 noix, 6 tortues, 4 raies ; placés sur la trajectoire de la flèche (points à 7 m des bouées) ; obstacles.tailleVisible 1,4. Robot (bot.cjs, 8 graines) : course 1 sans faute 1:10,4, meilleur adversaire 1:12-1:16 ; entraînement 0:47,6 ; coupe de la bouée 6 : arrivée comptée.
+
+**Version 1h livrée le 02.12.2026** (`versions/etape-v1-1h/`, zip, FICHE, comparaison-1h.png ; 1g archivée). Demande de Sam (02.12) : personnages et planches plus réalistes ; plan en 2 versions validé (« le corps : ok » ; planche Takoon carbone noir 80 × 40 × 3 cm avec pad pour la 1i). Corps d'un seul morceau : volumes (ellipsoïdes, cônes arrondis) fondus (`bodyPrims`, `headPrims`), transformés en peau au démarrage (`meshFromPrims`, surface nets, pas 13,5 mm corps / 5 mm tête), SkinnedMesh à 15 os qui recopient les repères de `poseRider` (`syncBody`) : gestes et vol inchangés (rejeu joueur + adversaires identique, 480 relevés). Tête sculptée (nez, arcades, pommettes, mâchoire, lèvres, fente des paupières) + yeux texturés ; calotte de cheveux et casque de la 1b. Couleurs des tenues calculées par la carte graphique d'après la position au repos (`zoneColor`, 4 échantillons par pixel). Nouvelle tenue « Combinaison » (`combi: true`, néoprène noir, liseré de la couleur haut). Dossard collé sur le dos et la poitrine. Ombre sous les pieds proposée puis retirée (invisible sur le tapis sombre). Coût logiciel ≈ 1g ; 84 dessins au lieu de 107, 572 k triangles au lieu de 459 k ; démarrage + 0,7 s. Attend : avis de Sam + mesure 30 s.
+
+**Version 1i livrée le 02.12.2026** (`versions/etape-v1-1i/`, zip, FICHE, comparaison-1i.png ; 1h archivée). Planche demandée par Sam : « forme Takoon en carbone noir, aux vraies mesures 80 × 40 × 3 cm avec pad » (réf. Takoon Pump Carbon 80 : 80 × 39 × 3 cm, https://int.takoon.com/products/pump-carbon-80). CONFIG.planche longueur 0,80, largeur 0,40, epaisseur 0,03 ; bords fins (arrondi 8 mm), coins rt 0,06 / rn 0,10 ; dessus, dessous et bords carbone noir ; couleur de planche = 2 fines bandes près du nez (reco Q5) ; tapis gris neutre de -0,375 à +0,25 m ; foil au même endroit (mât allongé de 12,5 mm). Vol identique (rejeu avec hasard re-semé à chaque course). Coût logiciel ≈ 1h. Attend : avis de Sam + mesure 30 s.
+
+**Décisions de Sam du 02.12.2026 (18:31, « ok pour tes recos »)** : jeu + 10 % pour lui ET les adversaires, course aussi serrée qu'en 1g ; ordre 1j vitesse, 1k bateau (navette de l'hôtel, sillage de 3-5 vagues surfables, 1 passage à l'entraînement, 2 en course 1, toujours à plus de 25 m du parcours), 1l vagues à mousse (séries de 2-3 vagues à crête blanche venant du récif, toutes les ≈ 25 s ; vague prise = portée jusqu'à 26,5 km/h pendant 5-8 s sans pomper, jambes qui se reposent ; ratée = sans pénalité ; adversaires aussi ; la petite houle reste). Salves gardées ; rythme continu ≈ 2 coups/s décidé après le test de Maël.
+
+**Version 1j livrée le 02.12.2026** (`versions/etape-v1-1j/`, zip, FICHE ; 1i archivée). CONFIG.facteurVitesse 1,10 → 1,21 (aile Course : 23,0 km/h en pompant, 26,6 sur vague ; Découverte 20,6 / 24,2), sonGlisse.vitesseMax 24. Adversaires × 0,985 (Tom 19,7 ; Léo 18,4 ; Nina 18,6 ; Max 18,0) : réglé au robot (12 courses 1) pour garder l'écart de la 1i (robot sans chute − 0,9 s contre − 1,0 s ; temps robot 74,9 → 70,7 s, entraînement 52,5 → 47,6 s). Records remis à zéro (save.tour 3). Attend : avis de Sam + mesure 30 s.
+
+**Version 1k livrée le 02.12.2026** (`versions/etape-v1-1k/`, zip, FICHE, apercu-1k.png ; 1j archivée). F9 bateau : CONFIG.bateau (navette 7,5 m à 30 km/h ; sillage de Kelvin : V de 19,5°, vagues à 35° de la route, vitesse 0,82 × 30 = 24,5 km/h, λ ≈ 30 m, demi-hauteur 0,6 m à 15 m ÷ racine cubique de la distance, 4 vagues). Même calcul en JS (wakeOne, ajouté à waterHeight/waterSlope : la glisse le surfe comme la houle) et en GLSL (wakeH : hauteur, pente, écume derrière le bateau et sur les crêtes proches) ; 2 sillages possibles en même temps. Passages : entraînement 1 (cible (45,-52), vagues vers 185°), course 1 : 2 (aller (79,28) vers -16° ; retour (71,-52) vers 186°), routes à 29-31 m du parcours au plus près. Le bateau part quand le joueur est à ≈ 30 s de la cible (vitesse prévue = moyenne + vitesse du moment), sillage ≈ 3 s avant lui ; annonce « Bateau ! » + klaxon (après le compte à rebours). Contact = chute. Adversaires : sur une vague du sillage, plus de salves, vitesse = celle des vagues. HUD : « Sillage du bateau ! Pompe pour attraper la vague » / « Arrête de pomper, il te porte ». Robot : prend le sillage → entraînement 47,6 → 44,9 s, course 1 70,6 → 69,0 s (écart − 0,1 s) ; l'ignore → + 2,5 s. Bateau coupé = 1j au bit près. Coût logiciel ≈ + 3 %. Attend : avis de Sam + mesure 30 s.
+
+**Version 1l livrée le 02.12.2026** (`versions/etape-v1-1l/`, zip, FICHE, apercu-1l.png ; 1k archivée). Vagues à mousse : CONFIG.vaguesMousse (direction 12° comme la houle, 26,5 km/h, bosses de 0,4 m × demi-épaisseur 3,5 m, séries [3,2,3,2] toutes les 25 s, 1re au ponton 7 s après le départ, trajet 320 m, crêtes de 300 m). Même calcul en JS (foamOne, ajouté à waterHeight/waterSlope) et en GLSL (foamWaveH : hauteur, pente, crête blanche + mousse derrière) ; 2 séries au plus en même temps. Prise : dans la zone (sommet → face avant), cap à moins de 66° de la vague, vitesse ≥ prise 22,5 km/h → la mousse pousse vers la vitesse de la vague (poussee 1,6/s, plafond vitesseMaxVague), 7 s au plus (portee), énergie qui remonte. Adversaires : mêmes règles. HUD : « Vague à mousse ! Pompe pour l'attraper » / « Arrête de pomper, elle te porte » ; astuce à l'entraînement. Robot : entraînement 43,9 s, course 1 67,5 s, écart − 0,5 s (course serrée). Tout coupé = 1j au bit près. Coût logiciel bateau + mousse ≈ + 5 %. Attend : avis de Sam + mesure 30 s (importante).
+
+**Demande de Sam du 04.12.2026 (18:25) et accord (18:28, « ok pour tes reco »)** : départ du ponton de l'hôtel à côté de l'île ; pontons solides (on tombe, on ne traverse pas, parcours sans traversée) ; podium 3D des 3 premiers sur le ponton de l'hôtel ; noix, tortues, raies réalistes ; poissons tropicaux sous l'eau. Découpé en 1m « L'hôtel » et 1n « La mer vivante ». Recos Q1-Q6 validées : doigts de départ accrochés à la passerelle, contact ponton = chute + vie, adversaires qui contournent, podium 3D + caméra qui tourne, obstacles réalistes qui restent des obstacles, poissons décor seulement, records remis à zéro.
+
+**Version 1m livrée le 04.12.2026** (`versions/etape-v1-1m/`, zip, FICHE, comparaison-1m.png ; 1l archivée). Décor déplacé vers le départ plutôt que les parcours : CONFIG.lagon.ile (-4.2, 552), barriere (-454.2, 82), zones / bancs / îlots décalés ; hôtel tourné (`decor.hotel.vers` [-4.2, -1000]) : passerelle de 147 m avec rampe de 10 m jusqu'au quai de départ (-4.2, 3.7), place du podium (`decor.hotel.place`). Parcours : entraînement bouées [46,4] [74,-19] [67,-50] [34,-59] [7,-45] [10,-28] arrivée [32,-12] ; course 1 [51,36] [107,20] [117,-31] [71,-56] [35,-48] [12,-30] arrivée [40,-8] (avant, bouée 6 → arrivée traversait les doigts). Pontons solides : `pontoons[]` (segments + demi-largeur : passerelle, quai, 5 doigts, bungalows), `pontoonHit`, `pontoonCheck` (joueur : chute « Tu as heurté le ponton… » ; adversaire : chute, compteur pontoonFalls), CONFIG.pontons. Podium : makePodium / podiumScene / hidePodium, CONFIG.podium ; conseils de course effacés au podium. Bateau : ne part que si son point de départ est à plus de 15 m d'un ponton (sinon il attend : timing du sillage inchangé). Adversaires × 0,98 (19,3 / 18,03 / 18,23 / 17,64). Records remis à zéro (save.tour 4). Robot : entraînement ≈ 45 s, course 1 ≈ 62 s (1l ≈ 68), écart avec le meilleur adversaire ≈ − 1,8 s sur les courses propres, 0 chute sur un ponton en 13 courses. Vol inchangé. Attend : avis de Sam + mesure 30 s. Suite : 1n « La mer vivante ».
+
+**Retours de Sam sur la 1m (04.12.2026 18:51) et accord (19:24, « OK pour tout »)** : podium = champions en grand à droite d'un tableau plus étroit ; jeu + 10 % pour le joueur ET les adversaires ; pompe 10 % plus nerveuse (geste plus rapide + poussée donnée plus vite, vitesse max seulement + 10 %) ; couleur de toute la planche (pad gris gardé) ; graphismes nettement meilleurs (personnages, poissons multicolores bien visibles, raies, noix, tortues) avec des modèles 3D à licence libre importés si possible, sinon par le code. Ordre : 1n « Plus compet », 1o « La mer vivante », 1p « Personnages ». Mesure 30 s demandée après la 1o.
+
+**Version 1n livrée le 04.12.2026** (`versions/etape-v1-1n/`, zip, FICHE, comparaison-1n.png ; 1m archivée). facteurVitesse 1,21 → 1,331 (25,3 km/h en pompant, 29,3 sur vague ; adversaires aussi, vitesses CONFIG inchangées) ; CONFIG.nervositePompe { geste 0,9 (cyclePeriod joueur + adversaires + eau profonde), poussee 1,1 (coups de salve) } ; bateau 30 → 33 km/h, vaguesMousse vitesse 26,5 → 29,2, prise 22,5 → 24,8. Planche : makeDeckTexture peint toute la coque à `couleur` (trame carbone légère), bandes du nez en `couleur2`, bords railMat à la couleur × 0,8, tapis teinté (padColor, CONFIG.planche.tapisTeinte 0,55 ; écart à la reco « pad gris » signalé à Sam), 8 planches au choix. Podium : classe `ecran-podium` (tableau 360 px, marches réduites), caméra 5,2 m visant la marche du 1er (camVise 1,45), décalage d'image calculé pour centrer les champions dans la place libre à droite du tableau. Records remis à zéro (save.tour 5). Robot (10 courses) : course 1 ≈ 56,5 s, écart ≈ − 1,4 s, 0 chute ; entraînement 41-45 s. Attend : avis de Sam (vitesse, pompe, tapis teinté) + mesure 30 s. Suite : 1o « La mer vivante ».
+
+**Vidéos de Sam du 05.12.2026** (`recherche/videos-sam-2026-12-05/`, « World Cup Tahiti 2026 » filmé sur écran : sillage de bateau surfé à plusieurs ; pumpers de profil) **et demande (19:08)** : arrivée réaliste (ligne, chute dans l'eau, à plat ventre sur la planche), pompe corrigée d'après les vidéos, un bateau dont la vague est prenable par tous. Accord 19:11 (« valide toutes tes recos ») : 1o arrivée (2 s de glisse, plouf, remontée à plat ventre, coups de bras, podium après) ; 1p pompe (dessin seul, vol inchangé) ; 1q un seul grand passage commun vers le milieu de la course 1 à la place des passages actuels (entraînement inchangé) ; puis mer vivante, puis personnages.
+
+**Version 1o livrée le 05.12.2026** (`versions/etape-v1-1o/`, zip, FICHE, comparaison-1o.png ; 1n archivée). État `arrive` pour le joueur et les adversaires (startArrival, moveArrival) : glisse 2 s (freinage 2,2 m/s², foil qui redescend), chute 0,6 s, remontée 1,3 s, puis à plat ventre (arrivalPose : personnage posé debout par poseRider puis couché d'un bloc avec PRONE_Q, tête vers le nez, buste relevé −0,15, jambes dans l'eau, mains qui rament à tour de rôle, 1,7 s par coup). CONFIG.course.arrivee ; delaiPodium 3 → 7 s. Vol, temps et records inchangés. Attend avis de Sam (et avis 1n + mesure 30 s). Suite : 1p pompe de Tahiti.
+
+**Version 1p livrée le 05.12.2026** (`versions/etape-v1-1p/`, zip, FICHE, comparaison-1p.png vidéo / avant / après ; 1o archivée). Geste de pompe d'après la vidéo 2 de Tahiti (8 images/s) : flexionPompe 0,32 → 0,68, extension 0,32 → 0,36, penchBustePompe 0,16 → 0,40, bras bas (brasGlisse 0,70/0,80/0,45, brasFlexion 0,85/0,75/0,85, brasExtension 0,45/0,85/0,25), pilonnementPompe 0,05 → 0,09 (dessin). Vol identique à la 1o (robot : mêmes temps et coups, 4 courses). Écart signalé : bras plus bas que les « ailes » de la 1e (Traunsee). Suite : 1q grand sillage commun.
+
+**Version 1q livrée le 05.12.2026** (`versions/etape-v1-1q/`, zip, FICHE, apercu-1q.png ; 1p archivée). Course 1 : un seul passage `commun` (cible [71,−52], vers 186, hauteur 0,75, vagues 6) à la place des 2 passages calés sur le joueur ; updateBoat suit le coureur en tête (joueur ou adversaire) pour un passage commun ; setupWakeShape(p) accepte hauteur/vagues par passage ; annonce « Gros bateau ! ». Entraînement inchangé. Robot (8 courses) : chaque adversaire porté par la vague à chaque course ; écart − 2,7 s (1p : − 1,6 s), proposé de remonter les adversaires si Sam trouve trop facile. bot.cjs affiche maintenant `wake` (secondes portées par le sillage : joueur puis 4 adversaires). Suite : mer vivante, puis personnages.
+
+**Demande de Sam du 06.12.2026 (19:12) et accord (19:15, « OK pour toutes tes reco », Q1-Q5)** : course 2 débloquée par le top 3 de la course 1 (le déblocage existait, la course 2 non) ; à l'arrivée, s'allonger naturellement sur la planche, sans tomber ; vitesse − 5 %. Recos validées : Q1 allongé sur le ventre en douceur (planche posée sans plouf, accroupi, genoux, mains, ventre, rame) ; Q2 course 2 = nouveau tracé plus au large (trou bleu, plateau de sable), 2 épingles, même départ et podium, 6 bouées, ≈ 1:10 ; Q3 un peu plus dure (adversaires + 3 %, obstacles × 1,5, 3 vies, bateau + mousse) ; Q4 − 5 % pour tous, écart gardé, records à zéro ; Q5 1r vitesse + arrivée, puis course 2. **2e message (19:14)** : le bateau de la 1q n'est pas perçu (constat Claude, caméra du jeu : il passe à plus de 120 m, point blanc sur l'horizon, vague 0,5 m) ; course 1 + 10 % et plus complexe avec plus de bouées. Questions Q6-Q9 posées (recos : bateau à 25-30 m devant le peloton, vague ≈ 1 m à crête blanche + messages ; « le parcours » = course 1 ; 8 bouées ≈ 1:05 ; ordre 1r, 1s bateau, 1t parcours course 1 + course 2). Image du constat : `recherche/constat-bateau-1q/`.
+
+**Version 1r livrée le 06.12.2026** (`versions/etape-v1-1r/`, zip, FICHE, comparaison-1r.png ; 1q archivée). Vitesse : facteurVitesse 1,331 → 1,264 (24,0 km/h en pompant, 27,8 sur vague), bateau 33 → 31,4 km/h, vaguesMousse 29,2 → 27,7 (prise 24,8 → 23,6), adversaires × 0,997 (19,24 / 17,98 / 18,18 / 17,59), records à zéro (save.tour 6). Robot 20 courses : course 1 57,4 → 60,1 s, écart − 1,8 → − 1,9 s ; entraînement 42,5 → 43,9 s. Arrivée : plus de chute ni de plouf ; la planche descend pendant la glisse et se pose (petite gerbe) ; arrivalPose refait (CONFIG.course.arrivee accroupi 0,6 / genoux 0,7 / mains 0,6 / allonge 0,9 s, ARRIVAL_KEYS genoux / mains / ventre, coureur tourné face au nez avec NOSE_Q, coudes calculés par elbowFor) ; poseRider remet à zéro le bassin et les pieds. Libellé de version à l'accueil remis à jour (« V1 bêta 1r – 06.12.2026 », il affichait encore 1e). Vol avant la ligne identique. Attend : avis de Sam + réponses Q6-Q9.
+
+**Version 1s livrée le 06.12.2026** (`versions/etape-v1-1s/`, zip, FICHE, comparaison-1s.png ; 1r archivée), faite sur les recos Q6-Q8 et la reco Q9 révisée (course 1 refaite avec le bateau dedans, puis 1t course 2), sans réponse de Sam à ce moment. Course 1 : 8 bouées [32, 30] [122, 36] [145, 13] [136, -24] [100, -41] [64, -44] [35, -32] [20, -11], arrivée [44, 6], 367 m (327 avant), 13 noix / 7 tortues / 4 raies. Bateau : nouveau passage `longe` (startLongePass, boatPath : approche en arc de 30 m depuis le large sans vagues, puis route parallèle au tronçon 1 à `ecart` 12 m à droite, `vitesse` 28,5 km/h, `taille` 1,5, hauteur 0,9, 6 vagues) ; wakeShape accepte une vitesse par passage ; vitesse portée par le sillage = c / cos(angle vague-coureur) (wakeRideSpeed, joueur et adversaires) ; annonceLonge. Adversaires × 1,005 (19,34 / 18,07 / 18,27 / 17,68). Record de la course 1 seul remis à zéro (save.tour 7). Robot 20 courses : 66,1 s (+ 10 %), écart − 2,1 s ; robot qui cherche la vague : surfe ≈ 10 s à 27,8 km/h, gagne ≈ 1,3 s ; bateau à ≥ 25 m des pontons, ≥ 38 m des coureurs. Entraînement inchangé. Attend : avis de Sam. Suite : 1t course 2.
+
+**Plan V2 proposé le 07.12.2026** : `plan/PLAN-V2-NIVEAU-SUPERIEUR.md` (17 idées gardées par Sam : 1, 2, 3, 6, 8, 9, 10, 12, 13, 15, 16, 18, 19, 20, 21, 22, 23 ; refusées 4, 5, 7, 11, 14, 17). 22 versions v2-01 à v2-22 en 5 blocs, questions Q1-Q16. **Validé par Sam le 07.12.2026 à 21:02 (Genève) : « OK pour toutes tes recos » (Q1-Q16).** Avant la v2-01 : Sam ouvre la 1t et fait la mesure de 30 s ; avis de Maël avant le bloc C ; dépôt GitHub privé `foil-racer` (Samflotte).

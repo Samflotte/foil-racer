@@ -1,0 +1,139 @@
+# CLAUDE.md – Foil Racer
+
+Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fiche de conception (novembre 2026) fait foi : ce fichier la résume et fixe la façon de travailler. En cas de contradiction ou de doute, demander à Sam.
+
+## 1. Règles de travail (prioritaires)
+
+– Toujours proposer un plan et attendre l'accord explicite de Sam avant d'écrire ou de modifier du code. Une étape du plan V1 à la fois.
+
+– Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
+
+– Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.
+
+– Jeu 100 % original : aucun nom, personnage, logo, image, son, musique, niveau ou tracé repris d'un jeu existant, y compris Hydrofoil Generation, qui n'inspire que la sensation de glisse et la qualité visuelle.
+
+– À la fin de chaque étape : dire en quelques lignes ce qui a changé et comment le tester (quoi faire, quoi vérifier).
+
+– Échanges, textes du jeu et commentaires du code en français. Tutoyer Sam.
+
+– **Contrôle avant chaque livraison** (règle de Sam du 29.11.2026, « arrête de faire des erreurs ») :
+  1. relire le message de Sam mot par mot et mettre en tête de la réponse un tableau avec chaque demande : fait, pas fait ou pas compris ;
+  2. comparer l'avant et l'après **avec la caméra du jeu**, côte à côte, et pas seulement avec une caméra de près ;
+  3. si une demande peut se lire de deux façons, poser une question avant de coder ;
+  4. un seul sujet par version quand c'est possible ;
+  5. rejouer les touches (vol) pour vérifier que seul ce qui était demandé a changé.
+
+## 2. Le jeu en bref
+
+| Élément | Contenu |
+|---|---|
+| Genre | Course en pump foil, sans figures, environ 2 minutes |
+| Coureurs | Le joueur contre 4 adversaires pilotés par l'ordinateur : Tom Tornade, Rocket Léo, Nina Turbo, Max Requin |
+| Lieu | Lagon de Bora Bora, départ depuis le ponton d'un hôtel |
+| Rendu | Le plus beau et réaliste possible (décidé par Sam le 29.11.2026) : eau turquoise, houle, reflets, soleil. Personnages, tortues et raies simplifiés. 2 niveaux de qualité choisis automatiquement : « Beau » (machine de référence, § 8) et « Ultra » (PC plus puissant) |
+| Caméra | Derrière le personnage, qui le suit |
+| Plateforme | PC, navigateur, clavier uniquement |
+
+## 3. Commandes
+
+| Touche | Action |
+|---|---|
+| Entrée | Au départ : lancer la planche à l'eau et sauter dessus (décidé par Sam le 29.11.2026). Avant « partez » : faux départ |
+| Espace | Pomper |
+| ← → | Tourner |
+| ↑ | Pied arrière : la planche monte, en freinant un peu (décidé par Sam le 29.11.2026) |
+| Ctrl | Sauter (saut simple, environ 1 m) pour passer un obstacle. Chaque saut fait perdre un peu de vitesse (décidé par Sam le 29.11.2026 : le saut quitte ↑) |
+| ↓ | Appuyer sur le pied avant : fait redescendre le foil (décidé par Sam le 29.11.2026). La vitesse, elle, le fait monter |
+| Échap | Pause : reprendre, recommencer, quitter |
+
+## 4. Règles de glisse
+
+– **Pompage en salves (décidé par Sam le 29.11.2026, remplace la « cadence idéale continue » du 25.11.2026)** : 2 ou 3 coups rapides, puis on laisse glisser, puis 2 ou 3 coups rapides, comme dans les tutos. Pomper fait accélérer, pas monter. Plus on va vite, plus on glisse longtemps. Un coup isolé rapporte un peu moins qu'une salve ; au-delà de 4 coups d'affilée (« Laisse glisser ») ou en tapant trop vite (« Trop vite », la planche fait le « dauphin »), les coups rapportent peu et fatiguent.
+
+– Si on arrête de pomper, la planche ralentit petit à petit, descend, touche l'eau et on tombe : on perd une vie, comme pour un obstacle (§ 5).
+
+– Aide au rythme, très discrète (décidé par Sam le 29.11.2026) : 3 petits points qui s'allument à chaque coup de la salve, une barre de réserve de glisse (la vitesse), et quand il faut relancer, les points clignotent avec un petit « toc ».
+
+– Tous ces seuils (écart entre deux coups d'une salve, nombre de coups, poussée, freinage) sont des réglages de `CONFIG`.
+
+– Sources réelles (`recherche/ANALYSE-POMPAGE.md`, validé par Sam le 29.11.2026) : juste après le départ, on glisse d'abord ; rester haut sur le mât freine moins. Le personnage plie et se redresse à chaque coup (buste penché en avant, dos droit, grande flexion des genoux, bras presque tendus en balancier, talon arrière qui se lève, regard loin devant). Toute nouvelle règle de pompage ou de geste doit citer sa source réelle.
+
+– **Hauteur du foil (décidé par Sam le 29.11.2026, simplifiée le même jour)** : une jauge montre la hauteur de vol. Avec assez de vitesse, la planche se place d'elle-même à une bonne hauteur ; trop lente, elle descend. ↓ (pied avant) la fait descendre, ↑ (pied arrière) la fait monter. Trop haut, l'aile sort de l'eau et on tombe. Trop bas, la planche touche l'eau et freine.
+
+– **Énergie (décidé par Sam le 29.11.2026)** : une jauge de fatigue des jambes baisse quand on pompe et se recharge quand on glisse sur une vague. Vide : « jambes lourdes », les coups de pompe rapportent beaucoup moins (décidé par Sam le 29.11.2026).
+
+– **Houle (décidé par Sam le 29.11.2026, revu en 1g le 29.11.2026)** : petites vagues visibles. Vraie physique de la pente : on gagne en descendant, on perd autant en remontant, donc rouler au hasard sur la houle ne rapporte rien. Mais on peut « attraper » une vague de la grande houle (≈ 15,6 km/h, venant de 12°) : en restant dans sa face, on la surfe sans pomper et les jambes se reposent. La houle arrive en séries : une vague porte 10 à 20 s puis s'essouffle.
+
+– Les jauges sont présentées une par une à l'entraînement.
+
+– Plus tard, pas en V1 : sillage des adversaires, vent et clapot (course 2). Refusé : nager jusqu'au ponton après une chute.
+
+## 5. Règles de course
+
+| Situation | Effet |
+|---|---|
+| Départ (décidé par Sam le 29.11.2026) | Coureurs debout sur le ponton, planche dans les mains. Compte à rebours « 3, 2, 1, partez ». À « partez », Entrée : on lance la planche à l'eau et on saute dessus, puis Espace et flèches. Entrée avant « partez » : faux départ, 2 s bloqué (réglage `CONFIG`, à baisser à 1 s si frustrant) |
+| Bouées | 6 par course, contournées toujours par la gauche. Une flèche à l'écran indique la suivante |
+| Bouée manquée | Ratée dès qu'on la dépasse sans l'avoir contournée par la gauche (décidé par Sam le 25.11.2026). Coureur bloqué 5 secondes sur place, puis il continue vers la bouée suivante sans revenir |
+| Obstacle touché | Chute à l'eau, perte d'une vie, on repart 2 mètres derrière le point de chute |
+| Chute par arrêt du pompage | Comme un obstacle touché : perte d'une vie, on repart 2 mètres derrière (décidé par Sam le 25.11.2026) |
+| 3 vies perdues (joueur) | Course terminée, à recommencer |
+| Collision entre coureurs | Ils se repoussent un peu |
+| Arrivée | Le premier à passer la ligne gagne. Podium des 3 premiers avec les temps |
+| Adversaires | Peuvent eux aussi tomber et rater une bouée, mais n'ont pas de vies : ils finissent toujours la course (décidé par Sam le 25.11.2026) |
+
+Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous l'eau : petits poissons tropicaux (décor seulement).
+
+## 6. Progression, personnage, son, écrans
+
+– Progression : course d'entraînement (apprendre à pomper, tourner, sauter), puis 5 courses de plus en plus difficiles (plus d'obstacles, adversaires plus rapides, parcours plus tordus). Finir dans les 3 premiers débloque la course suivante. Les courses débloquées sont sauvegardées.
+
+– Personnage : le joueur tape son pseudo, choisit garçon ou fille, la tenue (combinaison ou maillot de bain) et la planche. Casque et cheveux tirés au hasard. 3 ou 4 choix soignés par élément.
+
+– Son : musique en course, vagues, signal de départ, plouf à la chute, applaudissements à l'arrivée.
+
+– Écrans : accueil, création du personnage, choix de la course, course, podium.
+
+– Affichage en course : chrono, position, vies, vitesse, aide au rythme (salves), jauge de hauteur du foil, jauge d'énergie, flèche vers la bouée suivante.
+
+## 7. Périmètre V1
+
+| Inclus | Exclu (après les tests de la V1) |
+|---|---|
+| Course d'entraînement et course 1, création du personnage, son, pause, podium, sauvegarde | Courses 2 à 5, mise en ligne, manette, écran tactile |
+
+## 8. Choix techniques
+
+Validés par Sam le 25.11.2026, avec un ajustement : le travail se fait sur 2 fichiers (le jeu et Three.js), assemblés par un simple script en un seul `index.html` livré à Maël. Pas de npm.
+
+– Un seul fichier `index.html` qui s'ouvre d'un double-clic et marche hors ligne : aucun appel réseau, aucune ressource externe (CDN, police, image en ligne).
+
+– 3D avec Three.js (licence MIT), copié minifié dans le fichier avec sa mention de licence. Pas d'autre bibliothèque sans l'accord de Sam. Pas de npm, pas d'étape de compilation.
+
+– Sauvegarde dans le navigateur (`localStorage`), sous une seule clé versionnée `foilracer.v1` : pseudo, personnage, courses débloquées. Le jeu démarre proprement si la sauvegarde est absente ou illisible.
+
+– Son généré par code (Web Audio API) tant qu'aucun morceau libre de droits n'est fourni. Si Sam en fournit un, l'intégrer au fichier et noter sa licence en commentaire. Le son ne démarre qu'après une première touche (règle des navigateurs).
+
+– Clavier : empêcher Espace et les flèches de faire défiler la page. Touches gérées : Espace, flèches, Entrée, Échap, P.
+
+– Physique calculée selon le temps écoulé, pas selon le nombre d'images, pour que le jeu tourne à la même vitesse sur tous les PC.
+
+– Navigateur cible : Chrome, sur le PC de Maël (confirmé par Sam le 25.11.2026). Y tester la sauvegarde avec le fichier ouvert en local. Le PC relié aux sessions Claude (`porto-lpt01`) est le PC pro de Sam, pas celui de Maël : ne rien y installer pour Maël. Les versions sont transmises par mail (en `.zip` si le `.html` est bloqué).
+
+– **Machine de référence (décidé par Sam le 29.11.2026)** : rapport `chrome://gpu` du 29.11.2026. AMD Radeon intégrée (puce Renoir, 0x1636), Chrome 158, Windows 10 (19045), WebGL2 et WebGPU accélérés, 6 cœurs, 15 Go de mémoire, écran 1920 × 1080 à 60 Hz, pas de carte graphique dédiée. Très probablement le PC pro de Sam. La qualité « Beau » doit y tenir 60 images par seconde. « Ultra » n'est choisie que sur un PC nettement plus puissant. Le PC de Maël reste à tester.
+
+## 9. Conventions de code
+
+– Toutes les valeurs de réglage (vitesse max, perte au saut, 5 s de blocage, 2 m de recul, 3 vies, 6 bouées…) dans un seul objet `CONFIG` en haut du script, commentées en français, pour que Sam et Maël puissent les ajuster.
+
+– Script découpé en sections commentées, dans cet ordre : réglages, clavier, glisse, course (bouées, vies, chutes), obstacles, adversaires, décor, affichage et menus, son, sauvegarde, boucle principale.
+
+– Noms de variables et de fonctions en anglais, commentaires en français. Unités : mètres et secondes.
+
+– Code simple et lisible plutôt que malin : pas d'optimisation prématurée, pas de fonctionnalité non demandée.
+
+## 10. Plan V1
+
+Le plan détaillé, validé par Sam le 25.11.2026 et complété par ses décisions du 29.11.2026, est dans `PLAN.md` : 13 étapes (0 à 12), sous-tâches, tests, décisions D1 à D10, ajouts A1 à A10, organisation O1 à O3. Il fait foi pour l'ordre des étapes et les décisions de jeu. Chaque étape démarre sur l'OK de Sam (PLAN.md § 3).
+
+Validation finale : tester la V1 sur le PC où Maël jouera, avec lui et un copain qui ne connaît pas le jeu.

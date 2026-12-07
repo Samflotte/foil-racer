@@ -1,0 +1,4 @@
+*.zip
+versions/archives/
+telechargement/
+recherche/**/*.mp4
