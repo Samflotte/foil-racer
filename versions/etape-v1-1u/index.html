@@ -4723,10 +4723,14 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V1 bêta 1t – 06.12.2026',
+  version: 'V1 bêta 1u – 07.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
+
+  // 1u (jeu fluide) : les tout petits détails des adversaires ne sont plus dessinés quand ils sont loin de la caméra
+  // (on ne les voit plus à l'écran) : yeux et nom du mât au-delà de « petits » mètres, aile sous l'eau au-delà de « aile ».
+  detailsLoin: { petits: 12, aile: 25 },
 
   // Qualité graphique : 'auto' (choix automatique), 'beau' (machine de référence) ou 'ultra' (PC plus puissant).
   qualite: 'auto',
@@ -6259,6 +6263,7 @@ function makeRay(spotTex) {
   const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.025, 1.4, 6), mat);
   tail.rotation.z = Math.PI / 2; tail.position.x = -1.15;
   g.add(body, tail);
+  mergeByMaterial(g);   // 1u : corps + queue en un seul morceau (les ailes qui battent restent à part)
   g.userData.wings = wings;
   return g;
 }
@@ -6455,6 +6460,7 @@ function startRace(key) {
   game.screen = 'course';
   renderScreen();
   setRaceHud(true);
+  warmUpShaders();   // 1u : rien à préparer en pleine course (programmes déjà prêts : presque instantané)
   bench.reset();
 }
 function endRace() {
@@ -6890,10 +6896,36 @@ function createBoatMesh() {
   person(0.0, deck, 0.0, '#ffffff', false);
   person(-0.45, deck + 0.45, 0.4, '#e8a33d', true);
   person(-0.45, deck + 0.45, -0.4, '#3d8be8', true);
+  mergeByMaterial(group);   // 1u : 29 morceaux → une douzaine (même image)
   group.traverse(o => { o.frustumCulled = true; });
   group.visible = false;
   scene.add(group);
   return { group, mats, sound: null };
+}
+// 1u (jeu fluide) : prépare d'avance tous les dessins (« programmes » de la carte graphique) : bateaux, gerbes, écume,
+// coureurs… Avant, 7 d'entre eux étaient préparés en pleine course, juste après le départ, et chaque préparation figeait
+// l'image un court instant (les « 30 images/s au pire » de la mesure).
+function warmUpShaders() {
+  for (let i = 0; i < boats.length; i++) if (!boats[i]) boats[i] = createBoatMesh();   // créés cachés, prêts pour leur passage
+  renderer.compile(scene, camera);
+  // Le bateau devient transparent quand il apparaît ou disparaît : on prépare aussi cette variante.
+  const mats = boats.flatMap(b => b.mats), was = mats.map(m => m.transparent);
+  mats.forEach(m => { m.transparent = !m.transparent; m.needsUpdate = true; });
+  renderer.compile(scene, camera);
+  mats.forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
+  renderer.compile(scene, camera);
+}
+// 1u : yeux, nom du mât et aile des adversaires lointains cachés (invisibles à cette distance, mais coûteux à dessiner).
+function updateFarDetails() {
+  const D = CONFIG.detailsLoin;
+  for (const o of opponents) {
+    const b = o.vis.board;
+    if (!b.visible) continue;
+    const d = camera.position.distanceTo(b.position);
+    o.vis.parts.eyes[0].visible = d < D.petits;
+    b.userData.logos.visible = d < D.petits;
+    b.userData.wings.course.visible = d < D.aile;
+  }
 }
 function setBoatOpacity(bt, a) {
   for (const m of bt.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = a; }
@@ -7818,6 +7850,44 @@ let boardParts = null;
 
 // look : couleurs de la planche ({ couleur, couleur2 }). simple : adversaires (matières moins chères).
 // mirror : planche retournée (adversaires), pour écrire les noms à l'endroit. Renvoie le groupe (planche + foil).
+// 1u (jeu fluide) : colle plusieurs morceaux qui ne bougent pas entre eux en une seule forme, dessinée en une seule fois.
+// Chaque morceau garde sa place, son orientation et sa taille (sa « matrice »). Même image, moins de travail par image.
+function mergeParts(meshes) {
+  const pos = [], nor = [], uv = [];
+  for (const m of meshes) {
+    m.updateMatrix();
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+    const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : null;
+    const flip = m.matrix.determinant() < 0;      // morceau retourné en miroir : on remet les triangles dans le bon sens
+    for (let t = 0; t < P.length / 9; t++) for (const k of (flip ? [0, 2, 1] : [0, 1, 2])) {
+      const v = t * 3 + k;
+      pos.push(P[3 * v], P[3 * v + 1], P[3 * v + 2]); nor.push(N[3 * v], N[3 * v + 1], N[3 * v + 2]);
+      uv.push(U ? U[2 * v] : 0, U ? U[2 * v + 1] : 0);
+    }
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeBoundingSphere();
+  return geo;
+}
+// 1u : dans un groupe d'objets fixes (le bateau…), colle ensemble les morceaux qui ont la même matière.
+function mergeByMaterial(group) {
+  const byMat = new Map();
+  for (const o of [...group.children]) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || Array.isArray(o.material)) continue;
+    if (!byMat.has(o.material)) byMat.set(o.material, []);
+    byMat.get(o.material).push(o);
+  }
+  for (const [m, list] of byMat) {
+    if (list.length < 2) continue;
+    const merged = new THREE.Mesh(mergeParts(list), m);
+    list.forEach(o => { group.remove(o); o.geometry.dispose(); });
+    group.add(merged);
+  }
+}
 function createBoard(look = CONFIG.planche, simple = false, mirror = false) {
   const p = CONFIG.planche;
   const board = new THREE.Group();
@@ -7858,13 +7928,13 @@ function createBoard(look = CONFIG.planche, simple = false, mirror = false) {
   const pad = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ map: makePadTexture(look), roughness: 0.95, envMapIntensity: 0.45 }));
   const hullTop = D / 2 + BT;                     // dessus de la coque
   pad.position.y = hullTop + 0.0015;
-  board.add(pad);
 
   // Cale arrière arrondie (« kick ») pour le pied arrière.
   const kick = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, W * 0.6, 6, 16), pad.material);
   kick.rotation.x = Math.PI / 2;
   kick.position.set(px0 + 0.035, pad.position.y + 0.012, 0);
-  board.add(kick);
+  const padAll = new THREE.Mesh(mergeParts([pad, kick]), pad.material);   // 1u : tapis + cale en un seul morceau
+  board.add(padAll);
 
   // Foil (photos 7-8) : grand mât noir avec le nom, fuselage fin, aile avant gris foncé très longue et fine, petit stabilisateur.
   const carbon = new Mat({ color: 0x121417, roughness: 0.3, metalness: 0.2, ...(simple ? {} : { clearcoat: 0.8, clearcoatRoughness: 0.2 }) });
@@ -7875,17 +7945,19 @@ function createBoard(look = CONFIG.planche, simple = false, mirror = false) {
   mastGeo.rotateX(Math.PI / 2);                    // l'extrusion part vers le bas
   const mast = new THREE.Mesh(mastGeo, carbon);
   mast.position.set(-0.08, mastTop, 0);
-  board.add(mast);
   const fuseY = mast.position.y - mastLen;
   // Nom du mât, des deux côtés.
   const logoMat = new THREE.MeshBasicMaterial({ map: makeMastLogoTexture(), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 });
+  const logoParts = [];
   for (const s of [1, -1]) {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.29), logoMat);
     logo.position.set(-0.08 + mastChord * 0.02, mast.position.y - 0.2, s * 0.0092);
     logo.rotation.y = s > 0 ? 0 : Math.PI;
     if (mirror) logo.scale.x = -1;
-    board.add(logo);
+    logoParts.push(logo);
   }
+  const logos = new THREE.Mesh(mergeParts(logoParts), logoMat);   // 1u : les 2 noms du mât en un seul morceau
+  board.add(logos);
 
   const fusePts = [];
   for (let i = 0; i <= 16; i++) {
@@ -7896,27 +7968,27 @@ function createBoard(look = CONFIG.planche, simple = false, mirror = false) {
   fuseGeo.rotateZ(-Math.PI / 2);                   // couché, nez vers l'avant
   const fuse = new THREE.Mesh(fuseGeo, carbon);
   fuse.position.set(-0.08, fuseY, 0);
-  board.add(fuse);
+  board.add(new THREE.Mesh(mergeParts([mast, fuse]), carbon));   // 1u : mât + fuselage en un seul morceau
 
   // Aile avant dessinée d'après l'aile choisie (envergure et surface de CONFIG.ailes) : Course 1350 longue et fine, Découverte 2100 plus large.
   const wingOpts = { depth: 0.005, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 3, curveSegments: 1 };
+  const stab = new THREE.Mesh(new THREE.ExtrudeGeometry(wingPlanform(0.32, 0.075, 0.02, 0.03), { ...wingOpts, depth: 0.004, bevelThickness: 0.003, bevelSize: 0.003 }), wingMat);
+  stab.rotation.x = -Math.PI / 2;
+  stab.position.set(-0.5, fuseY + 0.004, 0);
   const wings = {};
   for (const [k, a] of Object.entries(CONFIG.ailes)) {
     if (simple && k !== 'course') continue;        // les adversaires ont tous l'aile Course
     const span = a.envergure / 1000, chord = a.surface / 1e4 / (0.823 * span);
-    const w = new THREE.Mesh(new THREE.ExtrudeGeometry(wingPlanform(span, chord, 0.03, 0.07), wingOpts), wingMat);
-    w.rotation.x = -Math.PI / 2;
-    w.position.set(0.17, fuseY - 0.002, 0);
+    const w0 = new THREE.Mesh(new THREE.ExtrudeGeometry(wingPlanform(span, chord, 0.03, 0.07), wingOpts), wingMat);
+    w0.rotation.x = -Math.PI / 2;
+    w0.position.set(0.17, fuseY - 0.002, 0);
+    const w = new THREE.Mesh(mergeParts([w0, stab]), wingMat);     // 1u : aile avant + stabilisateur en un seul morceau
     board.add(w);
     wings[k] = w;
   }
-  const stab = new THREE.Mesh(new THREE.ExtrudeGeometry(wingPlanform(0.32, 0.075, 0.02, 0.03), { ...wingOpts, depth: 0.004, bevelThickness: 0.003, bevelSize: 0.003 }), wingMat);
-  stab.rotation.x = -Math.PI / 2;
-  stab.position.set(-0.5, fuseY + 0.004, 0);
-  board.add(stab);
 
   boardParts = { deckTop: pad.position.y + 0.008, fuseY };
-  Object.assign(board.userData, { deckMat, railMat, padMat: pad.material, wings, mirror });
+  Object.assign(board.userData, { deckMat, railMat, padMat: pad.material, wings, mirror, logos });
   showWing(board);
   scene.add(board);
   return board;
@@ -8461,18 +8533,22 @@ function createRider(look = CONFIG.personnage, parent = board) {
   const bodyMat = makeSkinMaterial(false);
   const body = new THREE.SkinnedMesh(bodyGeometry(!!c.fille, !!c.combi), bodyMat);
   body.bind(skeleton, new THREE.Matrix4());
-  body.frustumCulled = false;
+  // 1u : le corps n'est plus dessiné quand il est hors de l'écran (derrière la caméra…). Boule englobante large et fixe
+  // (2 m autour du bassin) : tous les gestes y tiennent, même allongé sur la planche.
+  body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.0);
+  body.computeBoundingSphere = () => body.boundingSphere;
   g.add(body);
   // Tête sculptée, yeux (blanc, iris, pupille) et paupières.
   const headMat = makeSkinMaterial(true);
   const face = new THREE.Mesh(headGeometry(!!c.fille), headMat);
   const eyeMat = new THREE.MeshStandardMaterial({ map: makeEyeTexture(c.yeux || '#4a3424'), roughness: 0.15 });
-  const eyes = [];
+  const eyeParts = [];
   for (const s of [1, -1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0118, 16, 12), eyeMat);
     eye.position.set(0.031 * s, 0.0095, 0.0655);              // enfoncé : les paupières (la peau) n'en laissent voir qu'une fente
-    eyes.push(eye);
+    eyeParts.push(eye);
   }
+  const eyes = [new THREE.Mesh(mergeParts(eyeParts), eyeMat)];   // 1u : les 2 yeux en un seul morceau
   // Cheveux, queue de cheval et casque (accrochés au crâne, aux mêmes dimensions qu'en 1b).
   const skull = new THREE.Group();
   skull.scale.set(...SKULL_SCALE);
@@ -8539,13 +8615,18 @@ function applyLook(parts, c) {
   // Dossards : dans le dos (grand) et sur la poitrine (petit), collés sur la peau de cette allure.
   const prims = want.userData.prims, num = c.dossard || 1, torsoRest = BODY_REST.torso.p;
   const fy = c.fille ? 1.245 : 1.25;
-  [[0, 1.165, 0.17, 0.13, true], [0, fy, 0.07, 0.05, false]].forEach(([x, y, w, h, back], k) => {
-    const bib = parts.bibs[k];
-    bib.geometry.dispose();
-    bib.geometry = bibGeometry(prims, x, y, w, h, back);
-    bib.geometry.translate(-torsoRest.x, -torsoRest.y, -torsoRest.z);
-    setMap(bib.material, makeBibTexture(num, parts.mirror));
+  // 1u : les 2 dossards sont collés en un seul morceau (même image de numéro), dessiné en une seule fois.
+  const bibParts = [[0, 1.165, 0.17, 0.13, true], [0, fy, 0.07, 0.05, false]].map(([x, y, w, h, back]) => {
+    const g = bibGeometry(prims, x, y, w, h, back);
+    g.translate(-torsoRest.x, -torsoRest.y, -torsoRest.z);
+    return new THREE.Mesh(g);
   });
+  const bib = parts.bibs[0];
+  bib.geometry.dispose();
+  bib.geometry = mergeParts(bibParts);
+  bibParts.forEach(m => m.geometry.dispose());
+  setMap(bib.material, makeBibTexture(num, parts.mirror));
+  parts.bibs[1].visible = false;
   parts.tail.visible = !!c.fille && !c.casque;
   parts.helmet.visible = !!c.casque;
   if (c.casque) M.helmet.color.set(c.casque);
@@ -9739,6 +9820,7 @@ function createScene() {
   createCourseObjects();
   createOpponents();
   particles.init();
+  warmUpShaders();
 }
 
 // Applique un niveau de qualité (au démarrage, ou si « Ultra » est trop lent).
@@ -9861,7 +9943,9 @@ function fmt(n, d = 0) { return n.toLocaleString('fr-CH', { minimumFractionDigit
 
 let infosNext = 0, infosHtml = '';
 function updateInfosUi(now) {
-  if (!CONFIG.modeTest || !game.infos) { ui.infos.hidden = true; return; }   // touche I : afficher ou cacher
+  const infosOn = CONFIG.modeTest && game.infos;
+  hud.classement.style.visibility = infosOn ? 'hidden' : '';   // 1u : le classement cachait le panneau (même place)
+  if (!infosOn) { ui.infos.hidden = true; return; }   // touche I : afficher ou cacher
   if (now < infosNext) return;   // panneau mis à jour 4 fois par seconde seulement
   infosNext = now + 250;
   ui.infos.hidden = false;
@@ -9871,6 +9955,9 @@ function updateInfosUi(now) {
   html += `<div class="ligne"><span>Image la plus lente (5 s)</span><b>${fmt(bench.worstMs, 1)} ms</b></div>`;
   html += `<div class="ligne"><span>Temps carte graphique</span><b>${gpuTimer.ext ? (gpuTimer.avgMs === null ? '…' : fmt(gpuTimer.avgMs, 1) + ' ms (max ' + fmt(gpuTimer.maxMs, 1) + ')') : 'non mesurable'}</b></div>`;
   html += `<div class="ligne"><span>Temps processeur</span><b>${cpuTime.avgMs === null ? '…' : fmt(cpuTime.avgMs, 1) + ' ms'}</b></div>`;
+  if (cpuSplit.avg) html += `<div class="ligne"><span>· calcul du jeu · envoi du dessin</span><b>${fmt(cpuSplit.avg.u, 1)} · ${fmt(cpuSplit.avg.r, 1)} ms</b></div>`;
+  if (cpuSplit.avg) html += `<div class="ligne"><span>Objets dessinés par image</span><b>${fmt(cpuSplit.avg.c)}</b></div>`;
+  html += `<div class="ligne"><span>Programmes préparés</span><b>${renderer.info.programs.length}</b></div>`;
   html += `<div class="ligne"><span>Qualité</span><b>${quality.nom}</b></div>`;
   html += `<div class="ligne"><span>Pourquoi</span><b>${qualityReason}</b></div>`;
   const pr = renderer.getPixelRatio();
@@ -9893,6 +9980,7 @@ function updateInfosUi(now) {
     const cls = r.avg >= CONFIG.ipsObjectif - 3 ? 'bien' : 'alerte';
     html += `<div class="${cls}">Mesure sur ${CONFIG.dureeMesure} s : ${fmt(r.avg, 1)} images/s en moyenne, ${fmt(r.low, 0)} images/s au pire (1 %), ${r.missed} images ratées</div>`;
     if (r.gpu !== null) html += `<div>Pendant la mesure : carte graphique ${fmt(r.gpu, 1)} ms, processeur ${fmt(r.cpu ?? 0, 1)} ms par image (limite 16,7 ms)</div>`;
+    if (r.split) html += `<div>Processeur : calcul ${fmt(r.split.u, 1)} ms, dessin ${fmt(r.split.r, 1)} ms ; ${fmt(r.split.c)} objets par image ; ${r.prog} programme(s) préparé(s) pendant la mesure</div>`;
   } else {
     if (bench.restarts > 0) html += `<div class="alerte">Mesure relancée : la fenêtre a été quittée. Ne touche à rien pendant 30 s.</div>`;
     html += `<div>Mesure en cours… ${fmt(bench.elapsed)} / ${CONFIG.dureeMesure} s · ${bench.missed} images ratées</div>`;
@@ -10415,7 +10503,7 @@ let ultraTrial = null;     // essai en cours de la qualité Ultra
 const bench = {
   frames: [], fpsNow: 0, worstMs: 0, elapsed: 0, result: null, warmup: 2, restarts: 0, missed: 0,
   secStart: 0, secCount: 0, blockStart: 0, blockWorst: 0,
-  reset() { this.frames = []; this.elapsed = 0; this.result = null; this.warmup = 2; this.missed = 0; },
+  reset() { this.frames = []; this.elapsed = 0; this.result = null; this.warmup = 2; this.missed = 0; this.progStart = null; },
   // Fenêtre quittée ou onglet caché : Chrome ralentit volontairement la page, la mesure serait fausse.
   // On la recommence depuis le début (sauf si elle était déjà terminée).
   interrupted() {
@@ -10432,6 +10520,7 @@ const bench = {
     if (now - this.blockStart >= 5000) { this.worstMs = this.blockWorst; this.blockWorst = 0; this.blockStart = now; }
     if (this.result) return;
     if (this.warmup > 0) { this.warmup -= dtMs / 1000; return; }
+    if (this.progStart === null) this.progStart = renderer.info.programs.length;   // 1u : programmes préparés pendant la mesure
     this.frames.push(dtMs);
     if (dtMs > 25) this.missed++;            // image ratée : l'écran a dû attendre une image de plus
     this.elapsed += dtMs / 1000;
@@ -10439,7 +10528,7 @@ const bench = {
       const sorted = [...this.frames].sort((a, b) => b - a);
       const p1 = sorted[Math.floor(sorted.length * 0.01)];
       this.result = { avg: this.frames.length / this.elapsed, low: 1000 / p1, missed: this.missed,
-                      gpu: gpuTimer.avgMs, cpu: cpuTime.avgMs };
+                      gpu: gpuTimer.avgMs, cpu: cpuTime.avgMs, split: cpuSplit.avg, prog: renderer.info.programs.length - this.progStart };
     }
   },
 };
@@ -10474,6 +10563,11 @@ const gpuTimer = {
 const cpuTime = {
   sum: 0, count: 0, avgMs: null,
   add(ms) { this.sum += ms; this.count++; if (this.count >= 60) { this.avgMs = this.sum / this.count; this.sum = 0; this.count = 0; } },
+};
+// 1u : détail du temps processeur (panneau I) : calcul du jeu, envoi du dessin, nombre d'objets dessinés par image.
+const cpuSplit = {
+  u: 0, r: 0, c: 0, n: 0, avg: null,
+  add(u, r, c) { this.u += u; this.r += r; this.c += c; this.n++; if (this.n >= 60) { this.avg = { u: this.u / this.n, r: this.r / this.n, c: this.c / this.n }; this.u = this.r = this.c = this.n = 0; } },
 };
 
 function handleKeys() {
@@ -10765,10 +10859,14 @@ function frame(now) {
   const t0 = performance.now();
   handleKeys();
   update(dt);
+  updateFarDetails();
+  const t1 = performance.now();
   const q = gpuTimer.begin();
   renderer.render(scene, camera);
   gpuTimer.end(q);
-  cpuTime.add(performance.now() - t0);
+  const t2 = performance.now();
+  cpuTime.add(t2 - t0);
+  cpuSplit.add(t1 - t0, t2 - t1, renderer.info.render.calls);
   gpuTimer.poll(now);
 
   if (dtMs > CONFIG.trouMax * 1000) {
