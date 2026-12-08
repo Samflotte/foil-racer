@@ -31,7 +31,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 |---|---|
 | Genre | Course en pump foil, sans figures, environ 2 minutes |
 | Coureurs | Le joueur contre 4 adversaires pilotés par l'ordinateur : Tom Tornade, Rocket Léo, Nina Turbo, Max Requin |
-| Lieu | Lagon de Bora Bora, départ depuis le ponton d'un hôtel |
+| Lieu | Lagon de Bora Bora, départ depuis le ponton d'un hôtel. Carrière (v2-12) : puis un lac de montagne (v2-21, `CONFIG.lac`, `applyPlace`) et un port en ville (v2-22) |
 | Rendu | Le plus beau et réaliste possible (décidé par Sam le 29.11.2026) : eau turquoise, houle, reflets, soleil. Personnages, tortues et raies simplifiés. 2 niveaux de qualité choisis automatiquement : « Beau » (machine de référence, § 8) et « Ultra » (PC plus puissant) |
 | Caméra | Derrière le personnage, qui le suit. Avant chaque course (sauf « Rejouer »), vue de drone de 4 s sur la ligne de départ ; à l'arrivée, ralenti de 6 s sous 2 angles avant le podium. Entrée passe les deux (v2-18, v2-19, R29) |
 | Plateforme | PC, navigateur, clavier uniquement |
