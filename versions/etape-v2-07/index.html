@@ -4737,7 +4737,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-06 pump to wave – 08.12.2026',
+  version: 'V2 v2-07 météo – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4793,6 +4793,18 @@ const CONFIG = {
     { direction: 80,  hauteur: 0.018, longueur: 1.7 },
   ],
   pointeHoule: 0.55,       // 0 = vagues rondes, 1 = crêtes pointues
+  // v2-07 (idée 15, R13, R14, Q7, Q8) : la météo de chaque course. houle = hauteur de toute la houle (1 = la houle d'avant),
+  // rides = force des petites rides (× eau.rides), moutons = petites taches d'écume du vent, vent = force du vent pour le
+  // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
+  meteo: {
+    actif: true,
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent' },
+    types: {
+      calme: { nom: 'Calme', texte: 'Eau presque lisse : peu de vagues à prendre, il faut pomper', houle: 0.3, rides: 0.6, moutons: 0, vent: 0.15 },
+      houle: { nom: 'Houle', texte: 'De la houle : des vagues à prendre', houle: 1.0, rides: 1.0, moutons: 0, vent: 0.4 },
+      vent:  { nom: 'Vent', texte: 'Du vent : l\'eau ride, les drapeaux claquent (il ne te pousse pas)', houle: 1.0, rides: 1.9, moutons: 1, vent: 1 },
+    },
+  },
   // Les vagues de houle arrivent en séries (comme en vrai) : une série de grosses vagues, puis des plus petites.
   // La série avance deux fois moins vite que les vagues : une vague surfée finit par s'essouffler à l'avant de la série.
   serieHoule: { vagues: 4, force: 0.85 },
@@ -4803,7 +4815,7 @@ const CONFIG = {
   // Quand on en attrape une moins de « enchainement » s après la précédente, elles sont « enchaînées ».
   // Adversaires : dans la face d'une prenable, leur vitesse monte de « bonusAdversaires » × leur talent (« vagues » de chacun).
   // La houle ne fait toujours qu'accélérer (règle de Sam du 01.12.2026).
-  houlePrenable: { actif: true, seuil: 0.6, alignement: 0.5, freinage: 0.4, repos: 0.6, enchainement: 4, bonusAdversaires: 0.06, dessin: true },   // vagues par série ; force = part de hauteur perdue entre deux séries (0 = pas de séries)
+  houlePrenable: { actif: true, seuil: 0.6, alignement: 0.5, freinage: 0.4, repos: 0.6, enchainement: 4, bonusAdversaires: 0.06, dessin: true, houleMini: 0.6 },   // houleMini (v2-07) : pas de vague prenable si la météo a moins de 60 % de la houle   // vagues par série ; force = part de hauteur perdue entre deux séries (0 = pas de séries)
 
   // Eau du lagon.
   eau: {
@@ -5053,7 +5065,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec l'aile Découverte, moins rapide (le robot met 8 à 11 % de plus), les temps sont multipliés par « aileDecouverte ».
   medailles: {
-    temps: { entrainement: [44, 49, 55], course1: [66, 74, 83], course2: [74, 83, 93] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide)
+    temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
     aileDecouverte: 1.10,
   },
   podium: { actif: true, hauteurs: [0.9, 0.6, 0.4], largeur: 1.3, profondeur: 1.2, camDistance: 5.2, camHauteur: 2.0, camVise: 1.45 },   // 1n : caméra 9 → 5,2 m
@@ -5494,7 +5506,7 @@ const waves = CONFIG.houle.map((w, i) => {
   const k = 2 * Math.PI / w.longueur;
   return {
     dirX: Math.cos(angle), dirZ: Math.sin(angle),
-    amp: w.hauteur, k,
+    amp: w.hauteur, amp0: w.hauteur, k,   // v2-07 : amp = amp0 × houle de la météo
     omega: Math.sqrt(GRAVITY * k),     // vitesse réelle d'une vague selon sa longueur
     phase: i * 1.7,
     surf: w.surf ? 1 : 0,
@@ -5510,10 +5522,34 @@ function serieFactor(w, x, z, t) {
   return 1 - serie.M * 0.5 * (1 - Math.cos(serie.K * (w.dirX * x + w.dirZ * z) - serie.W * t));
 }
 
+// v2-07 : météo de la course. Change la hauteur de la houle (vol et dessin), les rides, les moutons et le vent (dessin).
+function weatherOf(key) {
+  const M = CONFIG.meteo;
+  const id = M.actif ? (M.parCourse[key] || 'houle') : 'houle';
+  return { id, ...(M.types[id] || M.types.houle) };
+}
+function applyWeather(key) {
+  const W = weatherOf(key);
+  if (race) race.meteo = W;
+  for (const w of waves) w.amp = w.amp0 * W.houle;
+  if (water) {
+    const u = water.material.uniforms;
+    u.uWaveA.value.forEach((v, i) => { v.z = waves[i].amp; });
+    u.uSteep.value = CONFIG.pointeHoule * W.houle;   // crêtes aussi douces que la houle est basse (sinon l'eau glisse de côté)
+    u.uRipple.value = CONFIG.eau.rides * W.rides;
+    u.uWind.value = W.moutons;
+    const HP = CONFIG.houlePrenable;
+    u.uCatch.value.y = HP.actif && HP.dessin && W.houle >= HP.houleMini ? 1 : 0;   // par temps calme, pas de vague prenable
+  }
+  if (decor) decor.wind.value = W.vent;
+  return W;
+}
+
 // v2-06 : une vague « prenable » en (x, z) pour un coureur qui va vers « heading » : grosse vague de la série, dans le bon sens.
 const surfWave = waves.find(v => v.surf) || waves[0];
 function catchableAt(x, z, heading) {
   const HP = CONFIG.houlePrenable;
+  if (surfWave.amp < HP.houleMini * surfWave.amp0) return false;   // v2-07 : par temps calme, la houle est trop petite
   if (Math.cos(heading) * surfWave.dirX + Math.sin(heading) * surfWave.dirZ < HP.alignement) return false;
   return serieFactor(surfWave, x, z, simTime) >= HP.seuil;
 }
@@ -5770,6 +5806,7 @@ function dockMessage() {
     title = 'Partez !'; detail = 'Entrée : cours, puis Entrée pour sauter au bord du ponton';
   }
   detail += `<br>${wingText()}`;
+  if (race && race.meteo) detail += `<br>Météo : ${race.meteo.nom}`;   // v2-07 (le détail est dans le choix de la course)
   if (race && medalTimes(race.key)) detail += `<br>Temps à battre : ${medalLine(race.key)}`;   // v2-01
   const key = title + detail;
   if (key !== rider.dockMsg) { rider.dockMsg = key; showMessage(title, detail); }
@@ -6458,12 +6495,14 @@ function createCourseObjects() {
   const mastMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 });
   const flagGeo = new THREE.PlaneGeometry(1.2, 0.8);
   flagGeo.translate(0.62, 0, 0);
+  const flags = [];   // v2-07 : ils bougent selon le vent
   const flagMat = new THREE.MeshStandardMaterial({ map: makeCheckerTexture(), side: THREE.DoubleSide, roughness: 0.8 });
   for (const s of [1, -1]) {
     const mast = new THREE.Mesh(mastGeo, mastMat);
     mast.position.x = s * half;
     const flag = new THREE.Mesh(flagGeo, flagMat);
     flag.position.set(s * half, 6.0, 0);
+    flags.push(flag);
     finish.add(mast, flag);
   }
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 1.3), new THREE.MeshStandardMaterial({ map: makeBannerTexture(), side: THREE.DoubleSide, roughness: 0.7 }));
@@ -6486,7 +6525,7 @@ function createCourseObjects() {
   const turtles = [], rays = [];
   for (let i = 0; i < maxTortues; i++) { const t = makeTurtle(shellTex); t.scale.setScalar(TV); t.visible = false; scene.add(t); turtles.push(t); }
   for (let i = 0; i < maxRaies; i++) { const r = makeRay(spotTex); r.scale.setScalar(TV); r.visible = false; scene.add(r); rays.push(r); }
-  courseVis = { buoys, ring, arc, arcFor: -1, finish, nuts, turtles, rays, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
+  courseVis = { buoys, ring, arc, arcFor: -1, finish, flags, nuts, turtles, rays, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
 }
 
 // Flèche courbe autour de la bouée i : du peu avant le passage au peu après, pointe dans le sens du virage.
@@ -6511,6 +6550,16 @@ function buildArc(crs, i) {
   courseVis.arc.geometry.dispose();
   courseVis.arc.geometry = geo;
   courseVis.arcFor = i;
+}
+
+// v2-07 : drapeaux de l'arrivée. Sans vent, ils pendent ; avec du vent, ils flottent et claquent.
+function flagsUpdate() {
+  if (!courseVis || !courseVis.finish.visible) return;
+  const v = decor ? decor.wind.value : 0.4, t = simTime;
+  courseVis.flags.forEach((f, i) => {
+    f.rotation.z = -Math.max(0, 0.5 - v) * 2.4;
+    f.rotation.y = v * (0.35 * Math.sin(t * (4 + 5 * v) + i * 1.3) + 0.12 * Math.sin(t * (11 + 9 * v) + i));
+  });
 }
 
 function placeCourseObjects() {
@@ -6599,6 +6648,7 @@ function startRace(key) {
   race = { key, def: crs.def, course: crs, tracker: newTracker(), lives: crs.def.viesIllimitees ? Infinity : C.vies,
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
     hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1 };
+  applyWeather(key);   // v2-07
   placeCourseObjects();
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
   race.boat = { plan: ((CONFIG.bateau.actif && CONFIG.bateau.passages[key]) || []).map(p => ({ ...p,
@@ -7705,6 +7755,7 @@ const WATER_FRAGMENT = /* glsl */`
   uniform float uHaze;
   uniform float uRipple;
   uniform vec2 uCatch;      // v2-06 : seuil des vagues prenables, dessin (1) ou non (0)
+  uniform float uWind;      // v2-07 : moutons du vent (0 = aucun)
   varying vec3 vWorld;
   varying vec2 vParam;
   varying float vFade;
@@ -7840,6 +7891,15 @@ const WATER_FRAGMENT = /* glsl */`
       }
     }
 
+    // v2-07 : moutons du vent, petites taches d'écume qui naissent et s'effacent. Près de toi seulement.
+    if (uWind > 0.01 && dist < 220.0) {
+      float n1 = texture2D(uDetail, vParam * 0.11 + uTime * vec2(0.021, 0.008)).a;
+      float n2 = texture2D(uDetail, vParam * 0.29 - uTime * vec2(0.012, 0.031)).a;
+      float mt = smoothstep(0.66, 0.78, n1 * 0.6 + n2 * 0.4) * uWind * (1.0 - smoothstep(90.0, 220.0, dist));
+      color *= 1.0 - 0.07 * uWind;                                   // eau ridée : un peu plus sombre
+      color = mix(color, uSunColor * 0.8 + uAmbient * 1.5, mt * 0.8);
+    }
+
     // Brume vers l'horizon.
     vec3 horizon = textureCube(uEnv, normalize(vec3(-V.x, 0.04, -V.z))).rgb;
     color = mix(color, horizon, 1.0 - exp(-dist * uHaze));
@@ -7864,6 +7924,7 @@ function createWater(detailTex, causticsTex) {
       uWaveA: { value: waveA },
       uWaveB: { value: waveB },
       uSerie: { value: new THREE.Vector3(serie.K, serie.W, serie.M) },
+      uWind: { value: 0 },
       uCatch: { value: new THREE.Vector2(CONFIG.houlePrenable.seuil, CONFIG.houlePrenable.actif && CONFIG.houlePrenable.dessin ? 1 : 0) },
       uFadeStart: { value: 45 },
       uFadeEnd: { value: 140 },
@@ -9704,14 +9765,14 @@ function swayMaterial(params, crown, topX) {
   const P = CONFIG.decor.cocotiers;
   const mat = new THREE.MeshStandardMaterial(params);
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = decor.time;
-    shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+    shader.uniforms.uTime = decor.time; shader.uniforms.uWindD = decor.wind;
+    shader.vertexShader = 'uniform float uTime;\nuniform float uWindD;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       float ph = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.17;
       float hb = fract(sin(ph * 12.9898) * 43758.5453);
       float hh = ${crown ? '1.0' : `clamp(position.y / ${P.hauteur.toFixed(1)}, 0.0, 1.0)`};
       float bend = mix(${P.courbure[0].toFixed(2)}, ${P.courbure[1].toFixed(2)}, hb) * hh * hh;
-      float sw = (sin(uTime * 1.1 + ph) * 0.30 + sin(uTime * 2.3 + ph * 1.7) * 0.10) * hh * hh;
+      float sw = (sin(uTime * 1.1 + ph) * 0.30 + sin(uTime * 2.3 + ph * 1.7) * 0.10) * hh * hh * (0.5 + 1.25 * uWindD);   // v2-07 : plus de vent, plus de balancement
       transformed.x += bend + sw; transformed.z += sw * 0.4;
       transformed.y -= abs(bend) * 0.12 * hh * hh;
       ${crown ? `float rr = length(position.xz - vec2(${topX.toFixed(2)}, 0.0)); transformed.y += sin(uTime * 3.1 + ph + rr * 0.8) * 0.035 * rr;` : ''}
@@ -10062,7 +10123,7 @@ function makeReefSurf() {
 
 function createDecor() {
   const D = CONFIG.decor, B = CONFIG.lagon.barriere, rnd = mulberry32(77);
-  decor = { time: { value: 0 }, group: new THREE.Group() };
+  decor = { time: { value: 0 }, wind: { value: 0.4 }, group: new THREE.Group() };   // v2-07 : wind = vent de la météo
   decor.group.add(makeIsland());
   // Îlots : les motus sur la barrière (grands, couverts de cocotiers) et les petits îlots près du plan d'eau.
   const islets = motuPositions().map(m => {
@@ -10402,6 +10463,7 @@ function courseInfo(key) {
   let recTxt = rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record';
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
+  recTxt = `Météo : <b>${weatherOf(key).nom}</b>. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
@@ -10651,6 +10713,7 @@ function updateMenuScene(dt) {
   water.material.uniforms.uTime.value = simTime;
   syncWakeUniforms();
   if (decor) decor.time.value = simTime;
+  flagsUpdate();
   sky.material.uniforms.time.value = simTime;
   updateGlideSound(true);
 }
@@ -10820,7 +10883,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false }, records: {}, medailles: {}, tour: 7, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false }, records: {}, medailles: {}, tour: 8, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -10835,7 +10898,8 @@ function fillSave(data) {
   for (const [k, m] of Object.entries(data.medailles || {})) if (COURSES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
-  s.tour = 7;                                     // 1r : jeu 5 % plus lent, records remis à zéro
+  if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
+  s.tour = 8;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8
   const Ch = CONFIG.choixPerso, j = s.joueur;   // valeurs hors limites (réglages changés entre deux versions) : on corrige
   j.peau = j.peau % Ch.peaux.length; j.tenue = j.tenue % Ch.tenues.length; j.planche = j.planche % Ch.planches.length;
   j.cheveux = j.cheveux % Ch.cheveux.length; j.casque = j.casque % Ch.casques.length;

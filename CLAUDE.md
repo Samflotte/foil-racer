@@ -64,7 +64,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Énergie (décidé par Sam le 29.11.2026)** : une jauge de fatigue des jambes baisse quand on pompe et se recharge quand on glisse sur une vague. Vide : « jambes lourdes », les coups de pompe rapportent beaucoup moins (décidé par Sam le 29.11.2026).
 
-– **Houle (décidé par Sam le 29.11.2026, revu en 1g le 29.11.2026)** : petites vagues visibles. Vraie physique de la pente : on gagne en descendant, on perd autant en remontant, donc rouler au hasard sur la houle ne rapporte rien. Mais on peut « attraper » une vague de la grande houle (≈ 15,6 km/h, venant de 12°) : en restant dans sa face, on la surfe sans pomper et les jambes se reposent. La houle arrive en séries : une vague porte 10 à 20 s puis s'essouffle.
+– **Houle (décidé par Sam le 29.11.2026, revu en 1g le 29.11.2026)** : petites vagues visibles. Vraie physique de la pente : on gagne en descendant, on perd autant en remontant, donc rouler au hasard sur la houle ne rapporte rien. Mais on peut « attraper » une vague de la grande houle (≈ 15,6 km/h, venant de 12°) : en restant dans sa face, on la surfe sans pomper et les jambes se reposent. La houle arrive en séries : une vague porte 10 à 20 s puis s'essouffle. **Météo (v2-07, R13 de Sam du 08.12.2026)** : entraînement calme (houle × 0,3, pas de vague prenable), course 1 houle, course 2 vent (visuel seulement : rides, moutons, drapeaux, cocotiers ; il ne pousse pas).
 
 – Les jauges sont présentées une par une à l'entraînement.
 
