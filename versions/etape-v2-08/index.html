@@ -150,6 +150,13 @@
   .ligne-menu { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 9px 16px; border-radius: 10px;
                 font-size: 20px; font-weight: 600; cursor: pointer; border: 2px solid transparent; background: rgba(255,255,255,.05); }
   .ligne-menu:hover { background: rgba(255,255,255,.12); }
+  /* v2-08 : jauges de l'écran des ailes */
+  .jauges-aile { margin: 10px 0 4px; }
+  .jauge-aile { display: flex; align-items: center; gap: 12px; margin: 5px 0; }
+  .jauge-aile span { width: 76px; font-size: 15px; opacity: .9; }
+  .jauge-aile i { display: flex; gap: 4px; }
+  .jauge-aile b { width: 30px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.18); }
+  .jauge-aile b.on { background: linear-gradient(90deg, #36d1c4, #7ff3e6); }
   .ligne-menu.sel { border-color: #7ff3e6; background: rgba(127, 243, 230, .18); }
   .ligne-menu.principal span { color: #ffd23f; }
   .ligne-menu.off { opacity: .45; }
@@ -4737,7 +4744,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-07 météo – 08.12.2026',
+  version: 'V2 v2-08 choix de l\'aile – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5112,7 +5119,9 @@ const CONFIG = {
   // margeSaut : m après le bout du ponton où l'on peut encore sauter ; sautAuto : sans appui, on saute tout seul au bord (1l).
 
   // Deux ailes (cahier des charges F12, décision Q8 de Sam du 29.11.2026) : noms inventés, caractéristiques réelles
-  // (recherche/AILES.md). Choix au ponton avec la touche A. Chaque aile remplace quelques réglages de « glisse ».
+  // (recherche/AILES.md). Chaque aile remplace quelques réglages de « glisse ». v2-08 (idée 21, R15) : choix sur l'écran
+  // des ailes, après « Partir ! » (plus de touche A ni de ligne « Aile » au menu). caractere et jauges (1 à 5 : vitesse,
+  // facilité, virage) ne servent qu'à cet écran ; les jauges sont tirées des chiffres de glisse de chaque aile.
   aileDepart: 'course',
   // 1g (Sam : « le jeu doit aller 10 % plus vite », reco validée : toi ET les adversaires) : multiplie les vitesses
   // maximales, la poussée d'un coup de pompe et la vitesse des adversaires. 1 = vitesses réelles de la 1f (19 km/h max).
@@ -5129,12 +5138,16 @@ const CONFIG = {
   ailes: {
     decouverte: {
       nom: 'Aile Découverte 2100', surface: 2080, envergure: 1310, allongement: 8.5,   // d'après l'Axis PNG 1310
+      caractere: 'Grande et large : elle porte tôt, pardonne tout et fatigue moins. Moins rapide.',
+      jauges: { vitesse: 3, facilite: 5, virage: 3 },
       glisse: { vitesseMinVol: 9, vitesseVol: 11, freinage: 0.28, freinageVitesse: 0.004, vitesseMax: 17, vitesseMaxVague: 20,
                 rappelHauteur: 1.2, vitesseRotation: 1.8, monteeVirage: 0, pousseeCoup: 0.50, vitesseRelance: 12 },   // pompe plus facile (Code Kanga, W5)
       decollage: 10,          // km/h, départ en eau profonde
     },
     course: {
       nom: 'Aile Course 1350', surface: 1309, envergure: 1350, allongement: 13.9,     // d'après l'Axis Fireball 1350
+      caractere: 'Longue et fine : la plus rapide et la plus vive en virage, mais il faut aller vite pour qu\'elle porte.',
+      jauges: { vitesse: 5, facilite: 2, virage: 4 },
       glisse: { vitesseMinVol: 11, vitesseVol: 13, freinage: 0.25, freinageVitesse: 0.003, vitesseMax: 19, vitesseMaxVague: 22,
                 rappelHauteur: 0.8, vitesseRotation: 2.1, monteeVirage: 0, pousseeCoup: 0.44, vitesseRelance: 14 },
       // 1l (Sam : « les sensations de la version précédente étaient mieux ») : retour au vol de la 1g-1i
@@ -5450,7 +5463,6 @@ const KEYS = [
   { code: 'Escape', nom: 'Échap' },
   { code: 'KeyP', nom: 'P' },
   { code: 'ControlLeft', nom: 'Ctrl' },
-  { code: 'KeyA', nom: 'A' },
   { code: 'KeyN', nom: 'N' },
   { code: 'KeyC', nom: 'C' },
   { code: 'KeyM', nom: 'M' },
@@ -6649,6 +6661,7 @@ function startRace(key) {
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
     hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1 };
   applyWeather(key);   // v2-07
+  if (showcase) showcase.visible = false;   // v2-08 : la vitrine des ailes reste au menu
   placeCourseObjects();
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
   race.boat = { plan: ((CONFIG.bateau.actif && CONFIG.bateau.passages[key]) || []).map(p => ({ ...p,
@@ -10502,10 +10515,14 @@ function screenRows() {
   ];
   if (s === 'choix') return [
     { label: 'Course', type: 'choix', valeur: courseLabel(game.courseChoisie), change: d => { game.courseChoisie = COURSES[cycle(COURSES.indexOf(game.courseChoisie), d, COURSES.length)]; } },
-    { label: 'Aile', type: 'choix', valeur: CONFIG.ailes[wingKey].nom, change: d => { const ks = Object.keys(CONFIG.ailes); applyWing(ks[cycle(ks.indexOf(wingKey), d, ks.length)]); save.aile = wingKey; writeSave(save); } },
     { label: 'Niveau', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
-    { label: 'Partir !', principal: true, off: !courseOpen(game.courseChoisie), action: () => startRace(game.courseChoisie) },
+    { label: 'Partir !', principal: true, off: !courseOpen(game.courseChoisie), action: () => showScreen('ailes') },   // v2-08 : d'abord l'écran des ailes
     { label: 'Retour', action: () => showScreen('accueil') },
+  ];
+  if (s === 'ailes') return [   // v2-08 (R15)
+    { label: 'Aile', type: 'choix', valeur: CONFIG.ailes[wingKey].nom, change: d => { const ks = Object.keys(CONFIG.ailes); applyWing(ks[cycle(ks.indexOf(wingKey), d, ks.length)]); save.aile = wingKey; writeSave(save); } },
+    { label: 'C\'est parti !', principal: true, action: () => startRace(game.courseChoisie) },
+    { label: 'Retour', action: () => showScreen('choix') },
   ];
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
@@ -10531,6 +10548,7 @@ function screenHeader() {
   }
   if (s === 'perso') return `<h2>Mon personnage</h2><p class="petit">Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.</p>`;
   if (s === 'choix') return `<h2>Choisis ta course</h2>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
   if (s === 'podium') {
@@ -10562,8 +10580,16 @@ function screenFooter() {
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
     return `<div class="info">${courseInfo(game.courseChoisie)}</div>
-      <div class="info petit"><b>${w.nom}</b> : ${fmt(w.surface)} cm², allongement ${fmt(w.allongement, 1)}${wingKey === 'decouverte' ? ' (grande aile, facile, moins rapide)' : ' (aile fine, rapide, plus exigeante)'}<br>
+      <div class="info petit">Aile actuelle : <b>${w.nom}</b> (tu la choisis après « Partir ! »)<br>
       <b>${CONFIG.difficultes[levelKey].nom}</b> : ${LEVEL_INFO[levelKey] || ''}</div>`;
+  }
+  if (s === 'ailes') {   // v2-08 : chiffres, caractère et 3 jauges
+    const w = CONFIG.ailes[wingKey], f = CONFIG.facteurVitesse || 1, J = w.jauges || {};
+    const gauge = (nom, v) => `<div class="jauge-aile"><span>${nom}</span><i>${[1, 2, 3, 4, 5].map(k => `<b class="${k <= v ? 'on' : ''}"></b>`).join('')}</i></div>`;
+    return `<div class="info">${w.caractere || ''}</div>
+      <div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>
+      <div class="info petit">Surface <b>${fmt(w.surface)} cm²</b> · envergure <b>${fmt(w.envergure / 10)} cm</b> · allongement <b>${fmt(w.allongement, 1)}</b><br>
+      Vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · jusqu'à <b>${fmt(w.glisse.vitesseMax * f)} km/h</b> en pompant, <b>${fmt(w.glisse.vitesseMaxVague * f)} km/h</b> sur une vague${medalTimes(game.courseChoisie) ? `<br>Temps à battre avec cette aile : ${medalLine(game.courseChoisie)}` : ''}</div>`;
   }
   if (s === 'accueil' && !game.sub) {
     return `<div class="info petit">Espace : pomper · ← → : tourner (avec ↑ : virage serré) · ↓ ↑ : descendre, monter · Ctrl : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
@@ -10588,7 +10614,7 @@ function renderScreen() {
     return `<div class="${cls}" data-i="${i}"><span>${r.label}</span>${val}</div>`;
   }).join('');
   ecranCarte.innerHTML = screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter();
-  ecran.className = ['perso', 'accueil', 'choix'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
 }
 function showScreen(name) {
@@ -10604,6 +10630,7 @@ function showScreen(name) {
     resetDockScene();
   }
   game.screen = name; game.row = 0; game.sub = '';
+  if (showcase) showcase.visible = name === 'ailes';   // v2-08
   camInit = false;
   renderScreen();
 }
@@ -10611,7 +10638,7 @@ function goBack() {
   const s = game.screen;
   if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen(game.apresPerso === 'choix' && save.joueur.pseudo ? 'choix' : 'accueil'); }
-  else if (s === 'choix' || s === 'podium' || s === 'perdu') showScreen(s === 'choix' ? 'accueil' : 'choix');
+  else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
 }
 function menuKey(code) {
@@ -10664,6 +10691,29 @@ function applyPlayerLook() {
 }
 
 // Tout le monde au ponton (menus) : le joueur et les adversaires attendent, planche à la main.
+// v2-08 : vitrine de l'écran des ailes. Une copie de chaque aile avant (avec son stabilisateur), au-dessus du ponton.
+let showcase = null;
+function wingShowcase() {
+  if (!showcase) {
+    showcase = new THREE.Group();
+    const h = dockHold();
+    showcase.position.set(h.x + 1.9, CONFIG.ponton.hauteur + 1.7, h.z + 1.4);
+    for (const [k, m] of Object.entries(board.userData.wings)) {
+      const c = new THREE.Mesh(m.geometry, m.material);
+      const box = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position), mid = box.getCenter(new THREE.Vector3());
+      c.position.set(-mid.x, -mid.y, -mid.z);
+      const turn = new THREE.Group(); turn.rotation.y = Math.PI / 2; turn.add(c);   // l'envergure de gauche à droite
+      const tilt = new THREE.Group(); tilt.rotation.x = 1.05; tilt.add(turn);   // penchée vers toi pour voir sa forme
+      tilt.userData.key = k;
+      showcase.add(tilt);
+    }
+    scene.add(showcase);
+  }
+  showcase.visible = game.screen === 'ailes';
+  showcase.children.forEach(t => { t.visible = t.userData.key === wingKey; });
+  return showcase;
+}
+
 function resetDockScene() {
   resetRider();
   hideMessage();
@@ -10689,6 +10739,11 @@ function updateMenuScene(dt) {
   else if (game.screen === 'perso') {
     camTarget.set(rider.x + 0.3, CONFIG.ponton.hauteur + 1.15, rider.z + 3.0);
     camLook.set(rider.x - 0.15, CONFIG.ponton.hauteur + 0.55, rider.z);
+  } else if (game.screen === 'ailes') {   // v2-08 : l'aile choisie tourne devant toi
+    const S = wingShowcase();
+    S.rotation.y = 0.7 * Math.sin(simTime * 0.6);   // elle tourne doucement d'un côté puis de l'autre
+    camTarget.set(S.position.x - 0.45, S.position.y + 0.35, S.position.z + 1.9);
+    camLook.copy(S.position);
   } else {
     menuAngle += dt * 0.06;
     const cx = -5, R = 12;
