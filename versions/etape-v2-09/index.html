@@ -113,6 +113,11 @@
   .etiquette { position: absolute; left: 0; top: 0; display: none; font-size: 13px; font-weight: 700; white-space: nowrap;
                background: rgba(6, 30, 44, .6); border-radius: 8px; padding: 2px 8px; will-change: transform; }
   .etiquette i { margin-right: 5px; }
+  #phrases { left: 22px; top: 120px; max-width: 330px; font-size: 14px; padding: 8px 14px; }   /* v2-09 : phrases des rivaux au départ */
+  #phrases p { margin: 5px 0; font-style: italic; } #phrases b { font-style: normal; margin-right: 4px; }
+  #phrases i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(255,255,255,.6); }
+  .phrase-rival { font-size: 14px; margin: 4px 0; font-style: italic; }
+  .phrase-rival i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 
   #ecran { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2, 18, 28, .25); }
   #ecran[hidden] { display: none; }
@@ -222,6 +227,7 @@
 <div id="astuce" class="hud"></div>
 <div id="classement" class="hud carte" hidden></div>
 <div id="etiquettes" class="hud" hidden></div>
+<div id="phrases" class="hud carte" hidden></div>
 
 <div id="tableau" class="hud" hidden>
   <div id="vitesse"><span id="vitesse-chiffre">0</span><small>km/h</small></div>
@@ -4744,7 +4750,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-08 choix de l\'aile – 08.12.2026',
+  version: 'V2 v2-09 rivaux à caractère – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5396,6 +5402,10 @@ const CONFIG = {
   // (réglée avec un robot qui joue sans faute : il gagne de peu ; avec une chute, il finit vers la 2e-3e place) ;
   // chute : chutes par seconde de vol ; rateBouee : part des bouées ratées ; reaction : s après « Partez ! » ;
   // virage : m entre la bouée et leur trajectoire (petit = serre la bouée) ; fauxDepart : part des départs trop tôt.
+  // v2-09 (idée 3, R16, R17) : caractère visible en course. allure = [part de la course faite, × vitesse] (entre deux points,
+  // on passe en douceur) ; chuteFatigue : chutes × ce nombre à l'arrivée (× 1 au départ) ; virageSerre : virages serrés près
+  // des bouées (comme toi avec ↑) ; phrases : au départ (au ponton), s'il gagne, s'il perd contre toi (au podium). Écrites par
+  // Claude (R17), Maël les relira.
   // 1c : vitesses × 1,04 (tour plus court : le départ pèse plus lourd, le robot gagnait de 5 à 10 s).
   // 1g : vitesses × 1,10 (la houle ne freine plus le joueur : le robot gagnait de 8 à 10 s) ; le × 1,10 du jeu (facteurVitesse) s'ajoute.
   // 1j : facteurVitesse 1,10 → 1,21, et vitesses ci-dessous × 0,985 : à 23 km/h le joueur freine plus (frottement) et gagne
@@ -5413,14 +5423,23 @@ const CONFIG = {
   // mais moins : vitesses × 1,008 (19,59 / 18,30 / 18,51 / 17,91 avant) et course 2 × 1,045 au lieu de 1,03 (24 courses de robot).
   adversaires: [
     { nom: 'Tom Tornade', vagues: 0.4, caractere: 'Rapide, mais tombe souvent', haut: '#e53935', short: '#1b1b1b', peau: '#e0ac85', cheveux: '#3a2516', fille: false, casque: '#ffffff', planche: '#e53935', planche2: '#ffffff',
-      vitesse: 19.75, chute: 0.010, rateBouee: 0.08, reaction: [0.25, 0.55], virage: 9, fauxDepart: 0.05 },
+      vitesse: 19.75, chute: 0.010, rateBouee: 0.08, reaction: [0.25, 0.55], virage: 9, fauxDepart: 0.05,
+      allure: [[0, 1.07], [0.35, 1.07], [0.6, 0.97], [1, 0.95]], chuteFatigue: 1.8,   // attaque fort puis faiblit, tombe de plus en plus
+      phrases: { depart: 'Je vais tout donner dès le début !', gagne: 'Personne n\'arrête la Tornade !', perd: 'J\'ai tout donné trop tôt… La prochaine fois, je garde des forces.' } },
     { nom: 'Rocket Léo', vagues: 0.5, caractere: 'Roi du départ', haut: '#fb8c00', short: '#263238', peau: '#c68a5e', cheveux: '#1b1b1b', fille: false, casque: null, planche: '#fb8c00', planche2: '#263238',
-      vitesse: 18.45, chute: 0.004, rateBouee: 0.05, reaction: [0.02, 0.15], virage: 9, fauxDepart: 0.12 },
+      vitesse: 18.45, chute: 0.004, rateBouee: 0.05, reaction: [0.02, 0.15], virage: 9, fauxDepart: 0.12,
+      allure: [[0, 1.12], [0.08, 1.12], [0.2, 1.0], [1, 1.0]],   // part le premier, puis régulier
+      phrases: { depart: 'Le premier à l\'eau, ce sera moi !', gagne: 'Parti premier, arrivé premier !', perd: 'Bien parti… mais tu as fini plus fort. Bravo !' } },
     { nom: 'Nina Turbo', vagues: 1.0, caractere: 'Régulière, rate rarement une bouée', haut: '#8e24aa', short: '#f5f5f5', peau: '#f1c7a5', cheveux: '#c89b5a', fille: true, casque: null, planche: '#8e24aa', planche2: '#7ff3e6',
-      vitesse: 18.66, chute: 0.0015, rateBouee: 0.02, reaction: [0.3, 0.5], virage: 8, fauxDepart: 0.0 },
+      vitesse: 18.66, chute: 0.0015, rateBouee: 0.02, reaction: [0.3, 0.5], virage: 8, fauxDepart: 0.0,
+      allure: [[0, 0.97], [0.5, 1.0], [0.8, 1.04], [1, 1.05]],   // garde son énergie, finit en accélérant
+      phrases: { depart: 'Doucement au début : le turbo, c\'est pour la fin.', gagne: 'Le turbo s\'est allumé au bon moment !', perd: 'Joli rythme, tu m\'as eue !' } },
     { nom: 'Max Requin', vagues: 0.6, caractere: 'Serre les bouées au plus près', haut: '#1e88e5', short: '#0d47a1', peau: '#8d5a3b', cheveux: '#1b1b1b', fille: false, casque: '#1e88e5', planche: '#90a4ae', planche2: '#1e88e5',
-      vitesse: 18.05, chute: 0.004, rateBouee: 0.05, reaction: [0.3, 0.6], virage: 5, fauxDepart: 0.03 },
+      vitesse: 18.05, chute: 0.004, rateBouee: 0.05, reaction: [0.3, 0.6], virage: 5, fauxDepart: 0.03,
+      virageSerre: true,   // serre les bouées en virage serré : tourne plus court, perd un peu de vitesse
+      phrases: { depart: 'Les bouées, je les rase comme un requin.', gagne: 'Virage serré, victoire assurée !', perd: 'J\'ai serré mes virages, mais tu as été plus fort. Bien joué !' } },
   ],
+  rivaux: { actif: true, phrases: true },   // v2-09 : caractères en course (allure, chutes, virages serrés) et phrases
   vitesseAdversairesNiveau: { decouverte: 0.86, normal: 1.0, pratiquant: 1.07 },   // × vitesse selon le niveau choisi
   // v2-03 (idée 19, Q5 et R8 de Sam, 07-08.12.2026) : aspiration. Juste derrière un coureur qui vole (de 2 à 8 m, à moins
   // de « largeur » m de sa ligne, dans le même sens à « angle » degrés près), ta vitesse max monte de 4 %.
@@ -6905,6 +6924,17 @@ function dockOpponent(o, i) {
     tracker: newTracker(), finished: false, finishTime: 0, progress: 0, aim: 0, lastPump: -10, nextBurst: 0, burstLeft: 0,
     boost: 0, lane: 0.7 * i, leaveAt: Infinity, falseStart: false, cruise: 4, blockEnd: 0 });
 }
+// v2-09 : × vitesse selon la part de la course faite (CONFIG.adversaires[].allure)
+function paceAt(d, frac) {
+  const A = d.allure;
+  if (!A || !CONFIG.rivaux.actif) return 1;
+  if (frac <= A[0][0]) return A[0][1];
+  for (let k = 1; k < A.length; k++) if (frac <= A[k][0]) {
+    const u = (frac - A[k - 1][0]) / (A[k][0] - A[k - 1][0]);
+    return A[k - 1][1] + (A[k][1] - A[k - 1][1]) * THREE.MathUtils.smoothstep(u, 0, 1);
+  }
+  return A[A.length - 1][1];
+}
 function prepareOpponent(o) {
   const d = o.def, P = CONFIG.ponton;
   o.falseStart = Math.random() < d.fauxDepart;
@@ -6917,7 +6947,7 @@ function aiTarget(o) {
   const G = crs.gate;
   return { x: G.x + G.dx * 10 + (o.lane - 1) * -G.dz, z: G.z + G.dz * 10 + (o.lane - 1) * G.dx };
 }
-function aiSteer(o, dt, rate) {
+function aiSteer(o, dt, rate, tight = false) {
   const T = aiTarget(o), crs = race.course;
   if (o.aim < crs.nb) {                              // point de passage atteint ou dépassé : on vise le suivant
     const L = crs.legs[o.aim];
@@ -6926,7 +6956,10 @@ function aiSteer(o, dt, rate) {
   const diff = wrapAngle(Math.atan2(T.z - o.z, T.x - o.x) - o.heading);
   const cmd = THREE.MathUtils.clamp(diff * 2.2, -1, 1);
   o.turn += (cmd - o.turn) * Math.min(1, dt * 5);
-  o.heading += o.turn * rate * dt;
+  // v2-09 : Max Requin serre ses virages (comme toi avec ↑) quand il doit beaucoup tourner, en vol seulement
+  const wantTight = tight && o.def.virageSerre && CONFIG.rivaux.actif && Math.abs(diff) > 0.5;
+  o.tight = (o.tight || 0) + ((wantTight ? 1 : 0) - (o.tight || 0)) * Math.min(1, dt * CONFIG.glisse.reactiviteVirage);
+  o.heading += o.turn * rate * (1 + (CONFIG.glisse.virageSerre.rotation - 1) * o.tight) * dt;
 }
 function aiUpdate(o, dt, chrono) {
   const d = o.def, P = CONFIG.ponton, g = CONFIG.glisse, E = CONFIG.eauProfonde, crs = race.course;
@@ -6981,7 +7014,11 @@ function aiUpdate(o, dt, chrono) {
       moveArrival(o, dt);
       break;
     case 'vol': {
-      aiSteer(o, dt, 1.25);
+      aiSteer(o, dt, 1.25, true);
+      const frac = THREE.MathUtils.clamp((o.progress || 0) / crs.total, 0, 1);   // v2-09 : part de la course faite
+      if (o.tight > 0.5 && Math.abs(o.turn) > 0.5 && o.jumpY === 0 && fxRand() < dt * 30) {   // gerbe sur le bord, comme toi (hasard visuel à part)
+        const side = Math.sign(o.turn); fxSplash(new THREE.Vector3(o.x + fz * side * 0.25, o.waterY, o.z - fx * side * 0.25), 3, 0.45);
+      }
       // 1k : une vague du sillage pousse dans le sens de la marche : on arrête de pomper et on se laisse porter.
       const wg = { sx: 0, sz: 0 }; wakeAt(o.x, o.z, simTime, wg);
       o.onWake = o.jumpY === 0 && wg.sx * fx + wg.sz * fz < -g.penteVague;
@@ -7000,7 +7037,7 @@ function aiUpdate(o, dt, chrono) {
       o.boost = Math.max(0, o.boost - 0.16 * dt);
       // v2-03 : aspiration derrière un autre coureur (pas sur une vague ni un sillage, R8)
       draftStep(o, o.onWake || o.onFoam || o.jumpY > 0 ? 0 : draftTarget(o, o.x, o.z, o.heading), dt);
-      let target = o.cruise * (1 + CONFIG.aspiration.gain * o.draft) * (1 - 0.10 * Math.abs(o.turn)) + o.boost - 0.2;
+      let target = o.cruise * paceAt(d, frac) * (1 + CONFIG.aspiration.gain * o.draft) * (1 - (0.10 + 0.08 * (o.tight || 0)) * Math.abs(o.turn)) + o.boost - 0.2;   // v2-09 : allure du caractère, virage serré qui coûte
       // v2-06 : dans la face d'une vague prenable, ils vont plus vite selon leur talent (Nina Turbo la meilleure, R12)
       { const HP = CONFIG.houlePrenable;
         o.bigWave = false;
@@ -7025,7 +7062,7 @@ function aiUpdate(o, dt, chrono) {
       }
       move();
       // Chute au hasard (selon le caractère), jamais dans les 3 premières secondes de vol.
-      if (o.stateTime > 3 && o.jumpY === 0 && Math.random() < d.chute * dt) {
+      if (o.stateTime > 3 && o.jumpY === 0 && Math.random() < d.chute * (CONFIG.rivaux.actif ? 1 + ((d.chuteFatigue || 1) - 1) * frac : 1) * dt) {   // v2-09 : Tom tombe plus quand il fatigue
         toState('chute'); o.jumpY = 0;
         particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 120);
         foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
@@ -7332,6 +7369,7 @@ function setRaceHud(on) {
   document.getElementById('hauteur').hidden = !on;
   document.getElementById('commandes').hidden = !(on && race && race.key === 'entrainement');
   hud.etiquettes.hidden = !on;
+  if (!on) hud.phrases.hidden = true;   // v2-09
   if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; for (const m of [...fxVs, ...fxFoams]) { m.visible = false; m.userData.t0 = -99; } }
 }
 // Où viser : le point de passage à 7 m de la prochaine bouée, côté extérieur ; une fois ce point atteint (ou le virage
@@ -7378,6 +7416,12 @@ function updateRaceHud(chrono) {
       if (show) o.label.style.transform = `translate(${((_lbl.x * 0.5 + 0.5) * W).toFixed(0)}px, ${((-_lbl.y * 0.5 + 0.5) * H).toFixed(0)}px) translate(-50%, -100%)`;
     }
     if (show !== o.labelOn) { o.labelOn = show; o.label.style.display = show ? 'block' : 'none'; }
+  }
+  // v2-09 (R17) : au ponton, avant « Partez ! », la phrase de chaque rival dans une bulle à gauche
+  const say = race.def.adversaires && CONFIG.rivaux.actif && CONFIG.rivaux.phrases && simTime < race.goTime;
+  if (say !== !hud.phrases.hidden) {
+    hud.phrases.hidden = !say;
+    if (say) hud.phrases.innerHTML = CONFIG.adversaires.filter(d => d.phrases).map(d => `<p><i style="background:${d.haut}"></i><b>${d.nom}</b> « ${d.phrases.depart} »</p>`).join('');
   }
 }
 
@@ -10227,7 +10271,7 @@ const hud = {};
 function initHud() {
   for (const id of ['vitesse-chiffre', 'rythme-texte', 'salve', 'reserve-remplie', 'energie-remplie', 'energie-texte',
                     'curseur-hauteur', 'hauteur-texte', 'barre-hauteur', 'message', 'vague',
-                    'course-hud', 'chrono', 'bouee-txt', 'place-txt', 'vies-txt', 'fleche', 'cible-txt', 'astuce', 'classement', 'etiquettes']) {
+                    'course-hud', 'chrono', 'bouee-txt', 'place-txt', 'vies-txt', 'fleche', 'cible-txt', 'astuce', 'classement', 'etiquettes', 'phrases']) {
     hud[id] = document.getElementById(id);
   }
   const g = CONFIG.glisse;
@@ -10561,6 +10605,7 @@ function screenHeader() {
       html += '<div class="podium">' + top.map((r, k) => r ? `<div class="marche m${[2, 1, 3][k]}${r.joueur ? ' moi' : ''}"><i style="background:${r.couleur}"></i><b>${esc(r.nom)}</b><span>${r.estime ? '≈ ' : ''}${fmtTime(r.temps)}</span><div class="socle">${[2, 1, 3][k]}</div></div>` : '').join('') + '</div>';
       html += '<table class="resultats">' + R.results.map((r, k) => `<tr class="${r.joueur ? 'moi' : ''}"><td>${placeText(k + 1)}</td><td><i style="background:${r.couleur}"></i>${esc(r.nom)}</td><td>${r.estime ? '≈ ' : ''}${fmtTime(r.temps)}</td></tr>`).join('') + '</table>';
       html += `<p class="petit">≈ : temps estimé, la course de ce coureur s'est finie en accéléré.</p>`;
+      html += rivalQuotes(R.results);   // v2-09 (R17)
     } else {
       html += `<p class="gros">Ton temps : <b>${fmtTime(me.temps)}</b></p>`;
     }
@@ -10574,6 +10619,17 @@ function screenHeader() {
     return html;
   }
   return '';
+}
+// v2-09 (R17) : au podium, le rival qui gagne le dit, et celui qui finit juste derrière toi aussi.
+function rivalQuotes(results) {
+  if (!CONFIG.rivaux.actif || !CONFIG.rivaux.phrases) return '';
+  const defOf = (r) => CONFIG.adversaires.find(a => a.nom === r.nom);
+  const me = results.findIndex(r => r.joueur), out = [];
+  const first = results[0];
+  if (first && !first.joueur && defOf(first) && defOf(first).phrases) out.push([first, defOf(first).phrases.gagne]);
+  const behind = results.slice(me + 1).find(r => !r.joueur && defOf(r) && defOf(r).phrases);
+  if (me >= 0 && behind) out.push([behind, defOf(behind).phrases.perd]);
+  return out.map(([r, t]) => `<p class="phrase-rival"><i style="background:${r.couleur}"></i><b>${esc(r.nom)}</b> : « ${t} »</p>`).join('');
 }
 function screenFooter() {
   const s = game.screen;
