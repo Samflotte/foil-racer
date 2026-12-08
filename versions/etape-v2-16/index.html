@@ -4762,7 +4762,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-15 coraux et poissons – 08.12.2026',
+  version: 'V2 v2-16 coucher de soleil – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4831,6 +4831,25 @@ const CONFIG = {
   soleil: { hauteur: 38, direction: 205 },   // en degrés : hauteur au-dessus de l'horizon, direction (boussole)
   ciel: { trouble: 1.6, rayleigh: 2.5, nuages: 0.25, vitesseNuages: 0.00002 },   // trouble = ciel voilé, rayleigh = bleu du ciel, nuages = part du ciel couverte
   exposition: 0.40,        // luminosité générale de l'image
+  // v2-16 (idée 16, R13) : la lumière de chaque course. « jour » = le soleil et le ciel ci-dessus (mêmes valeurs, à changer ensemble) ; « coucher » =
+  // course 3 au soleil couchant : soleil bas sur l'horizon à l'ouest, ciel orangé (trouble plus fort, moins de bleu), lumière
+  // dorée, brume chaude. remplissage : lumière du ciel sur les objets ; ciel2/sol2/forceCiel2 : lumière douce venue du ciel et
+  // de l'eau (au coucher, sans elle, tout ce qui est à contre-jour devient noir ; 0 le jour = comme avant) ; eau : lumière qui entre
+  // dans l'eau (soleil bas : moins de lumière, l'eau est plus sombre) ; eclat : force du chemin de lumière du soleil sur l'eau
+  // (× et étalement ; 1 et 0 = comme avant). hauteur/direction en degrés ; soleil = couleur et force de la lumière sur l'eau ; ambiance = lumière
+  // du ciel ; lampe = couleur et force de la lumière des objets ; brume = couleur du lointain. Dessin seulement : le vol ne change pas.
+  lumiere: {
+    actif: true,
+    parCourse: { course3: 'coucher' },   // les autres courses : 'jour'
+    types: {
+      jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
+                 ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
+                 ciel2: [0.55, 0.65, 0.85], sol2: [0.45, 0.40, 0.30], forceCiel2: 0, eau: 1, eclat: [1, 0] },
+      coucher: { nom: 'Coucher de soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
+                 ambiance: [0.55, 0.50, 0.62], forceAmbiance: 0.38, lampe: [1.0, 0.64, 0.38], forceLampe: 2.1, exposition: 0.55, brume: [0.86, 0.64, 0.52], remplissage: 1.2,
+                 ciel2: [0.72, 0.62, 0.78], sol2: [0.55, 0.40, 0.30], forceCiel2: 3.0, eau: 0.55, eclat: [2.0, 0.5] },
+    },
+  },
 
   // Houle (décision de Sam du 29.11.2026) : petites vagues visibles. Une ligne = une vague.
   // direction en degrés, hauteur = demi-hauteur de la vague (m), longueur = distance entre deux crêtes (m).
@@ -5966,7 +5985,7 @@ function dockMessage() {
     title = 'Partez !'; detail = 'Entrée : cours, puis Entrée pour sauter au bord du ponton';
   }
   detail += `<br>${wingText()}`;
-  if (race && race.meteo) detail += `<br>Météo : ${race.meteo.nom}`;   // v2-07 (le détail est dans le choix de la course)
+  if (race && race.meteo) detail += `<br>Météo : ${race.meteo.nom}${lightOf(race.key) === 'coucher' ? ', au coucher du soleil' : ''}`;   // v2-07 (le détail est dans le choix de la course) ; v2-16
   if (race && medalTimes(race.key)) detail += `<br>Temps à battre : ${medalLine(race.key, race.meteo ? race.meteo.id : weatherId(race.key))}`;   // v2-01
   const key = title + detail;
   if (key !== rider.dockMsg) { rider.dockMsg = key; showMessage(title, detail); }
@@ -6812,6 +6831,7 @@ function startRace(key) {
     hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1,
     champ: !!game.champ && CONFIG.championnat.courses.includes(key), champGain: 0 };   // v2-11 : course du championnat ?
   applyWeather(key);   // v2-07
+  applyLight(lightOf(key));   // v2-16 : coucher de soleil en course 3
   if (showcase) showcase.visible = false;   // v2-08 : la vitrine des ailes reste au menu
   placeCourseObjects();
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
@@ -7692,7 +7712,7 @@ function updateRaceHud(chrono) {
 /* =====================================================================
    7. DÉCOR        (ciel, soleil, eau, planche, foil, personnage, écume ; étape 2 : le vrai lagon)
    ===================================================================== */
-let renderer, scene, camera, sky, water, board, sunLight;
+let renderer, scene, camera, sky, water, board, sunLight, skyFill;
 let envTarget, envCamera, envScene, pmrem;
 const sunDir = new THREE.Vector3();
 let quality = null;         // niveau de qualité en cours (objet de CONFIG.niveaux)
@@ -7833,6 +7853,38 @@ function createSky() {
   pmrem = new THREE.PMREMGenerator(renderer);
 }
 
+// v2-16 : lumière d'une course (jour ou coucher de soleil). Change le ciel, le soleil, la lumière de l'eau et des objets,
+// la brume, puis refait l'image du ciel reflétée par l'eau (≈ une fraction de seconde, seulement quand la lumière change).
+let lightId = 'jour';
+function lightOf(key) {
+  const L = CONFIG.lumiere;
+  return (L.actif && L.parCourse[key]) || 'jour';
+}
+function applyLight(id) {
+  const L = CONFIG.lumiere.types[id] || CONFIG.lumiere.types.jour;
+  if (id === lightId || !sky) return;
+  lightId = id;
+  const u = sky.material.uniforms;
+  u.turbidity.value = L.trouble; u.rayleigh.value = L.rayleigh; u.mieCoefficient.value = L.mie;
+  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L.hauteur), THREE.MathUtils.degToRad(L.direction));
+  u.sunPosition.value.copy(sunDir);
+  sunLight.position.copy(sunDir).multiplyScalar(50);
+  sunLight.color.setRGB(...L.lampe); sunLight.intensity = L.forceLampe;
+  skyFill.color.setRGB(...L.ciel2); skyFill.groundColor.setRGB(...L.sol2); skyFill.intensity = L.forceCiel2;
+  const w = water.material.uniforms;
+  w.uSunColor.value.setRGB(...L.soleil).multiplyScalar(L.forceSoleil);
+  w.uAmbient.value.setRGB(...L.ambiance).multiplyScalar(L.forceAmbiance);
+  w.uLight16.value.set(L.eau, L.eclat[0], L.eclat[1]);
+  if (scene.fog) scene.fog.color.setRGB(...L.brume);
+  renderer.toneMappingExposure = L.exposition;
+  // Refaire la lumière du ciel crée des objets three.js, qui tirent leur nom au hasard : hasard à part, sinon la course
+  // (obstacles, adversaires) changerait (même précaution qu'en v2-14).
+  const rnd = Math.random; let k = 0.25; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
+  updateSkyReflection();
+  updateEnvironmentLighting();
+  Math.random = rnd;
+}
+
 // Image du ciel tout autour (6 faces), reflétée par l'eau. Faite une seule fois au démarrage :
 // la refaire en cours de route provoquait un à-coup toutes les 2 s (mesuré sur la machine de référence).
 // Les nuages bougent si lentement que leur reflet figé ne se voit pas.
@@ -7851,7 +7903,7 @@ function updateSkyReflection() {
 // Lumière d'ambiance de la planche, calculée une fois à partir du ciel.
 function updateEnvironmentLighting() {
   if (scene.environment) scene.environment.dispose();
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = (CONFIG.lumiere.types[lightId] || CONFIG.lumiere.types.jour).remplissage;   // v2-16 : 0,75 de jour
   scene.environment = pmrem.fromScene(envScene, 0, 1, 1000).texture;
 }
 
@@ -8089,6 +8141,7 @@ const WATER_FRAGMENT = /* glsl */`
   uniform mat4 uReflMat;
   uniform vec3 uReflK;      // x : force, y : ondulation, z : flou vertical
   uniform vec3 uClear;      // v2-14 : sable net en eau peu profonde (rides, caustiques, profondeur)
+  uniform vec3 uLight16;        // v2-16 : lumière sous l'eau, éclat du soleil (×), éclat étalé
   uniform vec3 uCoralPal[4];   // v2-15 : 4 teintes des patates de corail
   uniform vec2 uCoralK;        // v2-15 : relief, grain
   #if FISH_COUNT > 0
@@ -8288,6 +8341,8 @@ const WATER_FRAGMENT = /* glsl */`
     // Éclat du soleil sur les vagues.
     vec3 H = normalize(uSunDir + V);
     float glint = pow(max(dot(N, H), 0.0), 900.0) * 60.0 + pow(max(dot(N, H), 0.0), 120.0) * 1.2;
+    glint = glint * uLight16.y + pow(max(dot(N, H), 0.0), 50.0) * uLight16.z;   // v2-16 : chemin doré au coucher (1 et 0 le jour)
+    under *= uLight16.x;
     #if FISH_COUNT > 0
       fresnel *= 1.0 - 0.6 * fishM;    // v2-15 : juste sous la surface, les poissons percent un peu le reflet du ciel
     #endif
@@ -8397,6 +8452,7 @@ function createWater(detailTex, causticsTex) {
       uFoamS: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uFoamD: { value: new THREE.Vector4(1, 0, 0, 0) },
       uFoamP: { value: new THREE.Vector4(1, 0, 1, 1) }, uFoamH: { value: new THREE.Vector2(1, 1) },
       uClear: { value: new THREE.Vector3(e.sableNet.rides, e.sableNet.caustiques, e.sableNet.profondeur) },
+      uLight16: { value: new THREE.Vector3(1, 1, 0) },
       uCoralPal: { value: CONFIG.lagon.corailV2.couleurs.map(c => new THREE.Vector3(...c)) },
       uCoralK: { value: new THREE.Vector2(CONFIG.lagon.corailV2.relief, CONFIG.lagon.corailV2.grain) },
       uFishA: { value: fishSchools.map(() => new THREE.Vector4()) }, uFishB: { value: fishSchools.map(() => new THREE.Vector4()) },
@@ -10694,6 +10750,10 @@ function createScene() {
   sunLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
   sunLight.position.copy(sunDir).multiplyScalar(50);
   scene.add(sunLight);
+  // v2-16 : lumière douce du ciel, éteinte le jour (présente dès le départ pour que les dessins soient préparés une seule fois).
+  skyFill = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
+  skyFill.layers.enable(REFLET);
+  scene.add(skyFill);
   createWater(makeDetailTexture(256), makeCausticsTexture(256));
   board = createBoard();
   createPerfectGlow();   // v2-02
@@ -11001,7 +11061,7 @@ function courseInfo(key) {
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
   const tire = CONFIG.meteo.libreAuHasard && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13)
-  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07
+  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightOf(key) === 'coucher' ? ', au coucher du soleil' : ''}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
@@ -11362,6 +11422,7 @@ function showScreen(name) {
     if (name === 'podium' && race && race.def.adversaires && race.place <= 3) sons.applaudissements();
   }
   if (name === 'accueil' || name === 'choix') game.champ = false;   // v2-11 : on sort du championnat
+  if (name !== 'podium' && name !== 'perdu') applyLight('jour');   // v2-16 : les menus sont de jour
   if (name === 'choix' && game.screen !== 'ailes') drawFreeWeather();   // v2-12 (R13) : nouvelle météo à chaque visite (pas en revenant des ailes)
   hidePodium();                     // 1m : on quitte (ou on refait) l'écran du podium : tout reprend sa place
   if (name !== 'course') {
