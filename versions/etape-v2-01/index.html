@@ -134,6 +134,13 @@
   #ecran .gros { font-size: 22px; }
   #ecran .alerte { color: #ffd27a; font-weight: 600; }
   #ecran .bravo { color: #8dffb0; font-weight: 800; font-size: 22px; }
+  #ecran .bravo small { font-size: 14px; opacity: .85; }
+  /* v2-01 : médailles, petits ronds dorés, argentés, bronze */
+  .medaille { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: -0.05em;
+              border: 1px solid rgba(255,255,255,.75); box-shadow: 0 0 4px rgba(0,0,0,.5); }
+  .medaille.or { background: radial-gradient(circle at 35% 30%, #fff6c0, #f2c230 45%, #a87a10); }
+  .medaille.argent { background: radial-gradient(circle at 35% 30%, #ffffff, #c9d2da 45%, #7d8892); }
+  .medaille.bronze { background: radial-gradient(circle at 35% 30%, #ffd9b0, #cd7f3a 45%, #7a4418); }
   #ecran .lignes { margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
   .ligne-menu { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 9px 16px; border-radius: 10px;
                 font-size: 20px; font-weight: 600; cursor: pointer; border: 2px solid transparent; background: rgba(255,255,255,.05); }
@@ -4723,7 +4730,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V1 bêta 1v – 08.12.2026',
+  version: 'V2 v2-01 médailles – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5010,6 +5017,14 @@ const CONFIG = {
   // puis Entrée : on lance la planche à l'eau et on saute dessus. Entrée avant « Partez ! » = faux départ.
   // 1m : pontons solides. rayonContact : distance (m) entre le centre de la planche et le bord du ponton qui fait tomber.
   // 1m : podium en 3D sur la place de l'hôtel à la fin de la course (hauteurs des marches 1er, 2e, 3e en m).
+  // v2-01 (idée 12, décision Q3 de Sam du 07.12.2026 : au temps) : 3 temps à battre par course, en secondes [or, argent, bronze].
+  // Réglés avec le robot sans faute (aile Course) : entraînement 42-44 s, course 1 66-68 s, course 2 72-76 s.
+  // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
+  // avec l'aile Découverte, moins rapide (le robot met 8 à 11 % de plus), les temps sont multipliés par « aileDecouverte ».
+  medailles: {
+    temps: { entrainement: [44, 49, 55], course1: [68, 76, 85], course2: [75, 84, 94] },
+    aileDecouverte: 1.10,
+  },
   podium: { actif: true, hauteurs: [0.9, 0.6, 0.4], largeur: 1.3, profondeur: 1.2, camDistance: 5.2, camHauteur: 2.0, camVise: 1.45 },   // 1n : caméra 9 → 5,2 m
   pontons: { rayonContact: 0.5, message: 'Tu as heurté le ponton : on ne passe pas à travers !' },
   ponton: {
@@ -5706,6 +5721,7 @@ function dockMessage() {
     title = 'Partez !'; detail = 'Entrée : cours, puis Entrée pour sauter au bord du ponton';
   }
   detail += `<br>${wingText()}`;
+  if (race && medalTimes(race.key)) detail += `<br>Temps à battre : ${medalLine(race.key)}`;   // v2-01
   const key = title + detail;
   if (key !== rider.dockMsg) { rider.dockMsg = key; showMessage(title, detail); }
 }
@@ -6073,6 +6089,30 @@ function fmtTime(t) {
   return `${m}:${String(s).padStart(2, '0')},${d}`;
 }
 const placeText = (n) => n === 1 ? '1er' : n + 'e';
+// v2-01 : médailles. MEDALS = du meilleur au moins bon ; les temps viennent de CONFIG.medailles.
+const MEDALS = [{ cle: 'or', nom: 'or' }, { cle: 'argent', nom: 'argent' }, { cle: 'bronze', nom: 'bronze' }];
+function medalTimes(key, wing = wingKey) {
+  const t = CONFIG.medailles.temps[key];
+  if (!t) return null;
+  const f = wing === 'decouverte' ? CONFIG.medailles.aileDecouverte : 1;
+  return t.map(x => Math.round(x * f));
+}
+// Médaille gagnée avec ce temps : 'or', 'argent', 'bronze' ou '' (aucune).
+function medalFor(key, chrono, wing = wingKey) {
+  const t = medalTimes(key, wing);
+  if (!t) return '';
+  const k = t.findIndex(x => chrono <= x);
+  return k < 0 ? '' : MEDALS[k].cle;
+}
+const medalRank = (m) => { const k = MEDALS.findIndex(x => x.cle === m); return k < 0 ? 9 : k; };
+const medalIcon = (m) => m ? `<i class="medaille ${m}"></i>` : '';
+const medalWord = (m) => m === 'or' ? 'd\'or' : m === 'argent' ? 'd\'argent' : m === 'bronze' ? 'de bronze' : '';
+// Les 3 temps à battre, sur une ligne : ● 1:08 ● 1:16 ● 1:25
+function medalLine(key) {
+  const t = medalTimes(key);
+  if (!t) return '';
+  return MEDALS.map((m, k) => `${medalIcon(m.cle)} ${fmtTime(t[k]).replace(/,0$/, '')}`).join('&nbsp;&nbsp; ');
+}
 
 // ---------- Tracé : départ (bout du ponton), 6 bouées, ligne d'arrivée ----------
 function buildCourse(key) {
@@ -6453,7 +6493,7 @@ function startRace(key) {
   const crs = buildCourse(key), C = CONFIG.course;
   race = { key, def: crs.def, course: crs, tracker: newTracker(), lives: crs.def.viesIllimitees ? Infinity : C.vies,
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
-    hints: {}, results: null, newRecord: false, unlock: '', obstacles: [], rankNext: 0, place: 1 };
+    hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1 };
   placeCourseObjects();
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
   race.boat = { plan: ((CONFIG.bateau.actif && CONFIG.bateau.passages[key]) || []).map(p => ({ ...p,
@@ -6507,7 +6547,13 @@ function playerFinish(chrono, note = '') {
   const place = race.results.findIndex(r => r.joueur) + 1;
   race.place = place;
   sons.fanfare(); sons.applaudissements();
-  showMessage('Arrivée !', (race.def.adversaires ? `${placeText(place)} sur ${race.results.length}, en ${fmtTime(chrono)}` : `en ${fmtTime(chrono)}`) + (note ? `<br>${note}` : ''));
+  // v2-01 : médaille au temps (indépendante de la place). On garde la meilleure dans la sauvegarde.
+  race.medal = medalFor(race.key, chrono);
+  const best = save.medailles[race.key] || '';
+  race.newMedal = !!race.medal && medalRank(race.medal) < medalRank(best);
+  if (race.newMedal) save.medailles[race.key] = race.medal;
+  const medTxt = race.medal ? `${medalIcon(race.medal)} Médaille ${medalWord(race.medal)}` : '';
+  showMessage('Arrivée !', (race.def.adversaires ? `${placeText(place)} sur ${race.results.length}, en ${fmtTime(chrono)}` : `en ${fmtTime(chrono)}`) + (medTxt ? `<br>${medTxt}` : '') + (note ? `<br>${note}` : ''));
   // Record et déblocage (D2 : finir l'entraînement ouvre la course 1 ; top 3 de la course 1 ouvre la course 2).
   const rec = save.records[race.key];
   race.newRecord = !rec || chrono < rec.temps;
@@ -10040,13 +10086,17 @@ function courseOpen(key) {
   return false;
 }
 function courseLabel(key) {
-  if (key === 'entrainement') return 'Entraînement';
-  if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1';
-  return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2';
+  const med = save.medailles[key] ? ' ' + medalIcon(save.medailles[key]) : '';   // v2-01 : ta meilleure médaille
+  if (key === 'entrainement') return 'Entraînement' + med;
+  if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
+  return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
 }
 function courseInfo(key) {
   const rec = save.records[key];
-  const recTxt = rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record';
+  let recTxt = rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record';
+  // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
+  const best = save.medailles[key];
+  if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
     if (!courseOpen(key)) return 'Termine l\'entraînement pour débloquer la course 1.';
@@ -10128,6 +10178,11 @@ function screenHeader() {
     } else {
       html += `<p class="gros">Ton temps : <b>${fmtTime(me.temps)}</b></p>`;
     }
+    // v2-01 : la médaille, ou le temps qu'il fallait pour la première
+    const mt = medalTimes(R.key);
+    if (R.medal) html += `<p class="bravo med">${medalIcon(R.medal)} Médaille ${medalWord(R.medal)} !${R.newMedal ? ' <small>nouvelle</small>' : ''}</p>`;
+    else if (mt) html += `<p class="petit">Pas de médaille : ${medalIcon('bronze')} bronze en moins de ${fmtTime(mt[2]).replace(/,0$/, '')} (il te manquait ${fmt(me.temps - mt[2], 1)} s)</p>`;
+    if (R.medal && R.medal !== 'or' && mt) { const k = medalRank(R.medal) - 1; html += `<p class="petit">Prochaine : ${medalIcon(MEDALS[k].cle)} ${MEDALS[k].nom} en moins de ${fmtTime(mt[k]).replace(/,0$/, '')}</p>`; }
     if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
     if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
     return html;
@@ -10170,7 +10225,7 @@ function renderScreen() {
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
-    game.resultats = race ? { def: race.def, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock } : null;
+    game.resultats = race ? { def: race.def, key: race.key, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock, medal: race.medal, newMedal: race.newMedal, finished: race.finished } : null;
     game.derniereCourse = race ? race.key : 'entrainement';
     if (name === 'podium' && race && race.def.adversaires && race.place <= 3) sons.applaudissements();
   }
@@ -10429,7 +10484,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gli
 /* =====================================================================
    10. SAUVEGARDE
    Une seule clé dans le navigateur : foilracer.v1. Le jeu démarre proprement si elle manque ou est abîmée.
-   On y garde : le personnage, l'aile et le niveau choisis, les courses débloquées, les records, le son coupé ou non.
+   On y garde : le personnage, l'aile et le niveau choisis, les courses débloquées, les records, les médailles (v2-01), le son coupé ou non.
    ===================================================================== */
 const SAVE_KEY = 'foilracer.v1';
 
@@ -10459,7 +10514,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false }, records: {}, tour: 7, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false }, records: {}, medailles: {}, tour: 7, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -10470,6 +10525,8 @@ function fillSave(data) {
   s.joueur = Object.assign(newSave().joueur, data.joueur || {});
   s.debloque = Object.assign({ course1: false, course2: false }, data.debloque || {});
   s.records = Object.assign({}, data.records || {});
+  s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
+  for (const [k, m] of Object.entries(data.medailles || {})) if (COURSES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   s.tour = 7;                                     // 1r : jeu 5 % plus lent, records remis à zéro

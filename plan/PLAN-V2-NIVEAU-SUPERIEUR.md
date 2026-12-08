@@ -1,6 +1,6 @@
 # Plan V2 – Foil Racer passe au niveau supérieur
 
-Plan proposé le 07.12.2026. **Statut : VALIDÉ par Sam le 07.12.2026 à 21:02 (heure de Genève), « OK pour toutes tes recos » (Q1 à Q16).** Première étape : test de la 1t + mesure de 30 s (Q1), puis v2-01.
+Plan proposé le 07.12.2026. **Statut : VALIDÉ par Sam le 07.12.2026 à 21:02 (heure de Genève), « OK pour toutes tes recos » (Q1 à Q16).** Première étape : test de la 1t + mesure de 30 s (Q1), puis v2-01. **Suivi :** 1t testée, 1u et 1v livrées et mesurées (59,9 i/s, critère OK) ; v2-01 médailles livrée le 08.12.2026.
 
 Point de départ : la dernière version livrée est la **1t** (course 2). Sam ne l'a pas encore testée, ne sait pas encore si elle s'ouvre bien chez lui, et la mesure de 30 s n'est pas refaite.
 
