@@ -254,7 +254,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-03 aspiration – 08.12.2026',
+  version: 'V2 v2-04 éclaboussures – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -272,6 +272,11 @@ const CONFIG = {
   // 1v : gerbes d'eau plus légères pour la carte graphique. Les grosses gerbes (chute, plongeon : 60 gouttes et plus) gardent
   // « grossesGerbes » de leurs gouttes ; une goutte ne dépasse jamais « tailleMaxPx » points à l'écran (même tout près de la caméra).
   plouf: { grossesGerbes: 0.6, tailleMaxPx: 40 },
+  // v2-04 (idée 22, R9 de Sam) : éclaboussures, petit V derrière le mât, écume aux chutes et aux départs. Dessin seulement :
+  // le vol et la course ne changent pas (ces effets ont leur propre hasard). distanceMax : au-delà, rien pour les adversaires
+  // (mettre 30 si la carte graphique peine, R9). angleV : demi-angle du V (19,5° = sillage de Kelvin d'un objet qui avance).
+  eclaboussures: { actif: true, gerbeContact: 40, longueurV: 3.0, angleV: 19.5, opaciteV: 0.65, distanceMax: 60,
+                   ecumeChute: 3.2, ecumeDepart: 2.2, ecumeSaut: 1.2, dureeEcume: 3.5, son: true },
 
   // Qualité graphique : 'auto' (choix automatique), 'beau' (machine de référence) ou 'ultra' (PC plus puissant).
   qualite: 'auto',
@@ -1277,6 +1282,7 @@ function landFromDock() {
   Object.assign(rider, { state: 'vol', stateTime: 0, speed: rider.jumpSpeed, height: g.hauteurDepart,
     heightVel: 0, protect: g.protection, touchTime: 0, lastPumpTime: simTime - 10, rhythm: 'aucun', burst: 0 });
   particles.splash(boardWorldPos(0), 90, 0.8);
+  foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeDepart); splashSound(1.2);   // v2-04
 }
 
 // Pour les essais automatiques : partir tout de suite, sans le ponton.
@@ -1309,6 +1315,7 @@ function fall(reason) {
   rider.fallReason = reason;
   rider.jumpY = 0; rider.jumpVel = 0;
   particles.splash(boardWorldPos(0.2), 140);
+  foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
   showMessage('Plouf !', reason);
   onPlayerFall(reason);
 }
@@ -1444,6 +1451,7 @@ function updateRider(dt) {
       Object.assign(rider, { state: 'chute', stateTime: 0, fallReason: 'Trop tard', jumpY: 0, jumpVel: 0 });
       rider.falls++;
       particles.splash(boardWorldPos(0.2), 140);
+      foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
       showMessage('Plouf !', 'Trop tard : tu es tombé du bout du ponton');
       onPlayerFall('Trop tard : tu es tombé du bout du ponton');
     }
@@ -1511,6 +1519,7 @@ function updateRider(dt) {
       // L'aile porte : on vole. Pas de « Glisse d'abord » ici, on continue de pomper.
       Object.assign(rider, { state: 'vol', stateTime: g.debutGlisse, heightVel: 0.2, protect: g.protection, touchTime: 0, rhythm: 'salve', burst: 0 });
       rider.height = Math.max(rider.height, 0.1);
+      foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeDepart * 0.7);   // v2-04 : la planche sort de l'eau
       hideMessage();
     }
     return;
@@ -1560,6 +1569,7 @@ function updateRider(dt) {
     if (rider.jumpY <= 0) {
       rider.jumpY = 0; rider.jumpVel = 0;
       particles.splash(boardWorldPos(0), 30, 0.6);
+      splashSound(0.8); foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeSaut);   // v2-04
     }
   } else {
     // Hauteur du foil : avec assez de vitesse, la planche revient d'elle-même à sa hauteur de croisière ;
@@ -1582,6 +1592,8 @@ function updateRider(dt) {
     // Trop bas : la planche touche et freine. Sans assez de vitesse, on finit par tomber.
     if (rider.height <= g.hauteurTouche) {
       const depth = 1 - Math.max(0, rider.height) / g.hauteurTouche;
+      // v2-04 : la planche tape l'eau : gerbe et petit bruit (seulement au moment où elle touche)
+      if (!rider.touching) { rider.touching = true; fxSplash(boardWorldPos(0.25), CONFIG.eclaboussures.gerbeContact, 0.55); splashSound(1); }
       rider.speed -= g.freinageContact * depth * dt;
       if (rider.height < 0) { rider.height = 0; rider.heightVel = Math.max(0, rider.heightVel); }
       if (rider.speed < g.vitesseMinVol * KMH) rider.touchTime += dt; else rider.touchTime = 0;
@@ -1589,6 +1601,7 @@ function updateRider(dt) {
       if (Math.random() < dt * 20 * depth) particles.splash(boardWorldPos(0.3), 2, 0.35);
     } else {
       rider.touchTime = 0;
+      if (rider.height > g.hauteurTouche + 0.02) rider.touching = false;   // v2-04 : il faut vraiment ressortir pour une nouvelle gerbe
     }
   }
 
@@ -2356,7 +2369,7 @@ function aiUpdate(o, dt, chrono) {
     case 'saut':
       o.speed = Math.max(0, o.jumpSpeed - 0.3 * o.stateTime);
       o.x += o.speed * dt;
-      if (o.stateTime >= P.dureeSaut) { toState('vol'); o.height = g.hauteurDepart; particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 60, 0.7); }
+      if (o.stateTime >= P.dureeSaut) { toState('vol'); o.height = g.hauteurDepart; particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 60, 0.7); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeDepart); }
       break;
     case 'chute':
       o.speed = Math.max(0, o.speed - 6 * dt); move();
@@ -2374,7 +2387,7 @@ function aiUpdate(o, dt, chrono) {
       o.speed = Math.max(0, o.speed - E.freinage * dt);
       o.height = -0.02 + 0.12 * Math.min(1, o.speed / (E.vitesseDecollage * KMH));
       aiSteer(o, dt, 0.6); move();
-      if (o.speed >= E.vitesseDecollage * KMH) { toState('vol'); o.height = g.hauteurDepart; }
+      if (o.speed >= E.vitesseDecollage * KMH) { toState('vol'); o.height = g.hauteurDepart; foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeDepart * 0.7); }
       break;
     case 'arrive':
       moveArrival(o, dt);
@@ -2412,13 +2425,14 @@ function aiUpdate(o, dt, chrono) {
         }
       } else {
         o.jumpY += o.jumpVel * dt; o.jumpVel -= GRAVITY * dt;
-        if (o.jumpY <= 0) { o.jumpY = 0; o.jumpVel = 0; particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 20, 0.5); }
+        if (o.jumpY <= 0) { o.jumpY = 0; o.jumpVel = 0; particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 20, 0.5); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeSaut); }
       }
       move();
       // Chute au hasard (selon le caractère), jamais dans les 3 premières secondes de vol.
       if (o.stateTime > 3 && o.jumpY === 0 && Math.random() < d.chute * dt) {
         toState('chute'); o.jumpY = 0;
         particles.splash(new THREE.Vector3(o.x, o.waterY, o.z), 120);
+        foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
       }
       break;
     }
@@ -2722,7 +2736,7 @@ function setRaceHud(on) {
   document.getElementById('hauteur').hidden = !on;
   document.getElementById('commandes').hidden = !(on && race && race.key === 'entrainement');
   hud.etiquettes.hidden = !on;
-  if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; }
+  if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; for (const m of [...fxVs, ...fxFoams]) { m.visible = false; m.userData.t0 = -99; } }
 }
 // Où viser : le point de passage à 7 m de la prochaine bouée, côté extérieur ; une fois ce point atteint (ou le virage
 // bien commencé), le point de passage de la bouée suivante, puis le milieu de la ligne d'arrivée.
@@ -4577,6 +4591,98 @@ const particles = {
     this.sizeAttr.needsUpdate = true;
   },
 };
+// v2-04 : hasard à part pour les effets visuels, pour que la course (adversaires, chutes) reste exactement la même.
+let fxSeed = 20261208;
+function fxRand() { fxSeed |= 0; fxSeed = fxSeed + 0x6D2B79F5 | 0; let t = Math.imul(fxSeed ^ fxSeed >>> 15, 1 | fxSeed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+// Gerbe d'effet (mêmes gouttes que particles.splash, mais avec fxRand).
+function fxSplash(p, n, power = 1) {
+  if (!CONFIG.eclaboussures.actif) return;
+  for (let k = 0; k < n; k++) {
+    const a = fxRand() * Math.PI * 2, r = fxRand() * 1.6 * power;
+    particles.emit(p.x, p.y + 0.05, p.z, Math.cos(a) * r, (1.5 + fxRand() * 2.8) * power, Math.sin(a) * r, 0.7 + fxRand() * 0.6, 0.10 + fxRand() * 0.12, 0);
+  }
+}
+// Petit bruit d'eau (toi seulement), au plus toutes les 0,25 s.
+let lastSplashSound = -9;
+function splashSound(vol = 1) {
+  if (!CONFIG.eclaboussures.son || simTime - lastSplashSound < 0.25) return;
+  lastSplashSound = simTime;
+  noise(0.22, 1500, 0.9, 0.10 * vol); noise(0.12, 3200, 1.1, 0.05 * vol);
+}
+const fxVs = [], fxFoams = [];
+function makeFoamCanvas(kind) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  if (kind === 'v') {
+    c.width = 256; c.height = 128;            // pointe à droite (le mât), les 2 bras s'ouvrent vers la gauche (l'arrière)
+    for (let k = 0; k < 900; k++) {
+      const u = fxRand(), side = fxRand() < 0.5 ? -1 : 1, spread = (fxRand() - 0.5) * (2 + 10 * u);
+      const px = 256 - u * 256, py = 64 + side * u * 62 + spread, a = (1 - u * 0.8) * 0.8 * (0.5 + fxRand() * 0.5);
+      x.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.beginPath(); x.arc(px, py, 1.5 + fxRand() * 3, 0, Math.PI * 2); x.fill();
+    }
+  } else {
+    c.width = c.height = 128;                 // tache d'écume ronde, bords déchiquetés
+    for (let k = 0; k < 1100; k++) {
+      const a = fxRand() * Math.PI * 2, r = Math.sqrt(fxRand()) * 56;
+      x.fillStyle = `rgba(255,255,255,${((1 - r / 60) * (0.45 + fxRand() * 0.5)).toFixed(3)})`;
+      x.beginPath(); x.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 1.5 + fxRand() * 4, 0, Math.PI * 2); x.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function createSplashFx() {
+  const E = CONFIG.eclaboussures, L = E.longueurV, W = 2 * L * Math.tan(E.angleV * Math.PI / 180);
+  const vGeo = new THREE.PlaneGeometry(L, W); vGeo.rotateX(-Math.PI / 2); vGeo.translate(-L / 2, 0, 0);   // pointe en x = 0
+  const vTex = makeFoamCanvas('v');
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(vGeo, new THREE.MeshBasicMaterial({ map: vTex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    m.visible = false; m.renderOrder = 1; scene.add(m); fxVs.push(m);
+  }
+  const fGeo = new THREE.PlaneGeometry(1, 1); fGeo.rotateX(-Math.PI / 2);
+  const fTex = makeFoamCanvas('ecume');
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(fGeo, new THREE.MeshBasicMaterial({ map: fTex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    m.visible = false; m.renderOrder = 1; m.userData = { t0: -99, size: 1, x: 0, z: 0 }; scene.add(m); fxFoams.push(m);
+  }
+}
+// Une tache d'écume qui s'étale puis disparaît (chute, départ, retombée d'un saut).
+function foamAt2(x, z, size) {
+  if (!CONFIG.eclaboussures.actif || !fxFoams.length) return;
+  if (camera.position.distanceTo(new THREE.Vector3(x, camera.position.y, z)) > CONFIG.eclaboussures.distanceMax + 10) return;
+  let m = fxFoams[0];
+  for (const f of fxFoams) if (f.userData.t0 < m.userData.t0) m = f;        // la plus ancienne
+  Object.assign(m.userData, { t0: simTime, size, x, z });
+  m.rotation.y = fxRand() * Math.PI * 2;
+}
+function splashFxUpdate() {
+  const E = CONFIG.eclaboussures;
+  // V derrière le mât : toi et les adversaires proches qui volent.
+  const racers = [rider, ...opponents.filter(o => o.active)];
+  racers.forEach((r, i) => {
+    const m = fxVs[i];
+    if (!m) return;
+    const near = r === rider || camera.position.distanceToSquared(new THREE.Vector3(r.x, r.waterY, r.z)) < E.distanceMax * E.distanceMax;
+    const on = E.actif && race && near && r.state === 'vol' && !(r.jumpY > 0) && r.speed > 2;
+    m.visible = on;
+    if (!on) return;
+    const fx = Math.cos(r.heading), fz = Math.sin(r.heading);
+    const mx = r.x - fx * 0.08, mz = r.z - fz * 0.08;
+    m.position.set(mx, waterHeight(mx - fx * 1.2, mz - fz * 1.2, simTime) + 0.08, mz);   // + 8 cm : l'eau dessinée peut dépasser un peu le calcul
+    m.rotation.y = -r.heading;
+    m.material.opacity = E.opaciteV * THREE.MathUtils.clamp((r.speed - 2) / 4, 0, 1);
+  });
+  for (let i = racers.length; i < fxVs.length; i++) fxVs[i].visible = false;
+  // Taches d'écume.
+  for (const m of fxFoams) {
+    const u = m.userData, age = simTime - u.t0, on = E.actif && race && age >= 0 && age < E.dureeEcume;
+    m.visible = on;
+    if (!on) continue;
+    const k = age / E.dureeEcume;
+    m.scale.setScalar(u.size * (0.6 + 0.8 * Math.sqrt(k)));
+    m.position.set(u.x, waterHeight(u.x, u.z, simTime) + 0.08, u.z);
+    m.material.opacity = 0.95 * (1 - k * k) * Math.min(1, age * 6);
+  }
+}
+
 // Gerbe au pied du mât et sillage d'écume derrière, selon la vitesse (le joueur ou un adversaire).
 function emitSprayAndWake(dt, r = rider) {
   if (r.state !== 'vol' || r.jumpY > 0) return;
@@ -4665,7 +4771,7 @@ function pontoonCheck(r, isPlayer) {
   if (into < 0.3) { const ox = fx - h.nx * (into - 0.6), oz = fz - h.nz * (into - 0.6); r.heading = Math.atan2(oz, ox); }
   if (r.state === 'vol') {
     if (isPlayer) { if (rider.protect <= 0) { fall(CONFIG.pontons.message); return true; } }
-    else { r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120); r.pontoonFalls = (r.pontoonFalls || 0) + 1; return true; }
+    else { r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120); foamAt2(r.x, r.z, CONFIG.eclaboussures.ecumeChute); r.pontoonFalls = (r.pontoonFalls || 0) + 1; return true; }
   }
   r.speed *= 0.5;
   return true;
@@ -5453,6 +5559,7 @@ function createScene() {
   createCourseObjects();
   createOpponents();
   particles.init();
+  createSplashFx();   // v2-04
   warmUpShaders();
 }
 
@@ -6360,6 +6467,7 @@ function update(dt) {
   beatUpdate(dt);
   perfectGlowUpdate();   // v2-02
   draftLinesUpdate();    // v2-03
+  splashFxUpdate();      // v2-04
   // Accélération lissée (2a3) : sert seulement aux effets de caméra et au son.
   {
     const a = rider.state === 'vol' && dt > 0 ? (rider.speed - (rider.prevSpeed ?? rider.speed)) / dt : 0;
