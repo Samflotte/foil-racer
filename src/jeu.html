@@ -104,6 +104,9 @@
   #astuce { top: 136px; left: 50%; transform: translateX(-50%); max-width: 640px; text-align: center; font-size: 20px; font-weight: 700;
             color: #fff3b0; opacity: 0; transition: opacity .3s; }
   #astuce.visible { opacity: 1; }
+  /* v2-18/v2-19 : bandeau télé (ralenti) */
+  #tele { top: 22px; left: 22px; padding: 6px 14px; font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  #tele small { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; opacity: .85; }
   #classement { top: 18px; right: 22px; min-width: 190px; font-size: 14px; line-height: 1.7; padding: 8px 12px; }
   #classement div { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   #classement div b { width: 16px; text-align: right; }
@@ -237,6 +240,7 @@
   </div>
 </div>
 <div id="astuce" class="hud"></div>
+<div id="tele" class="hud carte" hidden></div>
 <div id="classement" class="hud carte" hidden></div>
 <div id="etiquettes" class="hud" hidden></div>
 <div id="phrases" class="hud carte" hidden></div>
@@ -280,7 +284,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-18 drone au départ – 08.12.2026',
+  version: 'V2 v2-19 ralenti – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -548,6 +552,10 @@ const CONFIG = {
   // [vers le large, hauteur, le long du ponton]. Le drone finit sa course à la place de la caméra du ponton.
   cameraTele: {
     drone: { actif: true, duree: 4, depart: [30, 16, -44], milieu: [18, 8, 16], champ: 50 },   // champ : degrés au début du vol
+    // v2-19 (R29) : ralenti de l'arrivée, avant le podium, sous 2 angles (« duree » s en tout, moitié par angle). On revoit
+    // de « avant » s avant la ligne à « apres » s après. Angle 1 : caméra qui suit le joueur de côté (« cote » m, « hauteur » m).
+    // Angle 2 : caméra fixe au bout de la ligne d'arrivée (« ecartLigne » m après le mât, « apresLigne » m après la ligne). Entrée le passe.
+    ralenti: { actif: true, duree: 6, avant: 1.5, apres: 0.5, cote: 4.5, hauteur: 1.1, ecartLigne: 4, apresLigne: 4, hauteurLigne: 1.6 },
   },
   // Son de la glisse (2a3) : souffle du vent et sifflement du mât, plus fort et plus aigu quand on va vite.
   sonGlisse: { actif: true, volume: 0.10, vitesseMin: 9, vitesseMax: 24,   // 1j : 22 → 24 (jeu plus rapide)
@@ -2470,7 +2478,139 @@ function droneEnd(skipped) {
   setRaceHud(true);
 }
 
+// ---------- v2-19 : caméra télé, ralenti de l'arrivée (idée 8, R29) ----------
+// Pendant la course, on garde les dernières secondes de la position de chaque morceau des coureurs (planche, corps, os).
+// Au moment du podium, on les rejoue au ralenti sous 2 angles. Rien n'est recalculé : la course ne change pas.
+const REPLAY_KEEP = 4;   // s gardées en mémoire
+function replayRecord() {
+  const R = CONFIG.cameraTele.ralenti;
+  if (!R.actif || !race || race.lost) return;
+  if (race.finished && simTime > race.lineTime + R.apres + 0.1) return;   // après l'arrivée, on n'a plus besoin de rien
+  let rec = race.rec;
+  if (!rec) {   // la liste des morceaux, une fois par course
+    const roots = [board, ...opponents.filter(o => o.active).map(o => o.vis.board)], nodes = [];
+    for (const b of roots) b.traverse(n => nodes.push(n));
+    rec = race.rec = { nodes, frames: [], pool: [] };
+  }
+  const n = rec.nodes.length;
+  while (rec.frames.length && rec.frames[0].t < simTime - REPLAY_KEEP) rec.pool.push(rec.frames.shift());
+  const fr = rec.pool.pop() || { t: 0, d: new Float32Array(n * 11) };
+  fr.t = simTime;
+  const d = fr.d;
+  for (let i = 0, k = 0; i < n; i++, k += 11) {
+    const o = rec.nodes[i];
+    d[k] = o.position.x; d[k + 1] = o.position.y; d[k + 2] = o.position.z;
+    d[k + 3] = o.quaternion.x; d[k + 4] = o.quaternion.y; d[k + 5] = o.quaternion.z; d[k + 6] = o.quaternion.w;
+    d[k + 7] = o.scale.x; d[k + 8] = o.scale.y; d[k + 9] = o.scale.z; d[k + 10] = o.visible ? 1 : 0;
+  }
+  rec.frames.push(fr);
+}
+// Pose tout le monde comme à l'instant t (entre deux images gardées : on mélange les deux).
+function replayApply(t) {
+  const rec = race.rec, F = rec.frames;
+  let j = 1;
+  while (j < F.length - 1 && F[j].t < t) j++;
+  const A = F[j - 1], B = F[j], u = B.t > A.t ? THREE.MathUtils.clamp((t - A.t) / (B.t - A.t), 0, 1) : 0;
+  const a = A.d, b = B.d;
+  for (let i = 0, k = 0; i < rec.nodes.length; i++, k += 11) {
+    const o = rec.nodes[i];
+    o.position.set(a[k] + (b[k] - a[k]) * u, a[k + 1] + (b[k + 1] - a[k + 1]) * u, a[k + 2] + (b[k + 2] - a[k + 2]) * u);
+    // quaternions : le plus court chemin, puis remis à la bonne longueur
+    const sg = a[k + 3] * b[k + 3] + a[k + 4] * b[k + 4] + a[k + 5] * b[k + 5] + a[k + 6] * b[k + 6] < 0 ? -1 : 1;
+    o.quaternion.set(a[k + 3] + (sg * b[k + 3] - a[k + 3]) * u, a[k + 4] + (sg * b[k + 4] - a[k + 4]) * u,
+                     a[k + 5] + (sg * b[k + 5] - a[k + 5]) * u, a[k + 6] + (sg * b[k + 6] - a[k + 6]) * u).normalize();
+    o.scale.set(a[k + 7] + (b[k + 7] - a[k + 7]) * u, a[k + 8] + (b[k + 8] - a[k + 8]) * u, a[k + 9] + (b[k + 9] - a[k + 9]) * u);
+    o.visible = (u < 0.5 ? a[k + 10] : b[k + 10]) > 0.5;
+  }
+  return u;
+}
+function replayStart() {
+  const R = CONFIG.cameraTele.ralenti, rec = race.rec;
+  if (!R.actif || race.replay || !rec || !race.lineTime || rec.frames.length < 10) return false;
+  const t0 = Math.max(rec.frames[0].t, race.lineTime - R.avant), t1 = Math.min(rec.frames[rec.frames.length - 1].t, race.lineTime + R.apres);
+  if (t1 - t0 < 0.5) return false;
+  // On garde la pose d'aujourd'hui pour la remettre après, et on cache ce qui ne se rejoue pas (gerbes, sillage en V).
+  const nodes = rec.nodes, keep = new Float32Array(nodes.length * 11);
+  nodes.forEach((o, i) => { const k = i * 11; o.position.toArray(keep, k); o.quaternion.toArray(keep, k + 3); o.scale.toArray(keep, k + 7); keep[k + 10] = o.visible ? 1 : 0; });
+  const hidden = [];
+  for (const m of [...fxVs, ...fxFoams, ...(draftLines ? [draftLines] : [])]) if (m.visible) { hidden.push(m); m.visible = false; }
+  particles.clear();
+  race.replay = { on: true, t: 0, t0, t1, keep, hidden, time: simTime, angle: -1 };
+  setRaceHud(false);
+  hideMessage();
+  camInit = false;
+  return true;
+}
+function replayUpdate(dt) {
+  const R = CONFIG.cameraTele.ralenti, P = race.replay, c = CONFIG.camera, half = R.duree / 2;
+  P.t += dt;
+  if (P.t >= R.duree) { replayEnd(); return; }
+  const angle = P.t < half ? 0 : 1, u = (P.t % half) / half;
+  const t = P.t0 + (P.t1 - P.t0) * u;   // instant revu
+  replayApply(t);
+  // Le joueur : sa planche (premier morceau enregistré) et sa direction (déplacement sur 0,25 s).
+  const bx = board.position.x, bz = board.position.z;
+  let hx = Math.cos(board.rotation.y), hz = 0;
+  {
+    const F = race.rec.frames, k = Math.max(0, F.findIndex(f => f.t >= t - 0.25));
+    const dx = bx - F[k].d[0], dz = bz - F[k].d[2], L = Math.hypot(dx, dz);
+    if (L > 0.05) { hx = dx / L; hz = dz / L; } else { hx = 1; hz = 0; }
+  }
+  if (angle !== P.angle) {   // nouvel angle : bandeau et coupure nette
+    P.angle = angle;
+    hud.tele.innerHTML = `▶ RALENTI <small>Angle ${angle + 1} sur 2 · Entrée pour passer</small>`;
+    hud.tele.hidden = false;
+    camInit = false;
+    P.side = null;
+  }
+  if (angle === 0) {
+    // Angle 1 : de côté, à la hauteur de l'eau, un peu devant : on voit les jambes et la planche pomper.
+    if (!P.side) P.side = 1;
+    const sx = -hz * P.side, sz = hx * P.side;
+    camTarget.set(bx + sx * R.cote + hx * 1.2, R.hauteur, bz + sz * R.cote + hz * 1.2);
+    camLook.set(bx + hx * 0.4, 0.8, bz + hz * 0.4);
+  } else {
+    // Angle 2 : caméra fixe au bout de la ligne d'arrivée, qui tourne pour suivre le joueur.
+    const G = race.course.gate, V = courseVis.finish, half = CONFIG.course.largeurArrivee / 2;
+    if (!P.side) {
+      const ax = Math.cos(V.rotation.y), az = -Math.sin(V.rotation.y);   // axe des mâts
+      const F = race.rec.frames, a = F[0].d, e = F[F.length - 1].d;
+      const s = ((e[0] - G.x) * ax + (e[2] - G.z) * az) > 0 ? 1 : -1;   // du côté où le joueur passe la ligne
+      let fx = e[0] - a[0], fz = e[2] - a[2]; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L;   // sens de la course
+      // Un peu après la ligne (le mât ne cache pas le joueur), au bout de la ligne : il arrive vers nous en biais.
+      P.side = [G.x + ax * s * (half + R.ecartLigne) + fx * R.apresLigne, G.z + az * s * (half + R.ecartLigne) + fz * R.apresLigne];
+    }
+    camTarget.set(P.side[0], R.hauteurLigne, P.side[1]);
+    camLook.set(bx, 0.9, bz);
+  }
+  const k = camInit ? 1 - Math.exp(-dt * 6) : 1;
+  camera.position.lerp(camTarget, k);
+  camLookSmooth.lerp(camLook, camInit ? 1 - Math.exp(-dt * 8) : 1);
+  camera.lookAt(camLookSmooth);
+  camInit = true;
+  if (Math.abs(camera.fov - c.champ) > 0.01) { camera.fov = c.champ; camera.updateProjectionMatrix(); }
+  // L'eau et le décor comme à l'instant revu (la houle se calcule avec le temps : elle est rejouée aussi).
+  water.position.set(camera.position.x, 0, camera.position.z);
+  water.material.uniforms.uTime.value = t;
+  syncWakeUniforms();
+  updateGlideSound(true);
+  crowdUpdate(dt);
+  if (decor) decor.time.value = t;
+  sky.material.uniforms.time.value = t;
+}
+function replayEnd() {
+  const P = race && race.replay;
+  if (!P || !P.on) return;
+  P.on = false;
+  race.rec.nodes.forEach((o, i) => { const k = i * 11, d = P.keep; o.position.fromArray(d, k); o.quaternion.fromArray(d, k + 3); o.scale.fromArray(d, k + 7); o.visible = d[k + 10] > 0.5; });
+  for (const m of P.hidden) m.visible = true;
+  hud.tele.hidden = true;
+  if (decor) decor.time.value = simTime;
+  champAward(); showScreen('podium');
+}
+
 function endRace() {
+  if (hud.tele) hud.tele.hidden = true;   // v2-19
   race = null;
   stopBoat();
   foamWaves.list = [];
@@ -2499,6 +2639,7 @@ function onPlayerFall(reason) {
 function playerName() { return (save && save.joueur.pseudo) || 'Toi'; }
 function playerFinish(chrono, note = '') {
   race.finished = true; race.finishTime = chrono; race.endAt = simTime + CONFIG.course.delaiPodium;
+  race.lineTime = simTime;   // v2-19 : pour le ralenti
   startArrival(rider);
   race.results = finalResults();
   const place = race.results.findIndex(r => r.joueur) + 1;
@@ -2683,7 +2824,7 @@ function updateRace(dt) {
   }
   updateRaceHud(chrono);
   // Fin de course : podium ou course perdue.
-  if (race.finished && simTime >= race.endAt) { champAward(); showScreen('podium'); }
+  if (race.finished && simTime >= race.endAt) { if (replayStart()) return; champAward(); showScreen('podium'); }   // v2-19 : ralenti d'abord
   else if (race.lost && simTime >= race.endAt) {
     if (race.champ) {   // v2-11 (R20) : tombé 3 fois dans le championnat : 0 point, on montre quand même le podium des adversaires
       race.results = finalResults(Math.max(0, simTime - race.goTime), true);
@@ -6345,6 +6486,7 @@ function crowdUpdate(dt, onPodium = false) {
   else if (race && game.screen === 'course') {
     const t = simTime;
     if (race.drone) target = 0.6;   // v2-18 : le public salue le drone (sans bruit de foule)
+    if (race.replay && race.replay.on) target = 1;   // v2-19 : il applaudit pendant le ralenti
     if (t > race.goTime - 0.3 && t < race.goTime + A.depart) target = 1;
     if (race.finished && race.endAt - CONFIG.course.delaiPodium + A.arrivee > t) target = 1;
     const W = decor.walk, ux = W.b[0] - W.a[0], uz = W.b[1] - W.a[1], L2 = ux * ux + uz * uz;
@@ -6580,7 +6722,7 @@ const hud = {};
 function initHud() {
   for (const id of ['vitesse-chiffre', 'rythme-texte', 'salve', 'reserve-remplie', 'energie-remplie', 'energie-texte',
                     'curseur-hauteur', 'hauteur-texte', 'barre-hauteur', 'message', 'vague',
-                    'course-hud', 'chrono', 'bouee-txt', 'place-txt', 'vies-txt', 'fleche', 'cible-txt', 'astuce', 'classement', 'etiquettes', 'phrases']) {
+                    'course-hud', 'chrono', 'bouee-txt', 'place-txt', 'vies-txt', 'fleche', 'cible-txt', 'astuce', 'classement', 'etiquettes', 'phrases', 'tele']) {
     hud[id] = document.getElementById(id);
   }
   const g = CONFIG.glisse;
@@ -7704,6 +7846,7 @@ function handleKeys() {
     }
     if (code === 'Escape' || code === 'KeyP') { setPaused(true); continue; }
     if (race && race.drone) { if (code === 'Enter') droneEnd(true); continue; }   // v2-18 : Entrée passe le drone, les autres touches attendent
+    if (race && race.replay && race.replay.on) { if (code === 'Enter') replayEnd(); continue; }   // v2-19 : Entrée passe le ralenti
     if (code === 'Space') pump();
     else if (code === 'ControlLeft') { if (rider.state === 'course') dockJump(); else jump(); }
     else if (code === 'Enter') pressEnter();
@@ -7721,6 +7864,7 @@ function update(dt) {
   if (paused) { updateGlideSound(true); musicUpdate(true); return; }
   musicUpdate(false);
   if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
+  if (race && race.replay && race.replay.on) { replayUpdate(dt); return; }   // v2-19 : ralenti de l'arrivée
   simTime += dt;
   const g = CONFIG.glisse;
 
@@ -7788,6 +7932,7 @@ function update(dt) {
   crowdUpdate(dt);   // v2-17
   if (decor) decor.time.value = simTime;
   sky.material.uniforms.time.value = simTime;
+  replayRecord();   // v2-19 : garde les dernières secondes pour le ralenti
 }
 
 // Planche et personnage d'un coureur (le joueur ou un adversaire) : position, inclinaison, gestes.
