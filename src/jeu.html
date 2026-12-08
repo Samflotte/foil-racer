@@ -198,6 +198,7 @@
   <b>Espace</b> pomper : 2-3 coups, puis glisser<br>
   <b>← →</b> tourner<br>
   <b>↓ ↑</b> pied avant, pied arrière<br>
+  <b>← → + ↑</b> virage serré<br>
   <b>Ctrl</b> sauter<br>
   <b>Entrée</b> partir du ponton<br>
   <b>C</b> caméra de côté / derrière<br>
@@ -254,7 +255,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-04 éclaboussures – 08.12.2026',
+  version: 'V2 v2-05 virage serré – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -516,6 +517,12 @@ const CONFIG = {
     vitesseRotation: 2.1,     // radians par seconde (1,25 → 2,1 le 29.11.2026, Sam : virages plus secs et plus joueurs)
     reactiviteVirage: 12,     // vitesse à laquelle le virage prend quand on appuie (6 → 12 : réponse plus vive)
     perteVirage: 0.03,        // part de la vitesse perdue par seconde en virage à fond (0,07 → 0,03 avec les vitesses réelles)
+    // v2-05 (idée 20, Q6 et R10 de Sam) : virage serré = ← ou → avec la touche « touche » (↑, pied arrière : « le pied arrière
+    // resserre ou élargit le virage », Uni Foil, The Foiler's Footwork Guide). On tourne « rotation » fois plus vite, mais on perd
+    // « perte » de la vitesse par seconde (10 % : un demi-tour serré ≈ 1 s ≈ − 10 %) et un peu d'énergie (« un rayon serré fait
+    // perdre la vitesse dont l'aile a besoin », Seabreeze, The Foil Jibe). ← → seuls : virage large, comme avant.
+    // ↑ garde aussi son effet habituel (la planche monte un peu et freine un peu).
+    virageSerre: { actif: true, touche: 'ArrowUp', rotation: 1.5, perte: 0.10, energie: 0.03, inclinaison: 1.3, gerbe: true },
     inclinaison: 0.65,        // inclinaison de la planche dans les virages (radians, dessin seulement) ; 1f : 0,5 → 0,65 (≈ 37°), vidéo 2 de Sam
 
     // Planche qui suit les pieds (1m, mesures image par image, recherche/ANALYSE-POMPAGE.md § 1m) :
@@ -1229,7 +1236,7 @@ function resetRider() {
     state: 'ponton', stateTime: 0, blockedUntil: 0, dockMsg: '', protect: 0, touchTime: 0,
     height: CONFIG.glisse.hauteurDepart, heightVel: 0, jumpY: 0, jumpVel: 0, dolphin: 0,
     boardPitch: 0, boardHeave: 0, boardRoll: 0, pumpAnim: 9,
-    rhythm: 'aucun', burst: 0, lastPumpTime: simTime - 10, onWave: false, resting: false, perfect: false, perfectTime: -10, perfectBurst: 0, draft: 0 });
+    rhythm: 'aucun', burst: 0, lastPumpTime: simTime - 10, onWave: false, resting: false, perfect: false, perfectTime: -10, perfectBurst: 0, draft: 0, tight: 0 });
   particles.clear();
 }
 
@@ -1529,8 +1536,19 @@ function updateRider(dt) {
   const input = (keyboard.held.has('ArrowRight') ? 1 : 0) - (keyboard.held.has('ArrowLeft') ? 1 : 0);
   rider.turn += (input - rider.turn) * Math.min(1, dt * g.reactiviteVirage);
   const grip = 0.45 + 0.55 * Math.min(1, rider.speed / (g.vitesseVol * KMH));
-  rider.heading += rider.turn * g.vitesseRotation * grip * dt;
-  rider.speed -= Math.abs(rider.turn) * g.perteVirage * rider.speed * dt;
+  // v2-05 : virage serré (← ou → avec ↑). rider.tight passe de 0 à 1 en douceur.
+  const VS = g.virageSerre, wantTight = VS.actif && input !== 0 && keyboard.held.has(VS.touche);
+  rider.tight = (rider.tight || 0) + ((wantTight ? 1 : 0) - (rider.tight || 0)) * Math.min(1, dt * g.reactiviteVirage);
+  const tk = rider.tight, at = Math.abs(rider.turn);
+  rider.heading += rider.turn * g.vitesseRotation * (1 + (VS.rotation - 1) * tk) * grip * dt;
+  rider.speed -= at * (g.perteVirage + (VS.perte - g.perteVirage) * tk) * rider.speed * dt;
+  if (tk > 0.01) rider.energy = Math.max(0, rider.energy - at * tk * VS.energie * dt);
+  // Gerbe d'écume sur le bord de la planche dans un virage serré (hasard visuel à part : la course ne change pas).
+  if (VS.gerbe && tk > 0.5 && at > 0.5 && rider.jumpY === 0 && fxRand() < dt * 30) {
+    const side = Math.sign(rider.turn), p = boardWorldPos(0.1);
+    p.x += -fz * side * -0.25; p.z += fx * side * -0.25;
+    fxSplash(p, 3, 0.45);
+  }
 
   // Ralentissement naturel. Rester haut sur le mât freine moins (P3).
   const high = THREE.MathUtils.smoothstep(rider.height, g.hauteurBonus - 0.05, g.hauteurBonus);
@@ -5952,7 +5970,7 @@ function screenFooter() {
       <b>${CONFIG.difficultes[levelKey].nom}</b> : ${LEVEL_INFO[levelKey] || ''}</div>`;
   }
   if (s === 'accueil' && !game.sub) {
-    return `<div class="info petit">Espace : pomper · ← → : tourner · ↓ ↑ : descendre, monter · Ctrl : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
+    return `<div class="info petit">Espace : pomper · ← → : tourner (avec ↑ : virage serré) · ↓ ↑ : descendre, monter · Ctrl : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
   if (s === 'course' && paused) return `<div class="info petit">Échap ou P : reprendre · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>`;
@@ -6608,7 +6626,7 @@ function animateRacer(r, vis, dt) {
     boardY = r.waterY + 0.03 + r.height + r.jumpY + dolphinWave * g.dauphinHauteur + r.boardHeave;
     pitch = r.heightVel * 0.35 + r.boardPitch + r.swellPitch + corrP + dolphinWave * g.dauphinTangage
           + (r.jumpY > 0 ? r.jumpVel * 0.03 : 0) + G.sautTangage * jumpGrab;
-    roll = r.turn * g.inclinaison * Math.min(1, r.speed / 3) + r.boardRoll + r.swellRoll + corrR
+    roll = r.turn * g.inclinaison * (1 + (g.virageSerre.inclinaison - 1) * (r.tight || 0)) * Math.min(1, r.speed / 3) + r.boardRoll + r.swellRoll + corrR
          + G.sautRoulis * jumpGrab * mir;    // saut : la planche penche côté orteils, vers la main qui l'attrape
   }
   vis.board.position.set(r.x, boardY, r.z);

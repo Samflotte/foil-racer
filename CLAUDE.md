@@ -42,7 +42,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 |---|---|
 | Entrée | Au départ : lancer la planche à l'eau et sauter dessus (décidé par Sam le 29.11.2026). Avant « partez » : faux départ |
 | Espace | Pomper |
-| ← → | Tourner |
+| ← → | Tourner. Avec ↑ (pied arrière) : virage serré, plus court mais qui coûte de la vitesse et un peu d'énergie (v2-05, R10 de Sam du 08.12.2026, source Uni Foil) |
 | ↑ | Pied arrière : la planche monte, en freinant un peu (décidé par Sam le 29.11.2026) |
 | Ctrl | Sauter (saut simple, environ 1 m) pour passer un obstacle. Chaque saut fait perdre un peu de vitesse (décidé par Sam le 29.11.2026 : le saut quitte ↑) |
 | ↓ | Appuyer sur le pied avant : fait redescendre le foil (décidé par Sam le 29.11.2026). La vitesse, elle, le fait monter |

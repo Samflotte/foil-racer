@@ -35,6 +35,7 @@ const { open } = require('./harness.cjs');
           const T = guideTarget(race.tracker, rider.x, rider.z);
           const rel = wrapAngle(Math.atan2(T.z - rider.z, T.x - rider.x) - rider.heading);
           if (rel > 0.04) keyboard.held.add('ArrowRight'); else if (rel < -0.04) keyboard.held.add('ArrowLeft');
+          if (O.serre) { if (st === 'vol' && Math.abs(rel) > O.serre) keyboard.held.add('ArrowUp'); else keyboard.held.delete('ArrowUp'); }   // v2-05 : virage serré si l'écart d'angle dépasse O.serre rad
         }
         if (st === 'eauProfonde' && simTime >= nextPump) { press('Space'); nextPump = simTime + 0.45; }
         if (st === 'vol') {
