@@ -88,6 +88,8 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 ## 6. Progression, personnage, son, écrans
 
+– **Garage (v2-13, R25-R27 de Sam du 08.12.2026)** : chaque course rapporte des étoiles selon la meilleure médaille (or 3, argent 2, bronze 1), jamais dépensées. Aile Polyvalente 4 étoiles, Aile Fusée 8, planches Or 3 et Étoile 6, tenues Médaille 2 et Champion 5. Seules les ailes changent le vol (chiffres de vraies ailes, `recherche/AILES.md`).
+
 – Progression : course d'entraînement (apprendre à pomper, tourner, sauter), puis 5 courses de plus en plus difficiles (plus d'obstacles, adversaires plus rapides, parcours plus tordus). Finir dans les 3 premiers débloque la course suivante. Les courses débloquées sont sauvegardées.
 
 – Personnage : le joueur tape son pseudo, choisit garçon ou fille, la tenue (combinaison ou maillot de bain) et la planche. Casque et cheveux tirés au hasard. 3 ou 4 choix soignés par élément.

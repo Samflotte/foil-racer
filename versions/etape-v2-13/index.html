@@ -190,6 +190,10 @@
   .resultats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .resultats tr.moi { color: #7ff3e6; font-weight: 800; }
   .resultats i { margin-right: 6px; }
+  /* v2-13 : garage */
+  .etoiles { color: #ffd77a; }
+  .resultats.garage tr { opacity: .7; } .resultats.garage tr.ouvert { opacity: 1; color: #8dffb0; }
+  .resultats.garage small { opacity: .8; }
   /* v2-12 : carrière */
   #ecran.gauche.ecran-carriere .carte { width: 600px; max-width: 46vw; }
   .carte-iles { width: 100%; height: auto; display: block; margin: 6px 0 10px; }
@@ -4758,7 +4762,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-12 carrière – 08.12.2026',
+  version: 'V2 v2-13 garage – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5088,12 +5092,14 @@ const CONFIG = {
   // v2-01 (idée 12, décision Q3 de Sam du 07.12.2026 : au temps) : 3 temps à battre par course, en secondes [or, argent, bronze].
   // Réglés avec le robot sans faute (aile Course) : entraînement 42-44 s, course 1 66-68 s, course 2 72-76 s.
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
-  // avec l'aile Découverte, moins rapide (le robot met 8 à 11 % de plus), les temps sont multipliés par « aileDecouverte ».
+  // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
     temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93], course3: [82, 92, 103] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
-    aileDecouverte: 1.10,
   },
   podium: { actif: true, hauteurs: [0.9, 0.6, 0.4], largeur: 1.3, profondeur: 1.2, camDistance: 5.2, camHauteur: 2.0, camVise: 1.45 },   // 1n : caméra 9 → 5,2 m
+  // v2-13 : garage (idée 2, R25, R26). Chaque course rapporte des étoiles selon ta meilleure médaille. On ne les dépense pas :
+  // une aile, une planche ou une tenue s'ouvre quand on en a assez (champ « etoiles » dans CONFIG.ailes et CONFIG.choixPerso).
+  garage: { actif: true, etoiles: { or: 3, argent: 2, bronze: 1 } },
   // v2-12 : carrière (idée 1, R23, R24) : une carte dessinée avec 3 étapes. Lac et port « bientôt » tant qu'ils ne sont pas faits.
   // Gagner la Coupe du club (1er du classement général) ouvre le lac.
   carriere: {
@@ -5177,6 +5183,7 @@ const CONFIG = {
       nom: 'Aile Découverte 2100', surface: 2080, envergure: 1310, allongement: 8.5,   // d'après l'Axis PNG 1310
       caractere: 'Grande et large : elle porte tôt, pardonne tout et fatigue moins. Moins rapide.',
       jauges: { vitesse: 3, facilite: 5, virage: 3 },
+      medailles: 1.10,        // v2-13 : temps des médailles × 1,10 avec cette aile (le robot met 8 à 11 % de plus) ; avant : medailles.aileDecouverte
       glisse: { vitesseMinVol: 9, vitesseVol: 11, freinage: 0.28, freinageVitesse: 0.004, vitesseMax: 17, vitesseMaxVague: 20,
                 rappelHauteur: 1.2, vitesseRotation: 1.8, monteeVirage: 0, pousseeCoup: 0.50, vitesseRelance: 12 },   // pompe plus facile (Code Kanga, W5)
       decollage: 10,          // km/h, départ en eau profonde
@@ -5184,13 +5191,36 @@ const CONFIG = {
     course: {
       nom: 'Aile Course 1350', surface: 1309, envergure: 1350, allongement: 13.9,     // d'après l'Axis Fireball 1350
       caractere: 'Longue et fine : la plus rapide et la plus vive en virage, mais il faut aller vite pour qu\'elle porte.',
-      jauges: { vitesse: 5, facilite: 2, virage: 4 },
+      jauges: { vitesse: 4, facilite: 2, virage: 4 },   // v2-13 : vitesse 5 → 4, la Fusée est plus rapide
+      medailles: 1,
       glisse: { vitesseMinVol: 11, vitesseVol: 13, freinage: 0.25, freinageVitesse: 0.003, vitesseMax: 19, vitesseMaxVague: 22,
                 rappelHauteur: 0.8, vitesseRotation: 2.1, monteeVirage: 0, pousseeCoup: 0.44, vitesseRelance: 14 },
       // 1l (Sam : « les sensations de la version précédente étaient mieux ») : retour au vol de la 1g-1i
       // (rappel 0,8 au lieu de 0,6, plus de montée en virage). Les valeurs de la 1j restent ici pour mémoire :
       // rappelHauteur 0,6 et monteeVirage 0,12.   // monteeVirage : m/s de montée en virage serré (l'aile peut sortir)
       decollage: 12,
+    },
+    // v2-13 (idée 2, R26, R27) : 2 ailes à gagner au garage avec les étoiles. Noms inventés, chiffres de vraies ailes
+    // (recherche/AILES.md). Décrochage : 11,5 km/h × √(1 309 / surface), comme pour la Découverte (même hypothèse).
+    polyvalente: {
+      nom: 'Aile Polyvalente 1700', surface: 1700, envergure: 1330, allongement: 10.4,   // d'après la Takoon Pump 1700
+      caractere: 'Entre les deux : elle porte assez tôt, glisse bien et pardonne. Une bonne aile pour tout faire.',
+      jauges: { vitesse: 4, facilite: 4, virage: 3 },
+      medailles: 1.05,        // R27
+      etoiles: 4,             // R26 : s'ouvre au garage avec 4 étoiles
+      glisse: { vitesseMinVol: 10, vitesseVol: 12, freinage: 0.265, freinageVitesse: 0.0035, vitesseMax: 18.2, vitesseMaxVague: 21.2,
+                rappelHauteur: 1.0, vitesseRotation: 1.95, monteeVirage: 0, pousseeCoup: 0.47, vitesseRelance: 13 },
+      decollage: 11,
+    },
+    fusee: {
+      nom: 'Aile Fusée 1000', surface: 996, envergure: 1160, allongement: 13.5,   // d'après l'Axis Fireball 1160
+      caractere: 'Petite et très fine : la plus rapide, mais elle décroche tôt et demande d\'aller vite. Pour les pratiquants.',
+      jauges: { vitesse: 5, facilite: 1, virage: 5 },
+      medailles: 1,           // R27
+      etoiles: 8,             // R26
+      glisse: { vitesseMinVol: 12.5, vitesseVol: 14.5, freinage: 0.24, freinageVitesse: 0.0028, vitesseMax: 19.6, vitesseMaxVague: 22.6,
+                rappelHauteur: 0.65, vitesseRotation: 2.25, monteeVirage: 0, pousseeCoup: 0.42, vitesseRelance: 15 },
+      decollage: 13,
     },
   },
 
@@ -5504,12 +5534,16 @@ const CONFIG = {
     peaux: ['#f1c7a5', '#d9a27c', '#a8714f', '#6e4630'],
     tenues: [ { nom: 'Turquoise', haut: '#16b8c4', short: '#1d2b4f' }, { nom: 'Corail', haut: '#ff6f61', short: '#2b2b2b' },
               { nom: 'Soleil', haut: '#ffd23f', short: '#1d3b6f' }, { nom: 'Nuit', haut: '#2a3142', short: '#00a3a3' },
-              { nom: 'Combinaison', haut: '#16b8c4', short: '#15171b', combi: true } ],   // v1-1h : néoprène noir, liseré de la couleur « haut » (photos 4, 6, 9)
+              { nom: 'Combinaison', haut: '#16b8c4', short: '#15171b', combi: true },
+              { nom: 'Médaille', haut: '#e8b830', short: '#1d2b4f', etoiles: 2 },                    // v2-13 (R26) : à gagner au garage
+              { nom: 'Champion', haut: '#e8b830', short: '#15171b', combi: true, etoiles: 5 } ],     // v2-13 : combinaison noire, liseré doré   // v1-1h : néoprène noir, liseré de la couleur « haut » (photos 4, 6, 9)
     // 1n : la couleur s'applique à toute la planche (couleur2 = les deux bandes vers le nez).
     planches: [ { nom: 'Lave', couleur: '#ff5a1f', couleur2: '#ffd23f' }, { nom: 'Lagon', couleur: '#19b5c9', couleur2: '#ffffff' },
                 { nom: 'Minuit', couleur: '#26324a', couleur2: '#7ff3e6' }, { nom: 'Carbone', couleur: '#0a0b0d', couleur2: '#ff5a1f' },
                 { nom: 'Neige', couleur: '#f2f4f5', couleur2: '#19b5c9' }, { nom: 'Citron', couleur: '#ffd23f', couleur2: '#1b1b1b' },
-                { nom: 'Corail', couleur: '#ff6f91', couleur2: '#ffffff' }, { nom: 'Jungle', couleur: '#2e9e4f', couleur2: '#ffd23f' } ],
+                { nom: 'Corail', couleur: '#ff6f91', couleur2: '#ffffff' }, { nom: 'Jungle', couleur: '#2e9e4f', couleur2: '#ffd23f' },
+                { nom: 'Or', couleur: '#e8b830', couleur2: '#15171b', etoiles: 3 },          // v2-13 (R26) : à gagner au garage
+                { nom: 'Étoile', couleur: '#1d2b4f', couleur2: '#e8b830', etoiles: 6 } ],
     cheveux: ['#3a2516', '#1b1b1b', '#c89b5a', '#8a4b2a'],
     casques: [null, null, '#ffffff', '#ff5a1f', '#1e88e5'],   // null = sans casque
     longueurPseudo: 12,
@@ -6333,7 +6367,7 @@ function medalTimes(key, wing = wingKey, meteo = weatherId(key)) {
   const t = CONFIG.medailles.temps[key];
   if (!t) return null;
   const T = CONFIG.meteo.types, base = T[CONFIG.meteo.parCourse[key]], now = T[meteo];
-  const f = (wing === 'decouverte' ? CONFIG.medailles.aileDecouverte : 1) * (base && now ? (now.medailles || 1) / (base.medailles || 1) : 1);
+  const f = ((CONFIG.ailes[wing] || {}).medailles || 1) * (base && now ? (now.medailles || 1) / (base.medailles || 1) : 1);
   return t.map(x => Math.round(x * f));
 }
 // Médaille gagnée avec ce temps : 'or', 'argent', 'bronze' ou '' (aucune).
@@ -6803,9 +6837,10 @@ function playerFinish(chrono, note = '') {
   sons.fanfare(); sons.applaudissements();
   // v2-01 : médaille au temps (indépendante de la place). On garde la meilleure dans la sauvegarde.
   race.medal = medalFor(race.key, chrono, wingKey, race.meteo ? race.meteo.id : weatherId(race.key));   // v2-12 : avec la météo de cette course
-  const best = save.medailles[race.key] || '';
+  const best = save.medailles[race.key] || '', starsBefore = starsOf();   // v2-13
   race.newMedal = !!race.medal && medalRank(race.medal) < medalRank(best);
   if (race.newMedal) save.medailles[race.key] = race.medal;
+  race.garage = garageItems().filter(it => it.etoiles > starsBefore && it.etoiles <= starsOf()).map(it => it.nom);   // v2-13 : ouverts par cette médaille
   const medTxt = race.medal ? `${medalIcon(race.medal)} Médaille ${medalWord(race.medal)}` : '';
   showMessage('Arrivée !', (race.def.adversaires ? `${placeText(place)} sur ${race.results.length}, en ${fmtTime(chrono)}` : `en ${fmtTime(chrono)}`) + (medTxt ? `<br>${medTxt}` : '') + (note ? `<br>${note}` : ''));
   // Record et déblocage (D2 : finir l'entraînement ouvre la course 1 ; top 3 de la course 1 ouvre la course 2).
@@ -10723,6 +10758,7 @@ function screenRows() {
       const libre = { label: 'Course libre', principal: !open, action: () => { if (j.pseudo) showScreen('choix'); else { game.apresPerso = 'choix'; showScreen('perso'); } } };
       return CONFIG.carriere.actif ? (open ? [car, libre] : [libre, car]) : [libre];
     })(),
+    ...(CONFIG.garage.actif ? [{ label: '🔧 Garage', valeur: `${starsOf()} ★`, action: () => showScreen('garage') }] : []),   // v2-13
     { label: 'Mon personnage', action: () => { game.apresPerso = 'accueil'; showScreen('perso'); } },
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
   ];
@@ -10730,8 +10766,8 @@ function screenRows() {
     { id: 'pseudo', label: 'Pseudo', type: 'texte', valeur: j.pseudo },
     { label: 'Je suis', type: 'choix', valeur: j.fille ? 'une fille' : 'un garçon', change: () => { j.fille = !j.fille; applyPlayerLook(); } },
     { label: 'Peau', type: 'choix', valeur: Ch.peaux.map((c, k) => k === j.peau ? `<span class="pastille on" style="background:${c}"></span>` : swatch(c)).join(''), change: d => { j.peau = cycle(j.peau, d, Ch.peaux.length); applyPlayerLook(); } },
-    { label: 'Tenue', type: 'choix', valeur: `${swatch(Ch.tenues[j.tenue].haut)}${swatch(Ch.tenues[j.tenue].short)} ${Ch.tenues[j.tenue].nom}`, change: d => { j.tenue = cycle(j.tenue, d, Ch.tenues.length); applyPlayerLook(); } },
-    { label: 'Planche', type: 'choix', valeur: `${swatch(Ch.planches[j.planche].couleur)}${swatch(Ch.planches[j.planche].couleur2)} ${Ch.planches[j.planche].nom}`, change: d => { j.planche = cycle(j.planche, d, Ch.planches.length); applyPlayerLook(); } },
+    { label: 'Tenue', type: 'choix', valeur: `${swatch(Ch.tenues[j.tenue].haut)}${swatch(Ch.tenues[j.tenue].short)} ${Ch.tenues[j.tenue].nom}`, change: d => { j.tenue = cycleOpen(j.tenue, d, Ch.tenues); applyPlayerLook(); } },   // v2-13 : les tenues du garage pas encore ouvertes sont sautées
+    { label: 'Planche', type: 'choix', valeur: `${swatch(Ch.planches[j.planche].couleur)}${swatch(Ch.planches[j.planche].couleur2)} ${Ch.planches[j.planche].nom}`, change: d => { j.planche = cycleOpen(j.planche, d, Ch.planches); applyPlayerLook(); } },
     { label: 'Casque et cheveux', valeur: 'au hasard ↻', action: () => { rerollLook(j); applyPlayerLook(); } },
     { label: 'Valider', principal: true, action: () => { j.pseudo = j.pseudo.trim(); writeSave(save); showScreen(game.apresPerso || 'accueil'); } },
   ];
@@ -10741,6 +10777,7 @@ function screenRows() {
     { label: 'Partir !', principal: true, off: !courseOpen(game.courseChoisie), action: () => showScreen('ailes') },   // v2-08 : d'abord l'écran des ailes
     { label: 'Retour', action: () => showScreen('accueil') },
   ];
+  if (s === 'garage') return [{ label: 'Retour', principal: true, action: () => showScreen('accueil') }];   // v2-13
   if (s === 'carriere') {   // v2-12 (R24) : les 3 étapes de la carte
     return CONFIG.carriere.etapes.map(e => ({ id: e.id, label: `${e.lieu}`, valeur: careerStatus(e), off: !e.pret,
       action: () => { if (e.id === 'lagon') showScreen('champ'); } }))
@@ -10761,7 +10798,7 @@ function screenRows() {
     ];
   }
   if (s === 'ailes') return [   // v2-08 (R15)
-    { label: 'Aile', type: 'choix', valeur: CONFIG.ailes[wingKey].nom, change: d => { const ks = Object.keys(CONFIG.ailes); applyWing(ks[cycle(ks.indexOf(wingKey), d, ks.length)]); save.aile = wingKey; writeSave(save); } },
+    { label: 'Aile', type: 'choix', valeur: CONFIG.ailes[wingKey].nom, change: d => { const ks = Object.keys(CONFIG.ailes); applyWing(ks[cycleOpen(ks.indexOf(wingKey), d, ks.map(k => CONFIG.ailes[k]))]); save.aile = wingKey; writeSave(save); } },   // v2-13 : ailes du garage
     { label: 'C\'est parti !', principal: true, action: () => startRace(game.courseChoisie) },
     { label: 'Retour', action: () => showScreen(game.champ ? 'champ' : 'choix') },
   ];
@@ -10797,9 +10834,13 @@ function screenHeader() {
     if (game.sub === 'effacer') return `<h1>FOIL <span>RACER</span></h1><h2>Tout effacer ?</h2><p>Le personnage, les records et les courses débloquées seront perdus.</p>`;
     return `<h1>FOIL <span>RACER</span></h1><p class="sous-titre">Course de pump foil dans le lagon</p><h2>${hello}</h2>${warn}`;
   }
-  if (s === 'perso') return `<h2>Mon personnage</h2><p class="petit">Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.</p>`;
+  if (s === 'perso') {
+    const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13
+    return `<h2>Mon personnage</h2><p class="petit">Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
+  }
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
+  if (s === 'garage') return garageHeader();   // v2-13
   if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${CONFIG.championnat.nom} · course ${CONFIG.championnat.courses.indexOf(game.courseChoisie) + 1} sur ${CONFIG.championnat.courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
@@ -10826,10 +10867,53 @@ function screenHeader() {
     if (R.medal && R.medal !== 'or' && mt) { const k = medalRank(R.medal) - 1; html += `<p class="petit">Prochaine : ${medalIcon(MEDALS[k].cle)} ${MEDALS[k].nom} en moins de ${fmtTime(mt[k]).replace(/,0$/, '')}</p>`; }
     if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
     if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
+    if (R.garage && R.garage.length) html += `<p class="bravo">🔧 Nouveau au garage : ${R.garage.join(', ')} !</p>`;   // v2-13
     return html;
   }
   return '';
 }
+// ---------- v2-13 : garage (R25, R26) ----------
+function starsOf(medals = save.medailles) { return COURSES.reduce((n, k) => n + (CONFIG.garage.etoiles[medals[k]] || 0), 0); }
+const starsMax = () => COURSES.length * CONFIG.garage.etoiles.or;
+function itemOpen(item, stars = starsOf()) { return !CONFIG.garage.actif || !item || !item.etoiles || stars >= item.etoiles; }
+// Tout ce qui s'ouvre avec des étoiles, du moins cher au plus cher.
+function garageItems() {
+  const Ch = CONFIG.choixPerso, list = [];
+  for (const [k, a] of Object.entries(CONFIG.ailes)) if (a.etoiles) list.push({ type: 'Aile', nom: a.nom, etoiles: a.etoiles, key: k });
+  Ch.planches.forEach(p => { if (p.etoiles) list.push({ type: 'Planche', nom: `Planche ${p.nom}`, etoiles: p.etoiles, couleurs: [p.couleur, p.couleur2] }); });
+  Ch.tenues.forEach(t => { if (t.etoiles) list.push({ type: 'Tenue', nom: `Tenue ${t.nom}`, etoiles: t.etoiles, couleurs: [t.haut, t.short] }); });
+  return list.sort((a, b) => a.etoiles - b.etoiles);
+}
+// Suivant (ou précédent) parmi les objets ouverts : les objets fermés sont sautés.
+function cycleOpen(cur, d, items) {
+  let k = cur;
+  for (let i = 0; i < items.length; i++) { k = cycle(k, d, items.length); if (itemOpen(items[k])) return k; }
+  return cur;
+}
+// Une sauvegarde qui porte un objet encore fermé (réglages changés) : on revient aux objets de départ.
+function enforceGarage() {
+  const Ch = CONFIG.choixPerso, j = save.joueur;
+  if (!itemOpen(Ch.tenues[j.tenue])) j.tenue = 0;
+  if (!itemOpen(Ch.planches[j.planche])) j.planche = 0;
+  if (!CONFIG.ailes[save.aile] || !itemOpen(CONFIG.ailes[save.aile])) save.aile = CONFIG.aileDepart;
+}
+// v2-13 : sous l'écran des ailes, celles du garage pas encore ouvertes
+function lockedWings() {
+  const L = Object.values(CONFIG.ailes).filter(a => !itemOpen(a));
+  return L.length ? `<div class="info petit">${L.map(a => `🔒 ${a.nom} : ${a.etoiles} ★`).join(' · ')} (tu en as ${starsOf()}, voir le garage)</div>` : '';
+}
+function garageHeader() {
+  const n = starsOf(), E = CONFIG.garage.etoiles, star = (k) => `<b class="etoiles">${k} ★</b>`;
+  let html = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>
+    <p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas : un objet s'ouvre quand tu en as assez.</p>`;
+  html += '<table class="resultats">' + COURSES.map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
+  html += '<table class="resultats garage">' + garageItems().map(it => {
+    const open = n >= it.etoiles, sw = it.couleurs ? it.couleurs.map(swatch).join('') + ' ' : '';
+    return `<tr class="${open ? 'ouvert' : ''}"><td>${open ? '✔' : '🔒'}</td><td>${sw}${it.nom}</td><td>${open ? 'ouvert' : `${it.etoiles} ★ <small>(encore ${it.etoiles - n})</small>`}</td></tr>`;
+  }).join('') + '</table>';
+  return html;
+}
+
 // ---------- v2-12 : carrière (R23, R24) ----------
 // Où en est une étape de la carte : texte court à droite de sa ligne.
 function careerStatus(e) {
@@ -10909,6 +10993,7 @@ function champPodiumHeader(R) {
   html += `<h3>${R.final ? 'Classement final' : 'Classement général'}</h3>` + champTable(st);
   if (R.final) html += `<p class="bravo">${me === 1 ? 'La coupe est à toi !' : `Tu finis ${placeText(me)}. La coupe est pour ${esc(st[0].nom)}.`}</p>`;
   if (R.champUnlock) html += `<p class="bravo">${R.champUnlock}</p>`;   // v2-12
+  if (R.garage && R.garage.length) html += `<p class="bravo">🔧 Nouveau au garage : ${R.garage.join(', ')} !</p>`;   // v2-13
   if (R.medal) html += `<p class="bravo med">${medalIcon(R.medal)} Médaille ${medalWord(R.medal)} !${R.newMedal ? ' <small>nouvelle</small>' : ''}</p>`;
   if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
   if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
@@ -10939,8 +11024,9 @@ function screenFooter() {
     return `<div class="info">${w.caractere || ''}</div>
       <div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>
       <div class="info petit">Surface <b>${fmt(w.surface)} cm²</b> · envergure <b>${fmt(w.envergure / 10)} cm</b> · allongement <b>${fmt(w.allongement, 1)}</b><br>
-      Vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · jusqu'à <b>${fmt(w.glisse.vitesseMax * f)} km/h</b> en pompant, <b>${fmt(w.glisse.vitesseMaxVague * f)} km/h</b> sur une vague${medalTimes(game.courseChoisie) ? `<br>Temps à battre avec cette aile : ${medalLine(game.courseChoisie)}` : ''}</div>`;
+      Vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · jusqu'à <b>${fmt(w.glisse.vitesseMax * f)} km/h</b> en pompant, <b>${fmt(w.glisse.vitesseMaxVague * f)} km/h</b> sur une vague${medalTimes(game.courseChoisie) ? `<br>Temps à battre avec cette aile : ${medalLine(game.courseChoisie)}` : ''}</div>${lockedWings()}`;
   }
+  if (s === 'garage') return `<div class="info petit">Les ailes se choisissent juste avant chaque course, les planches et les tenues dans « Mon personnage ».</div>`;   // v2-13
   if (s === 'carriere') {   // v2-12
     const e = CONFIG.carriere.etapes.find(x => x.id === (rows[game.row] || {}).id);
     if (!e) return '';
@@ -10979,14 +11065,14 @@ function renderScreen() {
     return `<div class="${cls}" data-i="${i}"><span>${r.label}</span>${val}</div>`;
   }).join('');
   ecranCarte.innerHTML = screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter();
-  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
     game.resultats = race ? { def: race.def, key: race.key, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock, medal: race.medal, newMedal: race.newMedal, finished: race.finished,
-      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
+      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
     // v2-11 (R22) : dernière course du championnat : le podium 3D montre le classement général, avec la coupe
     if (game.resultats && race.champ && race.champDone && save.championnat.fini) {
       game.resultats.final = true;
@@ -11014,7 +11100,7 @@ function goBack() {
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
-  else if (s === 'carriere') showScreen('accueil');
+  else if (s === 'carriere' || s === 'garage') showScreen('accueil');
   else if (game.champ && (s === 'ailes' || s === 'podium')) showScreen('champ');   // v2-11
   else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
@@ -11355,6 +11441,7 @@ function loadGameSave() {
   save.test.ouvertures++;
   if (!save.test.premiere) save.test.premiere = now;
   save.test.derniere = now;
+  enforceGarage();   // v2-13
   if (CONFIG.ailes[save.aile]) applyWing(save.aile);
   if (CONFIG.difficultes[save.niveau]) applyLevel(save.niveau);
   snd.muted = !!save.muet;

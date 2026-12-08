@@ -31,3 +31,32 @@ Remarque : toutes les ailes de pump du marché sont déjà à fort allongement (
 Calcul du décrochage : la portance vaut ½ × masse volumique de l'eau × vitesse² × surface × coefficient de portance. Avec le décrochage du jeu calé à ≈ 11,5 km/h pour 1 309 cm², une aile de 2 080 cm² décroche à 11,5 × √(1 309 / 2 080) ≈ 9,1 km/h, à coefficient égal (même rider, profil comparable : **hypothèse**).
 
 Les écarts de freinage (≈ 20 %), de stabilité et de virage sont **mes estimations**, réglées pour que la différence se sente ; les sources ne donnent aucun chiffre. À faire juger par les testeurs.
+
+# Deux ailes de plus pour le garage – v2-13 (08.12.2026, R26 et R27 de Sam)
+
+Noms inventés, chiffres de vraies ailes de pump foil.
+
+## Sources
+
+| Code | Source | Ce qui sert |
+|---|---|---|
+| W6 | Takoon, aile avant Foil Pump – https://takoon.com/en-eu/products/foil-pump-front-wing | 1700 : 1 700 cm², envergure 1 330 mm, allongement 10,4 ; « jusqu'à 80 kg, ou plus lourd qui progresse en pompe » (page lue le 08.12.2026) |
+| W7 | Sroka, aile avant Pump foil 1500 – 1750 – 2200 – https://srokacompany.com/en/products/pump-foil-front-wing-1500-1750-2200 | PF 1750 : « l'aile à tout faire », tourne bien et garde de la puissance à basse vitesse ; PF 1500 : vitesse et virages serrés, pour riders légers |
+| W8 | NZ Sailing, Axis Fireball – https://nzsailing.com/axis-fireball-1595387 | Fireball 1160 : 996 cm², allongement 13,52 (envergure calculée : √(13,52 × 996) ≈ 1 160 mm) ; « moins de traînée, pomper plus vite » |
+| W9 | Armstrong APF (Windlounge) – https://en.windlounge.de/products/armstrong-pump-foil-frontwing | Pour comparer : APF 1675 = 1 675 cm², 1 202 mm, 8,6 |
+
+## Les deux ailes du jeu
+
+| | Aile Polyvalente 1700 | Aile Fusée 1000 |
+|---|---|---|
+| Modèle réel de référence | Takoon Pump 1700 (W6) | Axis Fireball 1160 (W8) |
+| Surface, envergure, allongement | 1 700 cm², 1 330 mm, 10,4 | 996 cm², 1 160 mm, 13,5 |
+| Décrochage (même calcul que plus haut) | 11,5 × √(1 309 / 1 700) ≈ 10 km/h | 11,5 × √(1 309 / 996) ≈ 13,2 km/h |
+| Vitesse max (avant le × 1,264 du jeu) | 18,2 km/h (21,2 sur une vague) | 19,6 km/h (22,6 sur une vague) |
+| Caractère | Entre la Découverte et la Course (W7 : « à tout faire ») | Plus rapide, décroche tôt, revient lentement à sa hauteur (exigeante) |
+| Étoiles (R26) | 4 | 8 |
+| Médailles (R27) | × 1,05 | × 1 |
+
+Réglage au robot (12 courses par aile, course 1) : Course 65,5 s, Polyvalente 68,6 s (+ 4,7 %), Fusée 63,7 s (− 2,7 %), Découverte 72,4 s. En course 3 (calme), la Fusée fait tomber le robot plus souvent (7 chutes sur 12 courses, contre 2 avec la Course).
+
+Les vitesses, freinages et rappels de hauteur sont **mes estimations** entre les deux ailes existantes, réglées au robot ; les sources ne donnent que les surfaces, envergures et le caractère.

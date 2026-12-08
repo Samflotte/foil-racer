@@ -19,3 +19,4 @@
 – v2-10 : bot.cjs `"keys":["course3"]`. `node deblocage-course3.cjs /chemin/index.html` : déblocage de la course 3 et sauvegarde.
 – v2-11 : `node championnat.cjs /chemin/index.html /chemin/images [largeur hauteur]` : championnat au clavier (points, 0 point si 3 vies perdues, égalité, sauvegarde, coupe), avec captures.
 – v2-12 : `node carriere.cjs /chemin/index.html /chemin/images` : accueil, carte de la carrière, météo au hasard en course libre, lac ouvert. Météo forcée au robot : `"js":"CONFIG.meteo.parCourse.course1='calme'"`.
+– v2-13 : `node garage.cjs /chemin/index.html /chemin/images` : étoiles, objets fermés sautés, message au podium, sauvegarde. Nouvelles ailes au robot : `"aile":"polyvalente"` ou `"fusee"`.
