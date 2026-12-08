@@ -78,6 +78,10 @@
   #message.visible { opacity: 1; }
   #vague { top: 24%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #bff9ff; opacity: 0; transition: opacity .3s; }
   #vague.visible { opacity: 1; }
+  /* v2-03 : mot « Aspiration », au-dessus de la vitesse */
+  #aspiration { bottom: 168px; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 800; letter-spacing: 2px;
+                color: #d9f6ff; text-transform: uppercase; opacity: 0; transition: opacity .3s; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  #aspiration.visible { opacity: 1; }
 
   #commandes { bottom: 20px; left: 22px; font-size: 13px; line-height: 1.6; max-width: 300px; }
   #commandes b { display: inline-block; min-width: 62px; }
@@ -234,6 +238,7 @@
 
 <div id="message" class="hud"></div>
 <div id="vague" class="hud"></div>
+<div id="aspiration" class="hud">Aspiration</div>
 
 <div id="ecran" hidden><div class="carte" id="ecran-carte"></div></div>
 
@@ -249,7 +254,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-02 pompe parfaite – 08.12.2026',
+  version: 'V2 v2-03 aspiration – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -888,6 +893,12 @@ const CONFIG = {
       vitesse: 17.91, chute: 0.004, rateBouee: 0.05, reaction: [0.3, 0.6], virage: 5, fauxDepart: 0.03 },
   ],
   vitesseAdversairesNiveau: { decouverte: 0.86, normal: 1.0, pratiquant: 1.07 },   // × vitesse selon le niveau choisi
+  // v2-03 (idée 19, Q5 et R8 de Sam, 07-08.12.2026) : aspiration. Juste derrière un coureur qui vole (de 2 à 8 m, à moins
+  // de « largeur » m de sa ligne, dans le même sens à « angle » degrés près), ta vitesse max monte de 4 %.
+  // Choix de jeu : aucune source réelle trouvée sur l'aspiration en pump foil (recherche du 07.12.2026).
+  // Ne s'ajoute pas à une vague, au sillage du bateau ou à une vague à mousse (R8) : là, c'est la vague qui compte.
+  // Les adversaires aussi (derrière toi ou derrière un autre). « fondu » : s pour que l'effet arrive ou parte en douceur.
+  aspiration: { actif: true, gain: 0.04, distMin: 2, distMax: 8, largeur: 1.2, angle: 30, fondu: 0.5, traineesVisibles: true },
   elastique: { actif: true, force: 0.05, distance: 80 },   // D9 : ± 5 % au plus quand l'écart dépasse 80 m ; actif: false pour couper
   // Personnage (V7, comme la fiche) : choix du joueur ; casque et cheveux tirés au hasard.
   choixPerso: {
@@ -1213,7 +1224,7 @@ function resetRider() {
     state: 'ponton', stateTime: 0, blockedUntil: 0, dockMsg: '', protect: 0, touchTime: 0,
     height: CONFIG.glisse.hauteurDepart, heightVel: 0, jumpY: 0, jumpVel: 0, dolphin: 0,
     boardPitch: 0, boardHeave: 0, boardRoll: 0, pumpAnim: 9,
-    rhythm: 'aucun', burst: 0, lastPumpTime: simTime - 10, onWave: false, resting: false, perfect: false, perfectTime: -10, perfectBurst: 0 });
+    rhythm: 'aucun', burst: 0, lastPumpTime: simTime - 10, onWave: false, resting: false, perfect: false, perfectTime: -10, perfectBurst: 0, draft: 0 });
   particles.clear();
 }
 
@@ -1581,7 +1592,9 @@ function updateRider(dt) {
     }
   }
 
-  const max = (rider.onWave ? g.vitesseMaxVague : g.vitesseMax) * KMH;
+  // v2-03 : aspiration (pas sur une vague, R8)
+  draftStep(rider, rider.onWave || rider.jumpY > 0 ? 0 : draftTarget(rider, rider.x, rider.z, rider.heading), dt);
+  const max = (rider.onWave ? g.vitesseMaxVague : g.vitesseMax * (1 + CONFIG.aspiration.gain * rider.draft)) * KMH;
   rider.speed = THREE.MathUtils.clamp(rider.speed, 0, Math.max(max, Math.min(rider.speed, g.vitesseMaxVague * KMH)));
   if (rider.speed > max) rider.speed -= (rider.speed - max) * Math.min(1, dt * 1.5);
 
@@ -1593,6 +1606,28 @@ function updateRider(dt) {
   if (rider.rhythm !== 'aucun' && simTime - rider.lastPumpTime > g.salveIntervalMax) {
     rider.rhythm = rider.speed / KMH < g.vitesseRelance ? 'pompe' : 'glisse';
   }
+}
+
+// v2-03 : aspiration. Renvoie 1 si un coureur qui vole est juste devant (dans la bonne zone), sinon 0.
+function draftTarget(self, x, z, heading) {
+  const A = CONFIG.aspiration;
+  if (!A.actif || !race || !race.def.adversaires) return 0;
+  const fx = Math.cos(heading), fz = Math.sin(heading), cosMax = Math.cos(A.angle * Math.PI / 180);
+  const others = [rider, ...opponents];
+  for (const o of others) {
+    if (o === self || o.state !== 'vol' || (o !== rider && !o.active)) continue;
+    const dx = o.x - x, dz = o.z - z, along = dx * fx + dz * fz;
+    if (along < A.distMin || along > A.distMax) continue;
+    if (Math.abs(-dx * fz + dz * fx) > A.largeur) continue;
+    if (Math.cos(o.heading) * fx + Math.sin(o.heading) * fz < cosMax) continue;
+    return 1;
+  }
+  return 0;
+}
+function draftStep(r, target, dt) {
+  const k = dt / CONFIG.aspiration.fondu;
+  r.draft = THREE.MathUtils.clamp((r.draft || 0) + (target > (r.draft || 0) ? k : -k), 0, 1);
+  return r.draft;
 }
 
 // Point de la planche dans le monde (pour la gerbe et les éclaboussures). forward : décalage vers l'avant (m).
@@ -2310,6 +2345,7 @@ function aiUpdate(o, dt, chrono) {
           * (race.course.def.vitesseAdversaires || 1);   // 1t : la course 2 a des adversaires plus rapides
   switch (o.state) {
     case 'ponton':
+      o.draft = 0;   // v2-03
       if (simTime >= o.leaveAt) toState('course');
       break;
     case 'course':
@@ -2361,7 +2397,9 @@ function aiUpdate(o, dt, chrono) {
         if (o.burstLeft === 0) o.nextBurst = simTime + 1.3 + Math.random() * 1.1;
       }
       o.boost = Math.max(0, o.boost - 0.16 * dt);
-      let target = o.cruise * (1 - 0.10 * Math.abs(o.turn)) + o.boost - 0.2;
+      // v2-03 : aspiration derrière un autre coureur (pas sur une vague ni un sillage, R8)
+      draftStep(o, o.onWake || o.onFoam || o.jumpY > 0 ? 0 : draftTarget(o, o.x, o.z, o.heading), dt);
+      let target = o.cruise * (1 + CONFIG.aspiration.gain * o.draft) * (1 - 0.10 * Math.abs(o.turn)) + o.boost - 0.2;
       if (o.onWake) target = Math.max(target, Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH));   // porté à la vitesse des vagues
       if (o.onFoam) target = Math.max(target, Math.min(foamWaves.c / Math.max(0.85, fx * foamWaves.dx + fz * foamWaves.dz), g.vitesseMaxVague * KMH));
       o.speed += (target - o.speed) * Math.min(1, dt * 0.8);
@@ -2684,7 +2722,7 @@ function setRaceHud(on) {
   document.getElementById('hauteur').hidden = !on;
   document.getElementById('commandes').hidden = !(on && race && race.key === 'entrainement');
   hud.etiquettes.hidden = !on;
-  if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; }
+  if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; }
 }
 // Où viser : le point de passage à 7 m de la prochaine bouée, côté extérieur ; une fois ce point atteint (ou le virage
 // bien commencé), le point de passage de la bouée suivante, puis le milieu de la ligne d'arrivée.
@@ -5408,6 +5446,7 @@ function createScene() {
   createWater(makeDetailTexture(256), makeCausticsTexture(256));
   board = createBoard();
   createPerfectGlow();   // v2-02
+  createDraftLines();    // v2-03
   riderParts = createRider();
   createPonton();
   createDecor();
@@ -5518,6 +5557,55 @@ function hideMessage() { hud.message.classList.remove('visible'); }
 // 3 petits points s'allument à chaque coup de la salve ; la barre à côté montre la réserve de glisse (la vitesse).
 // Quand la vitesse baisse trop, les points clignotent doucement et un petit « toc » invite à relancer une salve.
 let aideEtat = '', aideDots = -1;
+// v2-03 : aspiration visible. Le mot « Aspiration » et de fines traînées d'air qui filent vers l'arrière, devant toi.
+let draftLines = null, draftShown = false;
+const DRAFT_N = 16;
+// 16 rubans très fins (2,5 cm), toujours tournés vers la caméra ; la queue de chaque ruban s'efface (couleur avec transparence).
+function createDraftLines() {
+  const geo = new THREE.BufferGeometry(), idx = [], col = new Float32Array(DRAFT_N * 16);
+  for (let i = 0; i < DRAFT_N; i++) {
+    const v = i * 4; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
+    col.set([1, 1, 1, 0.9, 1, 1, 1, 0.9, 1, 1, 1, 0, 1, 1, 1, 0], i * 16);   // tête (devant) opaque, queue transparente
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DRAFT_N * 12), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  geo.setIndex(idx);
+  draftLines = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
+    side: THREE.DoubleSide, toneMapped: false, fog: false }));
+  draftLines.frustumCulled = false;
+  draftLines.visible = false;
+  draftLines.userData.seeds = Array.from({ length: DRAFT_N }, (_, i) => [((i * 0.618) % 1), ((i * 0.381 + 0.2) % 1) * 2 - 1, ((i * 0.727 + 0.5) % 1)]);
+  scene.add(draftLines);
+}
+function draftHud(on) {
+  if (on === draftShown) return;
+  draftShown = on;
+  document.getElementById('aspiration').classList.toggle('visible', on);
+}
+const _dA = new THREE.Vector3(), _dB = new THREE.Vector3(), _dW = new THREE.Vector3(), _dF = new THREE.Vector3();
+function draftLinesUpdate() {
+  if (!draftLines) return;
+  const d = rider.state === 'vol' ? rider.draft || 0 : 0;
+  draftHud(d > 0.5);
+  const on = d > 0.02 && CONFIG.aspiration.traineesVisibles;
+  draftLines.visible = on;
+  if (!on) return;
+  draftLines.material.opacity = 0.75 * d;
+  const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading), px = -fz, pz = fx;
+  const pos = draftLines.geometry.attributes.position.array, sp = Math.max(4, rider.speed), hw = 0.0125;
+  _dF.set(fx, 0, fz);
+  draftLines.userData.seeds.forEach(([ph, lat, h], i) => {
+    const t = (simTime * sp / 6 + ph) % 1;            // 0 → 1 : la traînée arrive de devant et passe à côté de toi
+    const along = 6 - 9.5 * t, len = 0.9 + 0.8 * h;    // de 6 m devant toi jusqu'à la caméra : elles filent sur les côtés de l'écran
+    const side = Math.sign(lat || 1) * (0.45 + Math.abs(lat) * 1.3), y = rider.waterY + 0.3 + h * 1.2;
+    _dA.set(rider.x + fx * along + px * side, y, rider.z + fz * along + pz * side);     // tête
+    _dB.copy(_dA).addScaledVector(_dF, -len);                                          // queue
+    _dW.subVectors(camera.position, _dA).cross(_dF).normalize().multiplyScalar(hw);     // largeur, face à la caméra
+    pos.set([_dA.x + _dW.x, _dA.y + _dW.y, _dA.z + _dW.z, _dA.x - _dW.x, _dA.y - _dW.y, _dA.z - _dW.z,
+             _dB.x + _dW.x, _dB.y + _dW.y, _dB.z + _dW.z, _dB.x - _dW.x, _dB.y - _dW.y, _dB.z - _dW.z], i * 12);
+  });
+  draftLines.geometry.attributes.position.needsUpdate = true;
+}
 // v2-02 : petite lumière dorée sur la planche après un coup parfait (tous niveaux, aide ou pas).
 let perfectGlow = null;
 function createPerfectGlow() {
@@ -6271,6 +6359,7 @@ function update(dt) {
   pontoonCheck(rider, true);   // 1m : pontons solides
   beatUpdate(dt);
   perfectGlowUpdate();   // v2-02
+  draftLinesUpdate();    // v2-03
   // Accélération lissée (2a3) : sert seulement aux effets de caméra et au son.
   {
     const a = rider.state === 'vol' && dt > 0 ? (rider.speed - (rider.prevSpeed ?? rider.speed)) / dt : 0;
