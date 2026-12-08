@@ -284,7 +284,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21a lac de montagne – 08.12.2026',
+  version: 'V2 v2-21b bateau de ski nautique – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1074,10 +1074,25 @@ const CONFIG = {
       course1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // 1t : même gros bateau dans la course 2, le long des bouées 1 → 2 → 3 (presque en ligne droite, ≈ 100 m).
       course2: [ { longe: 1, debut: 0.4, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
+      // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
+      lacEssai: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+    },
+    // v2-21b : le bateau de ski nautique (wakeboard). Mesures d'un bateau de wakeboard courant (6-7,5 m) ; la corde du
+    // wakeboard mesure 17-23 m et le bateau tire à 29-39 km/h (evo.com, « Wakeboarding Towing Speed, Rope Length »).
+    // Ici 28,5 km/h, la vitesse des vagues du jeu (un wakeboarder débutant). Dessiné 1,3 fois plus grand (taille) pour bien le voir.
+    ski: {
+      longueur: 6.8, largeur: 2.5,   // m : la coque (dessin et contact)
+      corde: 20,                     // m : du bateau au wakeboarder
+      ecartSkieur: 3.5,              // m : le wakeboarder va et vient d'un côté à l'autre du sillage (± 3,5 m)
+      periode: 9,                    // s : un aller-retour du wakeboarder
+      son: 68,                       // Hz : moteur dans la coque, plus grave et plus rond que les hors-bord
+      skieur: { planche: '#1fa3d8', gilet: '#ff7a1a' },
     },
     annonce: 'Bateau ! Attrape son sillage : quand une vague te pousse, arrête de pomper',
     annonceCommun: 'Gros bateau ! Sa vague arrive pour tout le monde : attrape-la, puis arrête de pomper',
     annonceLonge: 'Un gros bateau va longer la ligne droite, sur ta droite ! Pompe pour attraper sa vague, puis laisse-toi porter',
+    annonceSki: 'Un bateau de ski nautique va longer la ligne droite, sur ta droite ! Pompe pour attraper sa vague, puis laisse-toi porter',
   },
   // 1l (Sam : « des vagues avec de la mousse qui accélèrent les foils quand ils arrivent à les prendre » ; recos du 02.12.2026) :
   // des séries de 2-3 vagues à crête blanche arrivent de la barrière de corail, dans le sens de la houle, toutes les ≈ 25 s.
@@ -3085,6 +3100,7 @@ function aiUpdate(o, dt, chrono) {
 // Une navette à moteur (≈ 7,5 m, console centrale, toit de toile, deux moteurs hors-bord) qui passe au loin pendant la
 // course. Elle part quand le joueur approche de l'endroit visé (CONFIG.bateau.passages) : son sillage y arrive à temps.
 const boats = [null, null];   // un bateau 3D par sillage
+const skiBoats = [null, null];   // v2-21b : les bateaux de ski nautique du lac (un par sillage)
 function createBoatMesh() {
   const B = CONFIG.bateau, L = B.longueur, hb = B.largeur / 2;
   const group = new THREE.Group(), mats = [];
@@ -3171,6 +3187,123 @@ function createBoatMesh() {
   scene.add(group); reflectInclude(group);   // v2-14 : le bateau se reflète
   return { group, mats, sound: null };
 }
+// v2-21b (R31) : au lac, un bateau de ski nautique (wakeboard) : coque basse et fine à étrave pointue, pare-brise qui
+// fait le tour, arceau (« tour ») d'où part la corde, plateforme de bain à l'arrière, moteur dans la coque (pas de hors-bord).
+// Il tire un wakeboarder ≈ 20 m derrière lui. Dessin inventé (aucune marque). Renvoie le même objet que createBoatMesh,
+// plus le skieur, la corde, le point d'attache (tow) et les mesures de contact.
+function createSkiBoatMesh() {
+  const C = CONFIG.bateau.ski, L = C.longueur, hb = C.largeur / 2;
+  const group = new THREE.Group(), mats = [];
+  const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };
+  const NS = 28, st = [];
+  for (let i = 0; i <= NS; i++) {
+    const t = i / NS, x = -L / 2 + t * L;
+    const bow = Math.max(0, (t - 0.5) / 0.5);
+    const b = hb * (t < 0.5 ? 1 - 0.03 * (0.5 - t) : Math.sqrt(Math.max(0, 1 - Math.pow(bow, 2.2) * 0.985)));
+    const yD = 0.62 + 0.12 * Math.pow(bow, 2);                             // pont bas (bateau de ski : peu de franc-bord)
+    const yC = -0.02 + 0.34 * Math.pow(Math.max(0, (t - 0.6) / 0.4), 2);
+    const yK = -0.30 + 0.62 * Math.pow(Math.max(0, (t - 0.64) / 0.36), 1.8);
+    st.push({ x, b: Math.max(0.02, b), yD, yC: Math.min(yC, yD - 0.08), yK: Math.min(yK, yD - 0.1) });
+  }
+  const strip = (rowFn, m) => {
+    const pos = [], idx = [];
+    for (let s = -1; s <= 1; s += 2) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= NS; i++) for (const r of rowFn(st[i])) pos.push(st[i].x, r[0], r[1] * s);
+      const n = rowFn(st[0]).length;
+      for (let i = 0; i < NS; i++) for (let j = 0; j < n - 1; j++) {
+        const a = base + i * n + j, b2 = a + 1, c = a + n, d = c + 1;
+        if (s > 0) idx.push(a, c, b2, b2, c, d); else idx.push(a, b2, c, b2, d, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, m));
+  };
+  const side = (s, y) => { const yy = THREE.MathUtils.clamp(y, s.yC, s.yD), k = (s.yD - yy) / Math.max(0.01, s.yD - s.yC); return [yy, s.b * (1 - 0.08 * k)]; };
+  const white = mat('#f6f6f3', { roughness: 0.25 }), red = mat('#c9362a', { roughness: 0.3 }), graphite = mat('#2a2d33', { roughness: 0.4 });
+  strip(s => [side(s, s.yD), side(s, s.yD - 0.05)], graphite);                  // liston
+  strip(s => [side(s, s.yD - 0.05), side(s, 0.36)], white);
+  strip(s => [side(s, 0.36), side(s, 0.16)], red);                              // bande de couleur
+  strip(s => [side(s, 0.16), side(s, -1), [s.yC - 0.01, s.b * 0.55], [s.yK, 0.0]], graphite);
+  { const pos = [], idx = [];                                                  // pont (intérieur gris clair)
+    for (let i = 0; i <= NS; i++) { const s = st[i]; pos.push(s.x, s.yD - 0.01, -s.b * 0.98, s.x, s.yD + 0.01, 0, s.x, s.yD - 0.01, s.b * 0.98); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, mat('#bdbab2', { roughness: 0.85 }))); }
+  { const s = st[0], sh = new THREE.Shape();                                     // tableau arrière
+    sh.moveTo(-s.b, s.yD); sh.lineTo(-s.b * 0.92, s.yC); sh.lineTo(0, s.yK); sh.lineTo(s.b * 0.92, s.yC); sh.lineTo(s.b, s.yD); sh.closePath();
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), white); m.rotation.y = -Math.PI / 2; m.position.x = s.x; group.add(m); }
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
+  const bar = (a, b, r, m) => {                                                 // tube d'un point à un autre
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va);
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m);
+    o.position.copy(va).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); group.add(o);
+  };
+  const deck = 0.62, cushion = mat('#efe9dc', { roughness: 0.85 }), glass = mat('#1a2329', { roughness: 0.05, metalness: 0.4 });
+  // Banquettes : à l'avant (en U), au milieu, à l'arrière ; plateforme de bain en bois gris.
+  box(0.9, 0.12, 1.5, cushion, 2.0, deck + 0.06, 0);
+  box(0.5, 0.22, 1.9, cushion, -1.85, deck + 0.1, 0);
+  box(0.1, 0.32, 1.9, cushion, -2.12, deck + 0.3, 0);
+  box(0.55, 0.06, 2.0, mat('#8c8478', { roughness: 0.9 }), -L / 2 - 0.25, 0.32, 0);   // plateforme de bain
+  // Consoles (pilote à droite, passager à gauche) et pare-brise qui fait le tour (3 vitres inclinées).
+  box(0.55, 0.38, 0.6, white, 0.85, deck + 0.19, 0.58);
+  box(0.55, 0.38, 0.6, white, 0.85, deck + 0.19, -0.58);
+  for (const [z, ry, w] of [[0, 0, 0.9], [0.78, 0.7, 0.8], [-0.78, -0.7, 0.8]]) {
+    const g = box(0.04, 0.3, w, glass, 1.15 - Math.abs(z) * 0.22, deck + 0.52, z); g.rotation.set(0, ry, 0.6);
+  }
+  box(0.45, 0.3, 0.5, cushion, 0.2, deck + 0.15, 0.55);                         // siège du pilote
+  // Arceau de wakeboard : deux pieds de chaque côté qui se rejoignent en haut, barre transversale, petit toit.
+  const tube = mat('#30343a', { roughness: 0.25, metalness: 0.75 });
+  // Vu de côté, l'arceau fait un « A » penché vers l'avant : pied avant près du pare-brise, pied arrière au milieu du bateau.
+  const top = deck + 1.75, xf = -0.15, xb = -0.5, zt = 0.55, zb = hb - 0.1;
+  for (const s of [1, -1]) {
+    bar([0.7, deck + 0.05, s * zb], [xf, top, s * zt], 0.05, tube);
+    bar([-1.2, deck + 0.05, s * zb], [xb, top, s * zt], 0.05, tube);
+    bar([xf, top, s * zt], [xb, top, s * zt], 0.05, tube);
+  }
+  bar([xf, top, zt], [xf, top, -zt], 0.05, tube);
+  bar([xb, top, zt], [xb, top, -zt], 0.05, tube);
+  box(0.5, 0.06, 0.9, tube, (xf + xb) / 2, top + 0.04, 0);                    // haut de l'arceau (haut-parleurs, porte-corde)
+  const tow = new THREE.Vector3(xb, top - 0.05, 0);                            // la corde part de l'arceau
+  // Pilote assis à la console, et le « spotter » qui regarde le skieur, assis à l'arrière.
+  const skin = mat('#c68a5e', { roughness: 0.6 });
+  const person = (x, y, z, shirt, h) => {
+    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.35, 4, 10), mat(shirt, { roughness: 0.8 }));
+    t.position.set(x, y + 0.35, z); group.add(t);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); hd.position.set(x, y + h, z); group.add(hd);
+  };
+  person(0.2, deck + 0.3, 0.55, '#ffffff', 0.8);
+  person(-1.85, deck + 0.22, 0.5, '#f0c419', 0.8);
+  mergeByMaterial(group);
+  group.traverse(o => { o.frustumCulled = true; });
+  group.visible = false;
+  scene.add(group); reflectInclude(group);
+  // Le wakeboarder : planche, jambes pliées, buste penché en arrière (la corde le tire), bras tendus vers la poignée.
+  const skier = new THREE.Group();
+  const sm = (color, o = {}) => mat(color, o);
+  const cap = (r, h, m, a, b) => {                                              // capsule d'un point à un autre
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va);
+    const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, d.length() - 2 * r * 0.5), 4, 8), m);
+    o.position.copy(va).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); skier.add(o);
+  };
+  const wb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.42), sm(C.skieur.planche, { roughness: 0.35 })); wb.position.y = 0.04; skier.add(wb);
+  const suit = sm(C.skieur.gilet, { roughness: 0.7 }), legs = sm('#1f2630', { roughness: 0.8 });
+  for (const s of [1, -1]) {                                                    // pieds écartés sur la planche, genoux pliés
+    cap(0.08, 0.5, legs, [s * 0.3, 0.08, 0], [s * 0.12 - 0.12, 0.5, 0.05]);
+    cap(0.09, 0.5, legs, [s * 0.12 - 0.12, 0.5, 0.05], [-0.2, 0.9, 0]);
+  }
+  cap(0.17, 0.5, suit, [-0.2, 0.92, 0], [-0.45, 1.45, 0]);                      // buste penché en arrière
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); hd.position.set(-0.5, 1.68, 0); skier.add(hd);
+  for (const s of [1, -1]) cap(0.05, 0.55, skin, [-0.42, 1.38, s * 0.2], [0.25, 1.0, s * 0.08]);   // bras tendus
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), sm('#222222')); handle.rotation.x = Math.PI / 2; handle.position.set(0.3, 1.0, 0); skier.add(handle);
+  mergeByMaterial(skier);
+  skier.visible = false; scene.add(skier); reflectInclude(skier);
+  // La corde : un tube fin, allongé chaque image entre l'arceau et la poignée.
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 5), mat('#e9e4d6', { roughness: 0.8 }));
+  rope.visible = false; scene.add(rope); reflectInclude(rope);
+  return { group, mats, sound: null, skier, rope, tow, handle: new THREE.Vector3(0.3, 1.0, 0), longueur: C.longueur, largeur: C.largeur, freq: C.son };
+}
 // 1u (jeu fluide) : prépare d'avance tous les dessins (« programmes » de la carte graphique) : bateaux, gerbes, écume,
 // coureurs… Avant, 7 d'entre eux étaient préparés en pleine course, juste après le départ, et chaque préparation figeait
 // l'image un court instant (les « 30 images/s au pire » de la mesure).
@@ -3249,9 +3382,15 @@ function renderReflection() {
 const _rcol = new THREE.Color();
 function warmUpShaders() {
   for (let i = 0; i < boats.length; i++) if (!boats[i]) boats[i] = createBoatMesh();   // créés cachés, prêts pour leur passage
+  if (!skiBoats[0]) {
+    // v2-21b : bateaux de ski nautique, créés avec un hasard prêté (les courses du lagon restent exactement les mêmes).
+    const rnd = Math.random; let k = 0.25; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
+    for (let i = 0; i < skiBoats.length; i++) skiBoats[i] = createSkiBoatMesh();
+    Math.random = rnd;
+  }
   renderer.compile(scene, camera);
   // Le bateau devient transparent quand il apparaît ou disparaît : on prépare aussi cette variante.
-  const mats = boats.flatMap(b => b.mats), was = mats.map(m => m.transparent);
+  const mats = [...boats, ...skiBoats].flatMap(b => b.mats), was = mats.map(m => m.transparent);
   mats.forEach(m => { m.transparent = !m.transparent; m.needsUpdate = true; });
   renderer.compile(scene, camera);
   mats.forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
@@ -3277,6 +3416,17 @@ function updateFarDetails() {
 function setBoatOpacity(bt, a) {
   for (const m of bt.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = a; }
 }
+// v2-21b : montrer ou cacher un bateau (et, pour le bateau de ski, son wakeboarder et sa corde).
+function showBoat(bt, v) {
+  bt.group.visible = v;
+  if (bt.skier) { bt.skier.visible = v; bt.rope.visible = v; }
+  if (!v && bt.sound) bt.sound.gain.gain.value = 0;
+}
+// Le bateau d'un passage : la navette (lagon) ou le bateau de ski nautique (modele 'ski', au lac).
+function boatFor(slot, p) {
+  if (p.modele === 'ski') return skiBoats[slot] || (skiBoats[slot] = createSkiBoatMesh());
+  return boats[slot] || (boats[slot] = createBoatMesh());
+}
 // Lancer un passage : la route du bateau est calculée pour que son sillage arrive à la cible dans « est » secondes.
 function startBoatPass(slot, p, est) {
   const B = CONFIG.bateau, W = wakes[slot], S = wakeShape;
@@ -3291,10 +3441,10 @@ function startBoatPass(slot, p, est) {
   if (aStart < -40 && pontoonHit(qx + ux * aStart, qz + uz * aStart).d < CONFIG.bateau.longueur * 2) return false;
   Object.assign(W, { ux, uz, nx, nz, qx, qz, on: 0, aStart });
   W.t0 = simTime - W.aStart / S.V;
-  race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: aArr + S.W / WAKE_SA + 40 };
-  if (!boats[slot]) boats[slot] = createBoatMesh();
-  boats[slot].group.visible = true; setBoatOpacity(boats[slot], 0);
-  boats[slot].group.scale.setScalar(p.taille || 1);
+  const bt = boatFor(slot, p);
+  race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: aArr + S.W / WAKE_SA + 40, bt };
+  showBoat(bt, true); setBoatOpacity(bt, 0);
+  bt.group.scale.setScalar(p.taille || 1);
   race.boat.announceText = p.commun ? CONFIG.bateau.annonceCommun : CONFIG.bateau.annonce;
   race.boat.announceAt = Math.max(simTime, race.goTime + 2.5);   // pas pendant le compte à rebours (déjà chargé)
 }
@@ -3307,11 +3457,11 @@ function startLongePass(slot, p) {
   const qx = A.x + L.dx * p.debut * L.len + nx * p.ecart, qz = A.z + L.dz * p.debut * L.len + nz * p.ecart;
   Object.assign(W, { ux: L.dx, uz: L.dz, nx, nz, qx, qz, on: 0, aStart: 0 });
   W.t0 = simTime + p.approche / S.V;                          // il est en Q (début des vagues) dans approche / vitesse secondes
-  race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: (1 - p.debut) * L.len + 160, approche: p.approche };
-  if (!boats[slot]) boats[slot] = createBoatMesh();
-  boats[slot].group.visible = true; setBoatOpacity(boats[slot], 0);
-  boats[slot].group.scale.setScalar(p.taille || 1);
-  race.boat.announceText = CONFIG.bateau.annonceLonge;
+  const bt = boatFor(slot, p);
+  race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: (1 - p.debut) * L.len + 160, approche: p.approche, bt };
+  showBoat(bt, true); setBoatOpacity(bt, 0);
+  bt.group.scale.setScalar(p.taille || 1);
+  race.boat.announceText = p.modele === 'ski' ? CONFIG.bateau.annonceSki : CONFIG.bateau.annonceLonge;
   race.boat.announceAt = Math.max(simTime, race.goTime + 2.5);
 }
 // Position et direction du bateau. Pendant l'approche (ab < 0), il arrive du large en tournant (rayon 30 m) pour se mettre
@@ -3329,7 +3479,7 @@ function boatPath(W, c, ab) {
 }
 function stopBoat() {
   wakes.forEach(W => { W.on = 0; });
-  for (const bt of boats) if (bt) { bt.group.visible = false; if (bt.sound) bt.sound.gain.gain.value = 0; }
+  for (const bt of [...boats, ...skiBoats]) if (bt) showBoat(bt, false);
 }
 function updateBoat(dt) {
   const B = CONFIG.bateau, R = race.boat;
@@ -3361,12 +3511,12 @@ function updateBoat(dt) {
   R.slots.forEach((c, i) => { if (c) updateOneBoat(i, c, dt); else wakes[i].on = 0; });
 }
 function updateOneBoat(i, c, dt) {
-  const B = CONFIG.bateau, R = race.boat, W = wakes[i], S = wakeShape, bt = boats[i];
+  const B = CONFIG.bateau, R = race.boat, W = wakes[i], S = wakeShape, bt = c.bt;
   const ab = S.V * (simTime - W.t0);
   if (ab > c.aEnd) c.out = true;
   c.fade = THREE.MathUtils.clamp(c.fade + (c.out ? -dt / 3 : dt / 1.5), 0, 1);
   W.on = c.fade;
-  if (c.out && c.fade <= 0) { c.p.done = true; R.slots[i] = null; W.on = 0; bt.group.visible = false; if (bt.sound) bt.sound.gain.gain.value = 0; return; }
+  if (c.out && c.fade <= 0) { c.p.done = true; R.slots[i] = null; W.on = 0; showBoat(bt, false); return; }
   setBoatOpacity(bt, c.fade);
   // Position et assiette : nez levé (le bateau déjauge), il suit la houle.
   const bp = boatPath(W, c, ab), bx = bp.x, bz = bp.z, h = Math.atan2(bp.dz, bp.dx), bnx = -bp.dz, bnz = bp.dx;
@@ -3375,6 +3525,7 @@ function updateOneBoat(i, c, dt) {
   const roll = -Math.atan(s.sx * bnx + s.sz * bnz) * 0.4;
   bt.group.position.set(bx, waterHeight(bx, bz, simTime) - 0.2, bz);
   bt.group.rotation.set(roll, -h, pitch, 'YXZ');
+  if (bt.skier) skierUpdate(bt, W, c, ab, i);   // v2-21b : le wakeboarder et sa corde
   // Gerbes d'étrave (seulement si la caméra est assez près pour les voir).
   const dc = Math.hypot(camera.position.x - bx, camera.position.z - bz);
   if (dc < 220 && c.fade > 0.5) {
@@ -3399,13 +3550,42 @@ function updateOneBoat(i, c, dt) {
     }
     const dr = Math.hypot(rider.x - bx, rider.z - bz), k = Math.max(0, 1 - dr / 260);
     bt.sound.gain.gain.setTargetAtTime(paused || document.hidden ? 0 : 0.10 * k * k * c.fade, audio.currentTime, 0.2);
-    bt.sound.osc.frequency.setTargetAtTime(52 + 3 * Math.sin(simTime * 0.7 + i), audio.currentTime, 0.2);
+    bt.sound.osc.frequency.setTargetAtTime((bt.freq || 52) + 3 * Math.sin(simTime * 0.7 + i), audio.currentTime, 0.2);
   }
   // Toucher le bateau = chute (il passe toujours à plus de 25 m du parcours : il faut aller le chercher).
-  const tl = c.p.taille || 1;
-  const hit = (x, z) => { const rx = x - bx, rz = z - bz; return Math.abs(rx * bp.dx + rz * bp.dz) < B.longueur * tl / 2 + 0.6 && Math.abs(rx * bnx + rz * bnz) < B.largeur * tl / 2 + 0.4; };
+  const tl = c.p.taille || 1, BL = bt.longueur || B.longueur, BW = bt.largeur || B.largeur;
+  const hit = (x, z) => { const rx = x - bx, rz = z - bz; return Math.abs(rx * bp.dx + rz * bp.dz) < BL * tl / 2 + 0.6 && Math.abs(rx * bnx + rz * bnz) < BW * tl / 2 + 0.4; };
+  // v2-21b : le wakeboarder aussi (cercle de 1,2 m).
+  const hitSk = (x, z) => bt.skier && Math.hypot(x - bt.skier.position.x, z - bt.skier.position.z) < 1.2;
   if (rider.state === 'vol' && !race.finished && hit(rider.x, rider.z)) fall('Tu as touché le bateau');
-  for (const o of opponents) if (o.active && o.state === 'vol' && hit(o.x, o.z)) { o.state = 'chute'; o.stateTime = 0; o.jumpY = 0; }
+  else if (rider.state === 'vol' && !race.finished && hitSk(rider.x, rider.z)) fall('Tu as touché le wakeboarder');
+  for (const o of opponents) if (o.active && o.state === 'vol' && (hit(o.x, o.z) || hitSk(o.x, o.z))) { o.state = 'chute'; o.stateTime = 0; o.jumpY = 0; }
+}
+// v2-21b : le wakeboarder suit la route du bateau, « corde » mètres derrière, et va et vient d'un côté à l'autre du sillage.
+const _tow = new THREE.Vector3(), _hand = new THREE.Vector3(), _ropeUp = new THREE.Vector3(0, 1, 0);
+function skierUpdate(bt, W, c, ab, i) {
+  const C = CONFIG.bateau.ski, sk = bt.skier, w = 2 * Math.PI / C.periode, ph = simTime * w + i * 1.7;
+  const sp = boatPath(W, c, ab - C.corde), nx = -sp.dz, nz = sp.dx;
+  const off = C.ecartSkieur * Math.sin(ph), vOff = C.ecartSkieur * w * Math.cos(ph);   // écart et vitesse sur le côté
+  const x = sp.x + nx * off, z = sp.z + nz * off;
+  const yaw = Math.atan2(sp.dz, sp.dx) + Math.atan2(vOff, wakeShape.V);              // il pointe là où il va
+  sk.position.set(x, waterHeight(x, z, simTime), z);
+  sk.rotation.set(0.3 * Math.cos(ph), -yaw, 0, 'YXZ');                               // il penche dans son virage
+  sk.updateMatrixWorld();
+  bt.group.updateMatrixWorld();
+  _tow.copy(bt.tow).applyMatrix4(bt.group.matrixWorld);
+  _hand.copy(bt.handle).applyMatrix4(sk.matrixWorld);
+  const d = _hand.sub(_tow), len = d.length();
+  bt.rope.position.copy(_tow).addScaledVector(d, 0.5);
+  bt.rope.scale.set(1, len, 1);
+  bt.rope.quaternion.setFromUnitVectors(_ropeUp, d.normalize());
+  // Gerbe derrière sa planche quand la caméra est près (hasard visuel à part : la course ne change pas).
+  const dc = Math.hypot(camera.position.x - x, camera.position.z - z);
+  if (dc < 120 && c.fade > 0.5 && fxRand() < 0.5) {
+    const bx = Math.cos(yaw), bz = Math.sin(yaw), sd = Math.cos(ph) > 0 ? 1 : -1;
+    particles.emit(x - bx * 0.6, sk.position.y + 0.05, z - bz * 0.6, -nx * sd * 2.5 - bx * 2, 0.8 + fxRand(), -nz * sd * 2.5 - bz * 2,
+      0.5 + fxRand() * 0.3, 0.1 + fxRand() * 0.08, 0);
+  }
 }
 // Distance le long du parcours jusqu'au point du parcours le plus proche de la cible d'un passage.
 function courseProgressAt(crs, x, z) {
@@ -7247,7 +7427,7 @@ function courseInfo(key) {
     const adv = CONFIG.adversaires.map(a => `<div class="adv"><i style="background:${a.haut}"></i><b>${a.nom}</b> : ${a.caractere}</div>`).join('');
     return `Contre 4 adversaires. ${CONFIG.parcours.course1.bouees.length} bouées à garder à gauche, 3 vies.<br>Finis dans les 3 premiers pour débloquer la course 2.<br>${recTxt}${adv}`;
   }
-  if (key === 'lacEssai') return `Aperçu du lac de montagne, l'étape 2 de la carrière : eau vert-bleu, montagnes enneigées, village de chalets. Le tracé de la course 1, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment.<br>Pas de médaille ni d'étoile : les vraies courses du lac arrivent bientôt.<br>${recTxt}`;   // v2-21
+  if (key === 'lacEssai') return `Aperçu du lac de montagne, l'étape 2 de la carrière : eau vert-bleu, montagnes enneigées, village de chalets. Le tracé de la course 1, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment. Un bateau de ski nautique longe la ligne droite : surfe sa vague.<br>Pas de médaille ni d'étoile : les vraies courses du lac arrivent bientôt.<br>${recTxt}`;   // v2-21
   if (key === 'course3') {   // v2-10
     if (!courseOpen('course3')) return 'Finis dans les 3 premiers de la course 2 pour la débloquer.';
     return `Cap à l'est, vers la passe du récif : les vagues à mousse y entrent plus souvent. ${CONFIG.parcours.course3.bouees.length} bouées à garder à gauche, 3 vies.<br>La plus dure : eau calme (il faut pomper), le plus d'obstacles.<br>${recTxt}`;
