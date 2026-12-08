@@ -23,7 +23,7 @@ const { open } = require('./harness.cjs');
     for (const key of (O.keys || ['entrainement', 'course1'])) for (const seed of seeds) {
       showScreen('accueil');
       { let s = seed; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-      startRace(key); window.__reasons = []; window.__dr = 0; window.__dra = 0; window.__ow = 0; window.__wc = []; window.__was = false; window.__sf = []; window.__bw = 0; window.__bwa = [0,0,0,0]; window.__ch = 0; if (!window.__fp) { window.__fp = 1; const of = onPlayerFall; onPlayerFall = (x) => { window.__reasons.push([+(simTime - race.goTime).toFixed(1), x, +rider.x.toFixed(0), +rider.z.toFixed(0)]); of(x); }; }
+      startRace(key); if (race.drone) droneEnd(true); window.__reasons = []; window.__dr = 0; window.__dra = 0; window.__ow = 0; window.__wc = []; window.__was = false; window.__sf = []; window.__bw = 0; window.__bwa = [0,0,0,0]; window.__ch = 0; if (!window.__fp) { window.__fp = 1; const of = onPlayerFall; onPlayerFall = (x) => { window.__reasons.push([+(simTime - race.goTime).toFixed(1), x, +rider.x.toFixed(0), +rider.z.toFixed(0)]); of(x); }; }
       step(Math.ceil((race.goTime - simTime) * 60) + 12); press('Enter');
       let lastIdx = 0; const bt = []; const wk = [0, 0, 0, 0, 0]; let burst = 0, nextPump = 0, nextJump = 0, maxV = 0, pumps = 0, fell = false, frames = 0;
       const vmax = CONFIG.glisse.vitesseMax;

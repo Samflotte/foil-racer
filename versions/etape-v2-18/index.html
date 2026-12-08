@@ -4762,7 +4762,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-17 spectateurs – 08.12.2026',
+  version: 'V2 v2-18 drone au départ – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5023,6 +5023,13 @@ const CONFIG = {
     champAcceleration: 2.0,   // degrés en plus par m/s² d'accélération (l'image « s'ouvre » à chaque coup de pompe)
     reculAcceleration: 0.30,  // m : la caméra se laisse distancer quand on accélère, se rapproche quand on ralentit
     lissageAcceleration: 5,   // lissage de l'accélération mesurée
+  },
+  // v2-18 (idée 8, R29) : caméra télé. Le drone survole la ligne de départ pendant « duree » s avant « 3, 2, 1 »,
+  // à chaque course sauf « Rejouer » et « Recommencer ». Entrée le passe. Le compte à rebours commence après le drone :
+  // passer le drone ne peut pas faire de faux départ. Positions en m par rapport au milieu de la ligne de départ :
+  // [vers le large, hauteur, le long du ponton]. Le drone finit sa course à la place de la caméra du ponton.
+  cameraTele: {
+    drone: { actif: true, duree: 4, depart: [30, 16, -44], milieu: [18, 8, 16], champ: 50 },   // champ : degrés au début du vol
   },
   // Son de la glisse (2a3) : souffle du vent et sifflement du mât, plus fort et plus aigu quand on va vite.
   sonGlisse: { actif: true, volume: 0.10, vitesseMin: 9, vitesseMax: 24,   // 1j : 22 → 24 (jeu plus rapide)
@@ -6833,7 +6840,8 @@ function updateObstacles(dt) {
 }
 
 // ---------- Course : départ, tours de jeu, arrivée ----------
-function startRace(key) {
+// v2-18 : opts.rejouer = vrai pour « Rejouer » et « Recommencer » (pas de drone, R29).
+function startRace(key, opts = {}) {
   initAudio();
   const crs = buildCourse(key), C = CONFIG.course;
   race = { key, def: crs.def, course: crs, tracker: newTracker(), lives: crs.def.viesIllimitees ? Infinity : C.vies,
@@ -6849,19 +6857,101 @@ function startRace(key) {
     pc: p.longe !== undefined ? (p.longe ? crs.cum[p.longe - 1] : 0) + p.debut * crs.legs[p.longe].len : courseProgressAt(crs, p.cible[0], p.cible[1]),
     done: false, going: false })), slots: [null, null] };
   stopBoat();
-  setupFoamWaves(crs, simTime + CONFIG.ponton.compteARebours);   // 1l : séries de vagues à mousse, calées sur le départ
-  resetRider();
-  hideMessage();
-  race.goTime = simTime + CONFIG.ponton.compteARebours;
-  opponents.forEach((o, i) => { o.active = !!crs.def.adversaires; o.vis.board.visible = o.active; dockOpponent(o, i); if (o.active) prepareOpponent(o); });
-  camInit = false; paused = false;
+  // v2-18 : vue de drone d'abord ; la course (compte à rebours) ne commence qu'à la fin du drone.
+  race.drone = CONFIG.cameraTele.drone.actif && !opts.rejouer ? { t: 0 } : null;
+  if (race.drone) {
+    resetRider();
+    race.goTime = Infinity;   // pas encore de « Partez ! »
+    opponents.forEach((o, i) => { o.active = !!crs.def.adversaires; o.vis.board.visible = o.active; dockOpponent(o, i); });
+    droneSetup();
+    const lieu = (CONFIG.carriere.etapes[0] || {}).lieu || '';
+    showMessage(crs.def.nom, `${lieu}${lieu ? ' · ' : ''}Entrée pour passer`);
+  } else beginCountdown();
+  paused = false;
   if (camera.view && camera.view.enabled) camera.clearViewOffset();
   game.screen = 'course';
   renderScreen();
   setRaceHud(true);
   warmUpShaders();   // 1u : rien à préparer en pleine course (programmes déjà prêts : presque instantané)
+  if (race.drone) {   // v2-18 : pas d'affichage de course pendant le drone (après warmUpShaders, qui ne prépare que ce qui est visible)
+    setRaceHud(false);
+    camera.position.copy(race.drone.p0); camera.lookAt(race.drone.l0);
+  }
   bench.reset();
 }
+// Début du compte à rebours « 3, 2, 1, partez » (avant la v2-18, c'était la fin de startRace).
+function beginCountdown() {
+  const crs = race.course;
+  setupFoamWaves(crs, simTime + CONFIG.ponton.compteARebours);   // 1l : séries de vagues à mousse, calées sur le départ
+  resetRider();
+  hideMessage();
+  race.goTime = simTime + CONFIG.ponton.compteARebours;
+  opponents.forEach((o, i) => { o.active = !!crs.def.adversaires; o.vis.board.visible = o.active; dockOpponent(o, i); if (o.active) prepareOpponent(o); });
+  camInit = false;
+}
+
+// ---------- v2-18 : caméra télé, vue de drone au départ (idée 8, R29) ----------
+// Le drone part au-dessus du lagon, devant la ligne, survole les coureurs et se pose à la place de la caméra du ponton.
+// Pendant le vol, rien ne bouge dans la course (le joueur et les adversaires attendent au ponton).
+function droneSetup() {
+  const D = CONFIG.cameraTele.drone, R = race.drone;
+  let cx = rider.x, cz = rider.z, n = 1;
+  for (const o of opponents) if (o.active) { cx += o.x; cz += o.z; n++; }
+  cx /= n; cz /= n;
+  const P = CONFIG.ponton, y0 = P.hauteur * 0.5;   // comme la caméra du ponton au premier instant (update)
+  R.p0 = new THREE.Vector3(cx + D.depart[0], D.depart[1], cz + D.depart[2]);
+  R.p1 = new THREE.Vector3(cx + D.milieu[0], D.milieu[1], cz + D.milieu[2]);
+  R.p2 = new THREE.Vector3(rider.x - 1.0, y0 + 1.0, rider.z + 2.8);   // côté eau, cap du départ = 0 (vers +x)
+  R.l0 = new THREE.Vector3(cx - 4, 2.0, cz);                          // on regarde la ligne, avec la passerelle et l'île derrière
+  R.l2 = new THREE.Vector3(rider.x + 0.6, y0 + 0.6, rider.z);
+  R.look = new THREE.Vector3();
+  // Caméra posée là où le drone finira : warmUpShaders (startRace) prépare aussi les petits détails des coureurs vus de près.
+  camera.position.copy(R.p2);
+  camera.lookAt(R.l2);
+  updateFarDetails();
+}
+function droneUpdate(dt) {
+  const D = CONFIG.cameraTele.drone, R = race.drone, c = CONFIG.camera;
+  simTime += dt;
+  R.t += dt;
+  rider.waterY = waterHeight(rider.x, rider.z, simTime);
+  animateRacer(rider, { board, parts: riderParts }, dt);
+  for (const o of opponents) {
+    if (!o.vis.board.visible) continue;
+    o.waterY = waterHeight(o.x, o.z, simTime);
+    animateRacer(o, o.vis, dt);
+  }
+  // Trajet courbe (départ → milieu → caméra du ponton), lent au début et à la fin.
+  const u = Math.min(1, R.t / D.duree), e = u * u * (3 - 2 * u);
+  const a = (1 - e) * (1 - e), b = 2 * e * (1 - e), q = e * e;
+  camera.position.set(a * R.p0.x + b * R.p1.x + q * R.p2.x, a * R.p0.y + b * R.p1.y + q * R.p2.y, a * R.p0.z + b * R.p1.z + q * R.p2.z);
+  R.look.lerpVectors(R.l0, R.l2, THREE.MathUtils.smoothstep(e, 0.45, 1));
+  camera.lookAt(R.look);
+  camTarget.copy(camera.position); camLook.copy(R.look); camLookSmooth.copy(R.look);
+  const fov = THREE.MathUtils.lerp(D.champ, c.champ, e);
+  if (Math.abs(fov - camera.fov) > 0.005) {
+    camera.fov = fov; camera.updateProjectionMatrix();
+    if (particles.mat) particles.mat.uniforms.uScale.value = window.innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
+  }
+  particles.update(dt);
+  water.position.set(camera.position.x, 0, camera.position.z);
+  water.material.uniforms.uTime.value = simTime;
+  syncWakeUniforms();
+  fishUpdate(dt);
+  crowdUpdate(dt);
+  if (decor) decor.time.value = simTime;
+  sky.material.uniforms.time.value = simTime;
+  if (R.t >= D.duree) droneEnd(false);
+}
+// Fin du drone : au bout des « duree » s (la caméra est déjà à sa place : on continue en douceur) ou par Entrée (coupure nette).
+function droneEnd(skipped) {
+  if (!race || !race.drone) return;
+  race.drone = null;
+  beginCountdown();
+  camInit = !skipped;
+  setRaceHud(true);
+}
+
 function endRace() {
   race = null;
   stopBoat();
@@ -10736,6 +10826,7 @@ function crowdUpdate(dt, onPodium = false) {
   if (onPodium) target = 1;
   else if (race && game.screen === 'course') {
     const t = simTime;
+    if (race.drone) target = 0.6;   // v2-18 : le public salue le drone (sans bruit de foule)
     if (t > race.goTime - 0.3 && t < race.goTime + A.depart) target = 1;
     if (race.finished && race.endAt - CONFIG.course.delaiPodium + A.arrivee > t) target = 1;
     const W = decor.walk, ux = W.b[0] - W.a[0], uz = W.b[1] - W.a[1], L2 = ux * ux + uz * uz;
@@ -11306,7 +11397,7 @@ function screenRows() {
   ];
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
-    { label: 'Recommencer la course', action: () => startRace(race.key) },
+    { label: 'Recommencer la course', action: () => startRace(race.key, { rejouer: true }) },   // v2-18 : sans drone
     { label: 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
   ];
   if (s === 'podium' && game.resultats && game.resultats.champ) {   // v2-11 : pas de « Rejouer » dans le championnat
@@ -11320,7 +11411,7 @@ function screenRows() {
     ];
   }
   if (s === 'podium' || s === 'perdu') return [
-    { label: s === 'podium' ? 'Rejouer' : 'Recommencer', principal: true, action: () => startRace(game.derniereCourse) },
+    { label: s === 'podium' ? 'Rejouer' : 'Recommencer', principal: true, action: () => startRace(game.derniereCourse, { rejouer: true }) },   // v2-18 : sans drone
     { label: 'Changer de course', action: () => showScreen('choix') },
     { label: 'Accueil', action: () => showScreen('accueil') },
   ];
@@ -12094,6 +12185,7 @@ function handleKeys() {
       continue;
     }
     if (code === 'Escape' || code === 'KeyP') { setPaused(true); continue; }
+    if (race && race.drone) { if (code === 'Enter') droneEnd(true); continue; }   // v2-18 : Entrée passe le drone, les autres touches attendent
     if (code === 'Space') pump();
     else if (code === 'ControlLeft') { if (rider.state === 'course') dockJump(); else jump(); }
     else if (code === 'Enter') pressEnter();
@@ -12110,6 +12202,7 @@ function update(dt) {
   if (game.screen !== 'course') { updateMenuScene(dt); musicUpdate(false); return; }
   if (paused) { updateGlideSound(true); musicUpdate(true); return; }
   musicUpdate(false);
+  if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
   simTime += dt;
   const g = CONFIG.glisse;
 
