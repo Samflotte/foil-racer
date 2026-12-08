@@ -21,3 +21,4 @@
 – v2-12 : `node carriere.cjs /chemin/index.html /chemin/images` : accueil, carte de la carrière, météo au hasard en course libre, lac ouvert. Météo forcée au robot : `"js":"CONFIG.meteo.parCourse.course1='calme'"`.
 – v2-13 : `node garage.cjs /chemin/index.html /chemin/images` : étoiles, objets fermés sautés, message au podium, sauvegarde. Nouvelles ailes au robot : `"aile":"polyvalente"` ou `"fusee"`.
 – v2-14 : `node reflets.cjs /chemin/index.html /chemin/images` : accueil, podium et vues fixes (île, hôtel, motus) pour juger les reflets. `node reflets-cout.cjs /chemin/index.html` : appels de dessin du rendu et du reflet en course 1. Pour comparer à la v2-13, `CONFIG.reflets.actif=false` et `sableNet` à 0 donnent la même eau.
+– v2-15 : `[COURSE=entrainement] node poissons.cjs /chemin/index.html /chemin/images` : bancs placés devant la caméra, vue du jeu et vue plongeante. `node coraux.cjs /chemin/index.html /chemin/images` : corail vu d'en haut à 6 endroits.

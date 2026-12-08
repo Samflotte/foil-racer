@@ -4762,7 +4762,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-14 reflets – 08.12.2026',
+  version: 'V2 v2-15 coraux et poissons – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4785,6 +4785,25 @@ const CONFIG = {
   // (mettre 30 si la carte graphique peine, R9). angleV : demi-angle du V (19,5° = sillage de Kelvin d'un objet qui avance).
   eclaboussures: { actif: true, gerbeContact: 40, longueurV: 3.0, angleV: 19.5, opaciteV: 0.65, distanceMax: 60,
                    ecumeChute: 3.2, ecumeDepart: 2.2, ecumeSaut: 1.2, dureeEcume: 3.5, son: true },
+
+  // v2-15 (idée 9, belle eau 2) : bancs de poissons tropicaux sous l'eau, autour de toi. Décor seulement : on ne les touche
+  // pas, et ils ont leur propre hasard (la course reste la même). Espèces du lagon (recherche/CORAUX-POISSONS.md) :
+  // manini (chirurgien bagnard, blanc à 5 barres noires), poisson-papillon jaune, demoiselle bleue, sergent-major (rayé),
+  // perroquet vert-bleu. bancs : nombre de bancs en même temps ; rayon : taille d'un banc (m) ; espacement : écart entre
+  // 2 poissons (m) ; taille : longueur d'un poisson (m, un peu plus grands que les vrais, 20-30 cm, pour qu'on les voie de la planche) ; profondeur : sous la surface (m) ; vitesse : nage tranquille (m/s) ;
+  // fuite : quand une planche passe à moins de « distance » m, ils s'écartent à « vitesse » m/s ; apparition : entre ces
+  // 2 distances devant la caméra (m) ; distanceMax : au-delà, le banc est replacé devant.
+  poissons: {
+    actif: true, bancs: 6, rayon: [2.2, 3.8], espacement: 0.9, taille: 0.5, profondeur: [0.35, 0.8], vitesse: 0.55,
+    fuite: { distance: 4.5, vitesse: 3.0 }, apparition: [6, 32], distanceMax: 45, ombre: 0.55,
+    especes: [
+      { nom: 'manini',       couleur: [0.86, 0.88, 0.78], rayures: 1 },
+      { nom: 'papillon',     couleur: [1.00, 0.80, 0.12], rayures: 0 },
+      { nom: 'demoiselle',   couleur: [0.22, 0.45, 1.00], rayures: 0 },
+      { nom: 'sergent',      couleur: [0.95, 0.92, 0.45], rayures: 1 },
+      { nom: 'perroquet',    couleur: [0.20, 0.78, 0.62], rayures: 0 },
+    ],
+  },
 
   // Qualité graphique : 'auto' (choix automatique), 'beau' (machine de référence) ou 'ultra' (PC plus puissant).
   qualite: 'auto',
@@ -4894,6 +4913,10 @@ const CONFIG = {
     bancsLagon: [ { x: 220, z: -330, rayon: 70 }, { x: -260, z: 160, rayon: 45 }, { x: 640, z: -250, rayon: 55 } ],   // 1m : 2e banc déplacé (il tombait sur l'île)
     sableClair: [0.99, 0.96, 0.88],  // sable des bancs, presque blanc
     corail: { part: 0.30, couleur: [0.36, 0.30, 0.22] },   // patates de corail sur le fond (part du fond couverte, couleur)
+    // v2-15 (idée 9, belle eau 2) : patates de corail en couleur et en relief. Dans le lagon de Bora Bora, ce sont surtout
+    // des Porites (brun, ocre, crème, parfois mauve) : recherche/CORAUX-POISSONS.md. couleurs : 4 teintes mélangées
+    // par grandes taches ; relief : dessus éclairé, bords et sable autour à l'ombre (0 = à plat comme avant) ; grain : petits polypes.
+    corailV2: { actif: true, couleurs: [[0.40, 0.29, 0.19], [0.47, 0.28, 0.38], [0.54, 0.46, 0.28], [0.30, 0.35, 0.22]], relief: 0.6, grain: 0.5 },
     ecume: { force: 0.85, vitesse: 0.7 },   // déferlement sur la barrière
   },
 
@@ -8066,11 +8089,55 @@ const WATER_FRAGMENT = /* glsl */`
   uniform mat4 uReflMat;
   uniform vec3 uReflK;      // x : force, y : ondulation, z : flou vertical
   uniform vec3 uClear;      // v2-14 : sable net en eau peu profonde (rides, caustiques, profondeur)
+  uniform vec3 uCoralPal[4];   // v2-15 : 4 teintes des patates de corail
+  uniform vec2 uCoralK;        // v2-15 : relief, grain
+  #if FISH_COUNT > 0
+    uniform vec4 uFishA[FISH_COUNT];   // v2-15 : centre x, z du banc, cap (rad), rayon (m)
+    uniform vec4 uFishB[FISH_COUNT];   // profondeur (m), écartement (0 calme → 1 fuite), graine, visible (0/1)
+    uniform vec4 uFishC[FISH_COUNT];   // couleur, rayures (0/1)
+    uniform vec4 uFishK;               // taille (m), espacement (m), ombre, distance de fondu (m)
+  #endif
   varying vec3 vWorld;
   varying vec2 vParam;
   varying float vFade;
 
   ${lagonGLSL()}
+
+  #if FISH_COUNT > 0
+  vec2 fishHash(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+  // v2-15 : un banc de poissons au point p (m, à la profondeur des poissons). Renvoie la présence d'un poisson (0 à 1)
+  // et, dans stripe, 1 sur ses barres noires. Chaque poisson occupe une case d'une grille qui suit le banc, décalé au hasard,
+  // le corps ondule et la queue bat. edge : flou du bord (plus large au loin, pour ne pas scintiller).
+  float fishAt(vec2 p, vec4 A, vec4 B, float edge, out float stripe) {
+    stripe = 0.0;
+    vec2 d = p - A.xy;
+    float spread = 1.0 + 0.9 * B.y;
+    float r = A.w * spread;
+    if (dot(d, d) > r * r * 1.7) return 0.0;
+    float c = cos(A.z), s = sin(A.z);
+    vec2 q = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);        // repère du banc : x vers l'avant
+    float fall = 1.0 - smoothstep(0.55, 1.0, length(q / vec2(r * 1.3, r)));   // banc ovale, allongé dans le sens de la nage
+    if (fall <= 0.0) return 0.0;
+    float cell = uFishK.y * spread;
+    vec2 id = floor(q / cell);
+    vec2 h = fishHash(id + B.z);
+    if (h.x > 0.8) return 0.0;                                      // quelques cases vides
+    vec2 f = (fract(q / cell) - 0.5 - (h - 0.5) * 0.35) * cell;     // m, dans la case
+    float a = (h.y - 0.5) * 0.5;                                    // chaque poisson nage un peu de travers
+    f = vec2(cos(a) * f.x + sin(a) * f.y, -sin(a) * f.x + cos(a) * f.y);
+    float L = uFishK.x * (0.8 + 0.4 * h.x);
+    float u = f.x / L;                                              // -0,5 (queue) → 0,5 (tête)
+    float ph = uTime * (7.0 + 6.0 * B.y) + h.x * 40.0;
+    f.y -= sin(ph + u * 5.0) * L * 0.06 * (0.5 - u);               // le corps ondule, surtout vers la queue
+    float hw = L * 0.21 * sqrt(max(1.0 - 4.0 * u * u, 0.0));        // demi-largeur du corps
+    float body = 1.0 - smoothstep(hw - edge, hw + edge, abs(f.y));
+    body *= step(-0.5, u) * step(u, 0.5);
+    float tu = (-0.5 - u) / 0.28;                                   // queue : petit triangle derrière le corps
+    float tail = step(0.0, tu) * step(tu, 1.0) * (1.0 - smoothstep(L * 0.16 * tu - edge, L * 0.16 * tu + edge, abs(f.y)));
+    stripe = step(0.62, fract(u * 2.6 + 0.15)) * step(-0.35, u);   // 5 barres noires environ
+    return max(body, tail) * fall;
+  }
+  #endif
 
   vec3 waveNormal(vec2 p, float fade) {
     vec3 n = vec3(0.0, 1.0, 0.0);
@@ -8146,7 +8213,24 @@ const WATER_FRAGMENT = /* glsl */`
     if (dist < 260.0 && depth > 1.0 && depth < 18.0) {
       float coralN = texture2D(uDetail, floorPos * 0.011 + vec2(0.31, 0.77)).a * 0.65 + texture2D(uDetail, floorPos * 0.037).a * 0.35;
       float coral = smoothstep(1.0 - uCoral - 0.03, 1.0 - uCoral + 0.03, coralN) * smoothstep(1.0, 2.0, depth) * (1.0 - smoothstep(10.0, 18.0, depth));
-      sand = mix(sand, uCoralColor * (0.7 + 0.6 * ripples), coral);
+      #if CORAIL_V2
+        // v2-15 : patate de corail en couleur et en relief : 4 teintes par grandes taches, grain des polypes,
+        // dessus éclairé, bords sombres et sable à l'ombre tout autour.
+        float thr = 1.0 - uCoral;
+        float top = smoothstep(thr, thr + 0.14, coralN);
+        float t1 = texture2D(uDetail, floorPos * 0.0063 + vec2(0.52, 0.13)).a, t2 = texture2D(uDetail, floorPos * 0.019 + vec2(0.13, 0.61)).a;
+        vec3 cc = mix(uCoralPal[0], uCoralPal[1], smoothstep(0.35, 0.65, t1));
+        cc = mix(cc, uCoralPal[2], smoothstep(0.55, 0.75, t2));
+        cc = mix(cc, uCoralPal[3], smoothstep(0.6, 0.8, t1 * 0.5 + t2 * 0.5));
+        float polyp = texture2D(uDetail, floorPos * 1.9).a;
+        cc *= (1.0 - uCoralK.x * 0.55) + uCoralK.x * 0.7 * top;
+        cc *= 1.0 + uCoralK.y * (polyp - 0.5) * (1.0 - smoothstep(20.0, 70.0, dist));
+        float halo = smoothstep(thr - 0.11, thr, coralN) * (1.0 - coral);
+        sand *= 1.0 - uCoralK.x * 0.5 * halo * smoothstep(1.0, 2.0, depth);
+        sand = mix(sand, cc, coral);
+      #else
+        sand = mix(sand, uCoralColor * (0.7 + 0.6 * ripples), coral);
+      #endif
     }
     float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
     float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
@@ -8164,11 +8248,49 @@ const WATER_FRAGMENT = /* glsl */`
     vec3 transmit = exp(-uAbsorb * (pathView + pathSun));
     float deep = smoothstep(4.0, 22.0, depth);
     vec3 scatter = mix(uScatterShallow, uScatterDeep, deep) * (uSunColor * 0.6 + uAmbient);
+    #if FISH_COUNT > 0
+      // v2-15 : bancs de poissons entre la surface et le fond (et leur ombre sur le sable), seulement de près.
+      float fishM = 0.0, fishS = 0.0, fishShadow = 0.0; vec3 fishCol = vec3(0.0); float fishD = 1.0;
+      if (dist < uFishK.w) {
+        float edge = 0.012 + dist * 0.0016;
+        vec2 sunOff = uSunDir.xz / max(uSunDir.y, 0.35);
+        // Les poissons sont tout près de la surface : les rides les déforment moins que le fond (sinon ils se cassent en miettes).
+        vec3 Tf = refract(-V, normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.35)), 0.75);
+        float cosTf = max(-Tf.y, 0.12);
+        for (int i = 0; i < FISH_COUNT; i++) {
+          vec4 B = uFishB[i];
+          if (B.w < 0.5 || depth < B.x + 0.25) continue;
+          float st;
+          float m = fishAt(vWorld.xz + Tf.xz * (B.x / cosTf), uFishA[i], B, edge, st);
+          if (m > fishM) { fishM = m; fishS = st * uFishC[i].w; fishCol = uFishC[i].rgb; fishD = B.x; }
+          if (dist < uFishK.w * 0.7) {
+            float st2;
+            fishShadow = max(fishShadow, fishAt(floorPos + sunOff * (depth - B.x), uFishA[i], B, edge * 3.0 + 0.03, st2) * (1.0 - smoothstep(1.0, 6.0, depth - B.x)));
+          }
+        }
+        float fishFade = 1.0 - smoothstep(uFishK.w * 0.65, uFishK.w, dist);
+        fishM *= fishFade;
+        sand *= 1.0 - uFishK.z * fishShadow * fishFade;
+      }
+    #endif
     vec3 under = sand * floorLight * transmit + scatter * (1.0 - exp(-uScatterK * pathView));
+    #if FISH_COUNT > 0
+      if (fishM > 0.0) {
+        // Vus d'en haut : dos un peu plus sombre que les flancs ; l'eau au-dessus d'eux les teinte (moins qu'au fond).
+        vec3 fc = fishCol * (0.62 + 0.2 * NdV) * (1.0 - 0.85 * fishS);
+        float pv = fishD / cosT;
+        fc *= 1.6;    // couleurs vives des poissons du lagon
+        vec3 fishLit = fc * (uSunColor * uSunDir.y * 0.8 + uAmbient) * exp(-uAbsorb * (pv + fishD / sunCos)) + scatter * (1.0 - exp(-uScatterK * pv));
+        under = mix(under, fishLit, fishM);
+      }
+    #endif
 
     // Éclat du soleil sur les vagues.
     vec3 H = normalize(uSunDir + V);
     float glint = pow(max(dot(N, H), 0.0), 900.0) * 60.0 + pow(max(dot(N, H), 0.0), 120.0) * 1.2;
+    #if FISH_COUNT > 0
+      fresnel *= 1.0 - 0.6 * fishM;    // v2-15 : juste sous la surface, les poissons percent un peu le reflet du ciel
+    #endif
     vec3 color = mix(under, reflection, fresnel) + uSunColor * glint * (0.25 + fresnel);
 
     // Barrière de corail : la houle du large déferle, bande d'écume blanche qui bouge (2a).
@@ -8239,7 +8361,8 @@ function createWater(detailTex, causticsTex) {
   const material = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
-    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0 },
+    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
+               CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0 },
     uniforms: {
       uTime: { value: 0 },
       uSteep: { value: CONFIG.pointeHoule },
@@ -8274,6 +8397,11 @@ function createWater(detailTex, causticsTex) {
       uFoamS: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uFoamD: { value: new THREE.Vector4(1, 0, 0, 0) },
       uFoamP: { value: new THREE.Vector4(1, 0, 1, 1) }, uFoamH: { value: new THREE.Vector2(1, 1) },
       uClear: { value: new THREE.Vector3(e.sableNet.rides, e.sableNet.caustiques, e.sableNet.profondeur) },
+      uCoralPal: { value: CONFIG.lagon.corailV2.couleurs.map(c => new THREE.Vector3(...c)) },
+      uCoralK: { value: new THREE.Vector2(CONFIG.lagon.corailV2.relief, CONFIG.lagon.corailV2.grain) },
+      uFishA: { value: fishSchools.map(() => new THREE.Vector4()) }, uFishB: { value: fishSchools.map(() => new THREE.Vector4()) },
+      uFishC: { value: fishSchools.map(() => new THREE.Vector4()) },
+      uFishK: { value: new THREE.Vector4(CONFIG.poissons.taille, CONFIG.poissons.espacement, CONFIG.poissons.ombre, CONFIG.poissons.distanceMax) },
       uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uReflK: { value: new THREE.Vector3(CONFIG.reflets.force, CONFIG.reflets.ondulation, CONFIG.reflets.flou) },
     },
   });
@@ -9537,6 +9665,52 @@ function fxSplash(p, n, power = 1) {
     const a = fxRand() * Math.PI * 2, r = fxRand() * 1.6 * power;
     particles.emit(p.x, p.y + 0.05, p.z, Math.cos(a) * r, (1.5 + fxRand() * 2.8) * power, Math.sin(a) * r, 0.7 + fxRand() * 0.6, 0.10 + fxRand() * 0.12, 0);
   }
+}
+// v2-15 : bancs de poissons (décor). Chaque banc nage tranquillement, tourne un peu, s'écarte quand une planche passe
+// au-dessus, et il est replacé devant la caméra quand il est trop loin. Hasard visuel (fxRand) : la course ne change pas.
+const fishSchools = Array.from({ length: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0 }, () => ({ on: false }));
+const _fishFwd = new THREE.Vector3();
+function fishSpawn(s, i) {
+  const P = CONFIG.poissons, lerp = (r, t) => r[0] + (r[1] - r[0]) * t;
+  camera.getWorldDirection(_fishFwd);
+  const yaw = Math.atan2(_fishFwd.z, _fishFwd.x) + (fxRand() - 0.5) * 1.6;   // devant, à ± 45°
+  const d = lerp(P.apparition, fxRand());
+  s.x = camera.position.x + Math.cos(yaw) * d; s.z = camera.position.z + Math.sin(yaw) * d;
+  s.heading = fxRand() * Math.PI * 2; s.turn = (fxRand() - 0.5) * 0.5;
+  s.r = lerp(P.rayon, fxRand()); s.depth = lerp(P.profondeur, fxRand());
+  s.spread = 0; s.seed = Math.floor(fxRand() * 97) + 1;
+  s.sp = P.especes[(i + Math.floor(fxRand() * P.especes.length)) % P.especes.length];
+  s.on = true;
+}
+function fishUpdate(dt) {
+  if (!fishSchools.length || !water) return;
+  const P = CONFIG.poissons, u = water.material.uniforms;
+  const riders = [rider, ...opponents.filter(o => o.vis.board.visible)];
+  fishSchools.forEach((s, i) => {
+    const dx = s.x - camera.position.x, dz = s.z - camera.position.z;
+    if (!s.on || dx * dx + dz * dz > P.distanceMax * P.distanceMax) fishSpawn(s, i);
+    // Planche la plus proche : fuite à l'opposé, le banc s'écarte.
+    let fx = 0, fz = 0, near = Infinity;
+    for (const r of riders) {
+      const ex = s.x - r.x, ez = s.z - r.z, e = Math.hypot(ex, ez);
+      if (e < near) { near = e; fx = ex / (e || 1); fz = ez / (e || 1); }
+    }
+    const flee = near < P.fuite.distance + s.r;
+    if (flee) {
+      const want = Math.atan2(fz, fx);
+      let da = want - s.heading; da = Math.atan2(Math.sin(da), Math.cos(da));
+      s.heading += da * Math.min(1, dt * 6);
+      s.spread = Math.min(1, s.spread + dt * 3);
+    } else {
+      s.heading += s.turn * dt;
+      s.spread = Math.max(0, s.spread - dt * 0.4);
+    }
+    const v = flee ? P.fuite.vitesse : P.vitesse * (1 + s.spread);
+    s.x += Math.cos(s.heading) * v * dt; s.z += Math.sin(s.heading) * v * dt;
+    u.uFishA.value[i].set(s.x, s.z, s.heading, s.r);
+    u.uFishB.value[i].set(s.depth, s.spread, s.seed, 1);
+    u.uFishC.value[i].set(...s.sp.couleur, s.sp.rayures);
+  });
 }
 // Petit bruit d'eau (toi seulement), au plus toutes les 0,25 s.
 let lastSplashSound = -9;
@@ -11337,6 +11511,7 @@ function updateMenuScene(dt) {
   water.position.set(camera.position.x, 0, camera.position.z);
   water.material.uniforms.uTime.value = simTime;
   syncWakeUniforms();
+  fishUpdate(dt);   // v2-15
   if (decor) decor.time.value = simTime;
   flagsUpdate();
   sky.material.uniforms.time.value = simTime;
@@ -11772,6 +11947,7 @@ function update(dt) {
   water.position.set(camera.position.x, 0, camera.position.z);
   water.material.uniforms.uTime.value = simTime;
   syncWakeUniforms();
+  fishUpdate(dt);   // v2-15
   if (decor) decor.time.value = simTime;
   sky.material.uniforms.time.value = simTime;
 }
