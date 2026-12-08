@@ -4762,7 +4762,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-13 garage – 08.12.2026',
+  version: 'V2 v2-14 reflets – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4799,9 +4799,14 @@ const CONFIG = {
   // Réglages propres à chaque niveau de qualité. resolutionMax : finesse de l'image (1,5 = image nette
   // sur un écran 1920 × 1080 réglé à 150 % dans Windows).
   niveaux: {
-    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: false, tailleReflet: 256 },
-    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512 },
+    // v2-14 : refletDecor = finesse de l'image du reflet (île, hôtel, cocotiers, pontons) par rapport à l'écran (0,4 = 40 % en largeur
+    // et en hauteur, soit 16 % des pixels) ; refletCoureurs : les coureurs se reflètent aussi (« vrai reflet », Ultra seulement).
+    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: false, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: false },
+    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true },
   },
+  // v2-14 (idée 9, belle eau 1) : l'eau reflète l'île, la montagne, les motus, les cocotiers, l'hôtel et les pontons (avant : le ciel seul).
+  // force : part du reflet du décor (1 = miroir parfait, freiné par l'angle de vue comme en vrai) ; ondulation : déformation par les vagues.
+  reflets: { actif: true, force: 0.8, ondulation: 0.06, flou: 0.014 },   // flou : le reflet s'étire de haut en bas, comme sur une eau qui bouge
 
   // Soleil et ciel du lagon.
   soleil: { hauteur: 38, direction: 205 },   // en degrés : hauteur au-dessus de l'horizon, direction (boussole)
@@ -4855,6 +4860,9 @@ const CONFIG = {
     sable: [0.92, 0.85, 0.70],
     brume: 0.00045,
     rides: 0.28,            // force des petites rides de surface (0 = eau lisse comme un miroir)
+    // v2-14 (belle eau 1) : sable bien visible sous l'eau peu profonde. Jusqu'à « profondeur » (m), les rides du sable sont plus
+    // marquées (rides) et les reflets de soleil au fond plus forts (caustiques). 0 et 0 = comme avant.
+    sableNet: { rides: 0.55, caustiques: 0.7, profondeur: 3.0 },
   },
 
   // Carte du lagon (étape 2a, plan/ETAPE-2-PLAN.md ; décision E1 : inspiré de Bora Bora, pas une carte fidèle).
@@ -6608,7 +6616,7 @@ function createCourseObjects() {
   const buoys = [];
   for (let i = 0; i < nbMax; i++) {
     const m = new THREE.Mesh(buoyGeo, new THREE.MeshStandardMaterial({ map: makeBuoyTexture(i + 1), roughness: 0.45 }));
-    m.visible = false; scene.add(m); buoys.push(m);
+    m.visible = false; scene.add(m); reflectInclude(m); buoys.push(m);   // v2-14 : les bouées se reflètent
   }
   // Anneau qui clignote autour de la prochaine bouée, et flèche courbe sur l'eau qui montre le sens du virage.
   const ringGeo = new THREE.TorusGeometry(1.85, 0.09, 8, 48);
@@ -6640,7 +6648,7 @@ function createCourseObjects() {
   banner.position.y = 4.9;
   finish.add(banner);
   finish.visible = false;
-  scene.add(finish);
+  scene.add(finish); reflectInclude(finish);   // v2-14
   // Obstacles : une réserve d'objets, cachés tant qu'ils ne servent pas.
   const P = Object.values(CONFIG.parcours);
   const maxNoix = Math.max(...P.map(p => p.noix.length)), maxTortues = Math.max(...P.map(p => p.tortues.length)), maxRaies = Math.max(...P.map(p => p.raies.length));
@@ -7327,12 +7335,85 @@ function createBoatMesh() {
   mergeByMaterial(group);   // 1u : 29 morceaux → une douzaine (même image)
   group.traverse(o => { o.frustumCulled = true; });
   group.visible = false;
-  scene.add(group);
+  scene.add(group); reflectInclude(group);   // v2-14 : le bateau se reflète
   return { group, mats, sound: null };
 }
 // 1u (jeu fluide) : prépare d'avance tous les dessins (« programmes » de la carte graphique) : bateaux, gerbes, écume,
 // coureurs… Avant, 7 d'entre eux étaient préparés en pleine course, juste après le départ, et chaque préparation figeait
 // l'image un court instant (les « 30 images/s au pire » de la mesure).
+// ---------- v2-14 : reflet du décor dans l'eau ----------
+// Comme un miroir posé sur l'eau (y = 0) : une 2e caméra, symétrique de la vraie par rapport à l'eau, photographie le décor
+// (calque REFLET) dans une petite image ; l'eau la lit avec ses vagues. Le plan de coupe « oblique » (méthode du Reflector de
+// three.js, MIT) cache tout ce qui est sous l'eau, sans changer les programmes de dessin.
+const REFLET = 1;   // numéro du calque des objets qui se reflètent
+const refl = { target: null, cam: null, M: new THREE.Matrix4(), on: false };
+function reflectInclude(obj) { obj.traverse(o => o.layers.enable(REFLET)); }
+function setupReflection() {
+  if (!CONFIG.reflets.actif) return;
+  // Three.js tire au hasard le nom interne de chaque objet créé : on lui prête un hasard à part,
+  // pour que les courses (obstacles, vagues, adversaires) restent exactement celles d'avant.
+  const rnd = Math.random; let k = 0.5; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
+  refl.target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, depthBuffer: true });
+  refl.target.texture.generateMipmaps = false;
+  refl.cam = new THREE.PerspectiveCamera();
+  Math.random = rnd;
+  refl.cam.layers.set(REFLET);
+  water.material.uniforms.uRefl.value = refl.target.texture;
+  sunLight.layers.enable(REFLET);
+  reflectInclude(decor.group);
+  applyReflectionQuality();
+}
+// Les coureurs se reflètent en Ultra seulement (« vrai reflet ») ; en Beau, le décor seul, en petite image.
+function applyReflectionQuality() {
+  if (!refl.cam || !quality) return;
+  const all = [board, ...opponents.map(o => o.vis.board)];
+  for (const b of all) b.traverse(o => { if (quality.refletCoureurs) o.layers.enable(REFLET); else o.layers.disable(REFLET); });
+}
+const _rv = new THREE.Vector3(), _rt = new THREE.Vector3(), _rl = new THREE.Vector3(), _rr = new THREE.Matrix4(), _rq = new THREE.Vector4(), _rp = new THREE.Plane(), _rc = new THREE.Vector4();
+function renderReflection() {
+  if (!refl.cam || !water.visible) return;
+  const size = renderer.getDrawingBufferSize(_rl), k = quality.refletDecor;
+  const w = Math.max(16, Math.round(size.x * k)), h = Math.max(16, Math.round(size.y * k));
+  if (refl.target.width !== w || refl.target.height !== h) refl.target.setSize(w, h);
+  const cam = refl.cam, cw = camera.matrixWorld;
+  camera.updateMatrixWorld();
+  _rv.setFromMatrixPosition(cw);
+  if (_rv.y <= 0.05) return;                                   // caméra sous l'eau : pas de reflet
+  _rr.extractRotation(cw);
+  _rl.set(0, 0, -1).applyMatrix4(_rr).add(_rv);               // point visé
+  cam.position.set(_rv.x, -_rv.y, _rv.z);
+  _rt.set(_rl.x, -_rl.y, _rl.z);
+  cam.up.set(0, 1, 0).applyMatrix4(_rr); cam.up.y = -cam.up.y;
+  cam.lookAt(_rt);
+  cam.far = camera.far; cam.near = camera.near;
+  cam.updateMatrixWorld();
+  cam.projectionMatrix.copy(camera.projectionMatrix);
+  // Matrice pour l'eau : point du monde → coordonnées dans l'image du reflet.
+  refl.M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+  water.material.uniforms.uReflMat.value.copy(refl.M);
+  // Plan de coupe oblique : le plan proche de la caméra devient la surface de l'eau.
+  _rp.setFromNormalAndCoplanarPoint(_rt.set(0, 1, 0), _rl.set(0, 0, 0)).applyMatrix4(cam.matrixWorldInverse);
+  _rc.set(_rp.normal.x, _rp.normal.y, _rp.normal.z, _rp.constant);
+  const e = cam.projectionMatrix.elements;
+  _rq.x = (Math.sign(_rc.x) + e[8]) / e[0];
+  _rq.y = (Math.sign(_rc.y) + e[9]) / e[5];
+  _rq.z = -1.0;
+  _rq.w = (1.0 + e[10]) / e[14];
+  _rc.multiplyScalar(2.0 / _rc.dot(_rq));
+  e[2] = _rc.x; e[6] = _rc.y; e[10] = _rc.z + 1.0; e[14] = _rc.w;
+  // Photo du décor : fond transparent (là, l'eau garde le reflet du ciel).
+  const old = renderer.getRenderTarget(), oldAlpha = renderer.getClearAlpha();
+  renderer.getClearColor(_rcol);
+  water.visible = false;
+  renderer.setRenderTarget(refl.target);
+  renderer.setClearColor(0x000000, 0);
+  renderer.clear();
+  renderer.render(scene, cam);
+  renderer.setRenderTarget(old);
+  renderer.setClearColor(_rcol, oldAlpha);
+  water.visible = true;
+}
+const _rcol = new THREE.Color();
 function warmUpShaders() {
   for (let i = 0; i < boats.length; i++) if (!boats[i]) boats[i] = createBoatMesh();   // créés cachés, prêts pour leur passage
   renderer.compile(scene, camera);
@@ -7342,6 +7423,11 @@ function warmUpShaders() {
   renderer.compile(scene, camera);
   mats.forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
   renderer.compile(scene, camera);
+  if (refl.cam) {   // v2-14 : les programmes de dessin dans l'image du reflet (sans réglage d'écran) sont aussi préparés
+    renderer.setRenderTarget(refl.target);
+    renderer.compile(scene, camera);
+    renderer.setRenderTarget(null);
+  }
 }
 // 1u : yeux, nom du mât et aile des adversaires lointains cachés (invisibles à cette distance, mais coûteux à dessiner).
 function updateFarDetails() {
@@ -7976,6 +8062,10 @@ const WATER_FRAGMENT = /* glsl */`
   uniform float uRipple;
   uniform vec2 uCatch;      // v2-06 : seuil des vagues prenables, dessin (1) ou non (0)
   uniform float uWind;      // v2-07 : moutons du vent (0 = aucun)
+  uniform sampler2D uRefl;  // v2-14 : image du décor vu dans le miroir de l'eau
+  uniform mat4 uReflMat;
+  uniform vec3 uReflK;      // x : force, y : ondulation, z : flou vertical
+  uniform vec3 uClear;      // v2-14 : sable net en eau peu profonde (rides, caustiques, profondeur)
   varying vec3 vWorld;
   varying vec2 vParam;
   varying float vFade;
@@ -8029,6 +8119,13 @@ const WATER_FRAGMENT = /* glsl */`
     vec3 R = reflect(-V, N);
     R.y = abs(R.y);
     vec3 reflection = textureCube(uEnv, R).rgb;
+    #if REFLETS
+      // v2-14 : le décor reflété (image faite juste avant, vue depuis sous l'eau), déformé par les vagues.
+      vec4 rc = uReflMat * vec4(vWorld.x, 0.0, vWorld.z, 1.0);
+      vec2 ruv = rc.xy / rc.w + N.xz * uReflK.y;
+      vec4 rf = 0.5 * texture2D(uRefl, ruv) + 0.25 * texture2D(uRefl, ruv + vec2(0.0, uReflK.z)) + 0.25 * texture2D(uRefl, ruv - vec2(0.0, uReflK.z));
+      reflection = mix(reflection, rf.rgb, rf.a * uReflK.x);
+    #endif
 
     // Ce qu'on voit à travers l'eau : le sable du fond, de plus en plus bleu-vert avec la profondeur.
     vec3 T = refract(-V, N, 0.75);
@@ -8059,6 +8156,10 @@ const WATER_FRAGMENT = /* glsl */`
       float caustic = min(c1, c2) * 2.2;
     #endif
     caustic *= exp(-depth * 0.22) * (1.0 - smoothstep(40.0, 180.0, dist));
+    // v2-14 : en eau peu profonde, on voit nettement les rides du sable et les reflets du soleil au fond.
+    float shallow = 1.0 - smoothstep(0.8, uClear.z, depth);
+    sand *= 1.0 + uClear.x * shallow * (ripples - 0.5) * (1.0 - smoothstep(30.0, 120.0, dist));
+    caustic *= 1.0 + uClear.y * shallow;
     vec3 floorLight = uSunColor * uSunDir.y * (0.75 + caustic) + uAmbient;
     vec3 transmit = exp(-uAbsorb * (pathView + pathSun));
     float deep = smoothstep(4.0, 22.0, depth);
@@ -8138,7 +8239,7 @@ function createWater(detailTex, causticsTex) {
   const material = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
-    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0 },
+    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0 },
     uniforms: {
       uTime: { value: 0 },
       uSteep: { value: CONFIG.pointeHoule },
@@ -8172,6 +8273,8 @@ function createWater(detailTex, causticsTex) {
       uWakeS: { value: [new THREE.Vector2(), new THREE.Vector2()] }, uWakeP: { value: new THREE.Vector4(1, 0, 1, 1) }, uWakeV: { value: 1 },
       uFoamS: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uFoamD: { value: new THREE.Vector4(1, 0, 0, 0) },
       uFoamP: { value: new THREE.Vector4(1, 0, 1, 1) }, uFoamH: { value: new THREE.Vector2(1, 1) },
+      uClear: { value: new THREE.Vector3(e.sableNet.rides, e.sableNet.caustiques, e.sableNet.profondeur) },
+      uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uReflK: { value: new THREE.Vector3(CONFIG.reflets.force, CONFIG.reflets.ondulation, CONFIG.reflets.flou) },
     },
   });
   water = new THREE.Mesh(new THREE.BufferGeometry(), material);
@@ -9655,6 +9758,7 @@ function createPonton() {
     m.makeTranslation(-0.25, top - 0.06 - pileH / 2, laneCenter(k) + sd * (C.largeurDoigt / 2 - 0.12)); legs.setMatrixAt(k * 2 + (sd > 0 ? 1 : 0), m);
   }
   scene.add(planksQ, planksD, tQ, tD, beams, piles, legs);
+  for (const o of [planksQ, planksD, tQ, tD, beams, piles, legs]) reflectInclude(o);   // v2-14 : le ponton se reflète
   // 1m : le quai et les doigts de départ sont solides (on ne les traverse plus).
   addPontoon((qx0 + qx1) / 2, zMin, (qx0 + qx1) / 2, zMax, Q.profondeur / 2);
   for (let k = 0; k < C.nombre; k++) addPontoon(-C.longueurDoigt, laneCenter(k), 0, laneCenter(k), C.largeurDoigt / 2);
@@ -9665,16 +9769,16 @@ function createPonton() {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: makeLaneNumberTexture(laneRider[k] || k + 1), roughness: 0.6 }));
     plate.rotation.y = Math.PI / 2;
     plate.position.set(0.006, top - 0.12, laneCenter(k));
-    scene.add(plate);
+    scene.add(plate); reflectInclude(plate);
   }
   // Portique « DÉPART » au fond du quai, derrière les coureurs.
   const poleGeo = new THREE.CylinderGeometry(0.05, 0.06, 3.4, 12);
   poleGeo.translate(0, 1.7, 0);
-  for (const z of [zMin + 0.3, zMax - 0.3]) { const pole = new THREE.Mesh(poleGeo, metal); pole.position.set(qx0 + 0.3, top, z); scene.add(pole); }
+  for (const z of [zMin + 0.3, zMax - 0.3]) { const pole = new THREE.Mesh(poleGeo, metal); pole.position.set(qx0 + 0.3, top, z); scene.add(pole); reflectInclude(pole); }
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(qLen - 0.6, 0.8), new THREE.MeshStandardMaterial({ map: makeStartBannerTexture(), side: THREE.DoubleSide, roughness: 0.7 }));
   banner.rotation.y = Math.PI / 2;
   banner.position.set(qx0 + 0.3, top + 2.9, (zMin + zMax) / 2);
-  scene.add(banner);
+  scene.add(banner); reflectInclude(banner);
 }
 
 /* ---------- Décor du lagon (étape 2b) : montagne centrale, îlots à cocotiers, rouleaux sur la barrière ----------
@@ -10427,6 +10531,7 @@ function createScene() {
   createOpponents();
   particles.init();
   createSplashFx();   // v2-04
+  setupReflection();  // v2-14
   warmUpShaders();
 }
 
@@ -10443,6 +10548,7 @@ function applyQuality(key, reason) {
   water.material.defines.DETAIL_LAYERS = quality.coucheDetail;
   water.material.defines.CAUSTICS_HQ = quality.causticsFines ? 1 : 0;
   water.material.needsUpdate = true;
+  applyReflectionQuality();   // v2-14
   updateSkyReflection();
   updateEnvironmentLighting();
   bench.reset();
@@ -11869,6 +11975,7 @@ function frame(now) {
   updateFarDetails();
   const t1 = performance.now();
   const q = gpuTimer.begin();
+  renderReflection();   // v2-14 (compté dans le temps de la carte graphique)
   renderer.render(scene, camera);
   gpuTimer.end(q);
   const t2 = performance.now();
