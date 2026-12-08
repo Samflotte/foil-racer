@@ -1,5 +1,7 @@
 # Plan V2 – toutes les questions qui restent (v2-02 à v2-22)
 
+**Statut : VALIDÉ par Sam le 08.12.2026 à 13:51 (heure de Genève), « OK pour toutes tes reco » (R1 à R33).**
+
 Écrit le 08.12.2026, à ta demande : « pose-moi toutes tes questions en une seule fois ». Elles partent de ce que tu as déjà validé (Q1 à Q16 du 07.12.2026, dans `PLAN-V2-NIVEAU-SUPERIEUR.md`) et ne le remettent pas en cause. Chaque question a ma reco. Si tu réponds « ok pour toutes tes recos », je n'ai plus de question à te poser jusqu'à la fin du plan, sauf surprise (voir R1).
 
 Numéros R1 à R30 pour ne pas mélanger avec Q1 à Q16.

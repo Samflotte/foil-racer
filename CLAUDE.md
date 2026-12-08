@@ -6,6 +6,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – Toujours proposer un plan et attendre l'accord explicite de Sam avant d'écrire ou de modifier du code. Une étape du plan V1 à la fois.
 
+– **Plan V2 (décision de Sam du 08.12.2026, R1 de `plan/QUESTIONS-V2-SUITE.md`)** : toutes les questions du plan V2 sont tranchées (Q1-Q16 et R1-R33). Les versions v2-02 à v2-22 s'enchaînent sans attendre l'OK de Sam entre chacune (fiche, zip, GitHub à chaque fois). Arrêt seulement si une mesure de 30 s rate le critère, si Sam dit qu'une version ne va pas, ou si une question surgit que ces réponses ne couvrent pas. `main` = dernière version livrée (R2).
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.
