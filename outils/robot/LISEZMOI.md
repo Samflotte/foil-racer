@@ -18,3 +18,4 @@
 – v2-09 : `node incidents-adversaires.cjs /chemin/index.html 771,772 [js]` : course 1 sans le joueur, bouées ratées, chutes et temps de chaque adversaire (ex. js `CONFIG.rivaux.actif=false`).
 – v2-10 : bot.cjs `"keys":["course3"]`. `node deblocage-course3.cjs /chemin/index.html` : déblocage de la course 3 et sauvegarde.
 – v2-11 : `node championnat.cjs /chemin/index.html /chemin/images [largeur hauteur]` : championnat au clavier (points, 0 point si 3 vies perdues, égalité, sauvegarde, coupe), avec captures.
+– v2-12 : `node carriere.cjs /chemin/index.html /chemin/images` : accueil, carte de la carrière, météo au hasard en course libre, lac ouvert. Météo forcée au robot : `"js":"CONFIG.meteo.parCourse.course1='calme'"`.
