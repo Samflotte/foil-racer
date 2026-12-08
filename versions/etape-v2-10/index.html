@@ -4750,7 +4750,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-09 rivaux à caractère – 08.12.2026',
+  version: 'V2 v2-10 course 3 – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4811,7 +4811,7 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent' },
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme' },   // course 3 : calme, au coucher du soleil en v2-16
     types: {
       calme: { nom: 'Calme', texte: 'Eau presque lisse : peu de vagues à prendre, il faut pomper', houle: 0.3, rides: 0.6, moutons: 0, vent: 0.15 },
       houle: { nom: 'Houle', texte: 'De la houle : des vagues à prendre', houle: 1.0, rides: 1.0, moutons: 0, vent: 0.4 },
@@ -4854,7 +4854,8 @@ const CONFIG = {
     // (110-300 → 70-190 m du rivage) pour garder l'eau turquoise sur le plan d'eau de course. Avant : x 900, z 620.
     ile: { x: -4.2, z: 552, rayon: 340, frange: 60, chenalDebut: 70, chenalFin: 190, profondeurChenal: 16 },
     // Barrière de corail : grande ellipse autour du lagon ; dedans le lagon, dehors l'océan (très profond, bleu nuit).
-    barriere: { x: -454.2, z: 82, rayonX: 1450, rayonZ: 820, largeur: 30, arriereRecif: 160, profondeurOcean: 80 },
+    barriere: { x: -454.2, z: 82, rayonX: 1450, rayonZ: 820, largeur: 30, arriereRecif: 160, profondeurOcean: 80,
+                passe: { angle: 0, largeur: 110 } },   // v2-10 (R18) : la passe, une ouverture profonde dans le récif, à l'est (angle en ° sur l'ellipse, largeur en m)
     // Îlots de sable (« motus », cocotiers à l'étape 2b), posés sur la barrière : angle en degrés sur l'ellipse, rayon en m.
     motus: [ { angle: 200, rayon: 120 }, { angle: 225, rayon: 160 }, { angle: 250, rayon: 140 }, { angle: 272, rayon: 190 },
              { angle: 296, rayon: 130 }, { angle: 318, rayon: 110 }, { angle: 150, rayon: 100 } ],
@@ -5078,7 +5079,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec l'aile Découverte, moins rapide (le robot met 8 à 11 % de plus), les temps sont multipliés par « aileDecouverte ».
   medailles: {
-    temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93], course3: [82, 92, 103] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
     aileDecouverte: 1.10,
   },
   podium: { actif: true, hauteurs: [0.9, 0.6, 0.4], largeur: 1.3, profondeur: 1.2, camDistance: 5.2, camHauteur: 2.0, camVise: 1.45 },   // 1n : caméra 9 → 5,2 m
@@ -5326,6 +5327,26 @@ const CONFIG = {
       tortues: [[0, 0.5, 10], [1, 0.5, 12], [2, 0.5, 10], [3, 0.4, 9], [4, 0.5, 12], [5, 0.45, 10], [5, 0.8, 9], [6, 0.5, 10],
                 [7, 0.55, 10], [8, 0.6, 8]],
       raies: [[1, 0.8, 18], [2, 0.6, 16], [4, 0.4, 20], [5, 0.6, 18], [6, 0.7, 18], [7, 0.4, 16]],
+    },
+    // v2-10 (R18 de Sam du 08.12.2026) : course 3, cap à l'est vers la passe du récif, d'où entrent les vagues à mousse.
+    // 8 bouées, ≈ 1:20, un peu plus dure que la course 2 (adversaires + 3 %, plus d'obstacles, plus de vagues à mousse).
+    // On sort vers l'est au nord, épingle près du trou bleu (bouée 4), retour par le sud, arrivée au milieu. ≈ 435 m.
+    course3: {
+      nom: 'Course 3', adversaires: true, viesIllimitees: false,
+      // R18 disait « adversaires + 3 % » (1,076) pour une course un peu plus dure que la course 2. Mais l'eau calme (R13) te
+      // ralentit déjà (≈ 3,5 %, pas eux) : à 1,076, le robot finissait 9 s derrière le meilleur. Réglé au robot (40 courses)
+      // pour un écart un peu plus grand qu'en course 2 : 0,97 → + 2,6 s (course 2 : + 1,5 à + 2 s).
+      vitesseAdversaires: 0.97,
+      mousse: { intervalle: 17, trajet: 250 },  // une série de vagues à mousse toutes les 17 s au lieu de 25 (elles arrivent par la passe) ;
+                                                // trajet plus court (250 m au lieu de 320) : jamais plus de 2 séries à la fois (l'eau n'en dessine que 2)
+      bouees: [[36, 32], [86, 47], [140, 50], [189, 27], [180, -18], [131, -34], [86, -32], [50, -5]],
+      arrivee: [81, 18],
+      noix: [[0, 0.35, 1], [0, 0.7, -1], [1, 0.3, -1], [1, 0.6, 1.5], [1, 0.85, 0], [2, 0.3, 1], [2, 0.6, -1.5], [2, 0.85, 1],
+             [3, 0.4, -1], [3, 0.75, 1.5], [4, 0.35, 0], [4, 0.7, -1], [5, 0.3, 1], [5, 0.6, -1.5], [5, 0.85, 0], [6, 0.3, 1.5],
+             [6, 0.65, -1], [7, 0.35, 0], [7, 0.7, 1], [8, 0.45, -1], [3, 0.55, 0], [6, 0.9, 0]],
+      tortues: [[0, 0.5, 10], [1, 0.45, 12], [2, 0.5, 10], [3, 0.5, 9], [4, 0.5, 10], [5, 0.45, 12], [5, 0.8, 9], [6, 0.5, 10],
+                [7, 0.55, 10], [8, 0.6, 8], [2, 0.8, 9]],
+      raies: [[1, 0.7, 18], [2, 0.4, 16], [3, 0.6, 18], [4, 0.6, 16], [5, 0.6, 18], [6, 0.4, 18], [7, 0.6, 16]],
     },
   },
   // Obstacles (V3 : comme la fiche, en petit nombre). rayon : distance de contact (m) ; vitesse en m/s.
@@ -5649,13 +5670,14 @@ function setupFoamWaves(crs, goTime) {
   const M = CONFIG.vaguesMousse, F = foamWaves, a = M.direction * Math.PI / 180;
   F.list = [];
   if (!M.actif || !crs) return;
-  Object.assign(F, { dx: Math.cos(a), dz: Math.sin(a), c: M.vitesse / 3.6, A: M.hauteur, w: M.epaisseur, sp: M.ecart, half: M.trajet / 2, side: M.largeur / 2 });
+  Object.assign(F, { dx: Math.cos(a), dz: Math.sin(a), c: M.vitesse / 3.6, A: M.hauteur, w: M.epaisseur, sp: M.ecart, half: ((crs.def.mousse && crs.def.mousse.trajet) || M.trajet) / 2, side: M.largeur / 2 });
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const p of crs.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   F.c0 = cx * F.dx + cz * F.dz; F.l0 = -cx * F.dz + cz * F.dx;
   const ageAtDock = (-F.c0 + F.half) / F.c;                    // âge d'une série quand son front passe au ponton (0, 0)
-  for (let k = 0; k < 16; k++) F.list.push({ t0: goTime + M.premiere + k * M.intervalle - ageAtDock, n: M.series[k % M.series.length] });
+  const every = (crs.def.mousse && crs.def.mousse.intervalle) || M.intervalle;   // v2-10 : la course 3 en a plus
+  for (let k = 0; k < 16; k++) F.list.push({ t0: goTime + M.premiere + k * every - ageAtDock, n: M.series[k % M.series.length] });
 }
 function foamOne(S, x, z, t, grad) {
   const F = foamWaves, age = t - S.t0;
@@ -6254,7 +6276,7 @@ let save = null;          // sauvegarde (section 10)
 const opponents = [];     // adversaires : créés une fois, cachés à l'entraînement
 const DEG = Math.PI / 180;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const COURSES = ['entrainement', 'course1', 'course2'];
+const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
 
 // Temps de course : 2:31,4
 function fmtTime(t) {
@@ -6748,7 +6770,8 @@ function playerFinish(chrono, note = '') {
   race.unlock = '';
   if (race.key === 'entrainement' && !save.debloque.course1) { save.debloque.course1 = true; race.unlock = 'Course 1 débloquée !'; }
   if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Course 2 débloquée !'; }
-  if (race.key === 'course2' && place <= 3) race.unlock = 'Bravo ! La course 3 arrivera dans une prochaine version.';
+  if (race.key === 'course2' && place <= 3 && !save.debloque.course3) { save.debloque.course3 = true; race.unlock = 'Course 3 débloquée !'; }   // v2-10
+  if (race.key === 'course3' && place <= 3) race.unlock = 'Bravo ! Le championnat du lagon arrive dans la prochaine version.';
   writeSave(save);
 }
 // Classement final. Les adversaires pas encore arrivés finissent « en accéléré » (D5) : temps estimé d'après
@@ -7763,6 +7786,12 @@ function lagonGLSL() {
     float wob = 0.012 * sin(atan(q.y, q.x) * 23.0) + 0.008 * sin(atan(q.y, q.x) * 57.0 + 1.0);
     return (length(q) - 1.0 - wob) * ${f(B.rayonZ)};
   }
+  // v2-10 : la passe du récif (1 au milieu de l'ouverture, 0 ailleurs) : pas de corail ni d'écume, l'eau profonde entre.
+  float reefPass(vec2 p) {
+    vec2 q = (p - vec2(${f(B.x)}, ${f(B.z)})) / vec2(${f(B.rayonX)}, ${f(B.rayonZ)});
+    float da = abs(mod(atan(q.y, q.x) - ${f((B.passe ? B.passe.angle : 0) * Math.PI / 180)} + 3.14159265, 6.2831853) - 3.14159265);
+    return ${B.passe ? `1.0 - smoothstep(${f(B.passe.largeur / 2 / B.rayonZ * 0.6)}, ${f(B.passe.largeur / 2 / B.rayonZ)}, da)` : '0.0'};
+  }
   // Profondeur du lagon en un point : bancs de sable, lagon qui descend vers le large, chenal près de l'île, barrière, océan.
   float floorDepth(vec2 p) {
     float d = uDepth
@@ -7777,7 +7806,9 @@ function lagonGLSL() {
     // Barrière : arrière-récif peu profond, crête presque à fleur d'eau, puis l'océan.
     float r = reefDist(p);
     d = mix(d, 1.1, smoothstep(${f(-B.arriereRecif)}, ${f(-B.arriereRecif * 0.3)}, r));
-    d = mix(d, 0.25, 1.0 - smoothstep(0.0, ${f(B.largeur)}, abs(r)));
+    float crest = 1.0 - smoothstep(0.0, ${f(B.largeur)}, abs(r));
+    if (crest > 0.0) crest *= 1.0 - reefPass(p);   // v2-10 : pas de crête dans la passe (calculé seulement sur la barrière)
+    d = mix(d, 0.25, crest);
     d = mix(d, ${f(B.profondeurOcean)}, smoothstep(${f(B.largeur * 0.5)}, ${f(B.largeur * 6)}, r));
     // Plateaux de sable et trous du plan d'eau de course (calculés seulement près du plan d'eau : économie).
     if (length(p - vec2(200.0, 0.0)) < 750.0) {${bancLines}${L.zones.map(z => `
@@ -7915,6 +7946,7 @@ const WATER_FRAGMENT = /* glsl */`
       float band = exp(-abs(rd - 6.0) / (9.0 * bw)) + 0.5 * exp(-abs(rd + 14.0 + 8.0 * sin(uTime * uFoamSpeed + along)) / (6.0 * bw));
       float foamN = texture2D(uDetail, vParam * 0.05 + vec2(uTime * 0.02, 0.0)).a;
       float foam = clamp(band * (0.55 + 0.45 * sin(uTime * uFoamSpeed * 1.3 + along * 3.0)) * smoothstep(0.25, 0.7, foamN + 0.35 * band), 0.0, 1.0) * uFoam;
+      foam *= 1.0 - reefPass(vParam);   // v2-10 : la passe ne déferle pas
       color = mix(color, (uSunColor * 0.42 + uAmbient) * 0.95, foam);
     }
 
@@ -10507,13 +10539,15 @@ function courseOpen(key) {
   if (key === 'entrainement') return true;
   if (key === 'course1') return !!save.debloque.course1;
   if (key === 'course2') return !!save.debloque.course2;   // 1t : top 3 de la course 1
+  if (key === 'course3') return !!save.debloque.course3;   // v2-10 : top 3 de la course 2
   return false;
 }
 function courseLabel(key) {
   const med = save.medailles[key] ? ' ' + medalIcon(save.medailles[key]) : '';   // v2-01 : ta meilleure médaille
   if (key === 'entrainement') return 'Entraînement' + med;
   if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
-  return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
+  if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
+  return (courseOpen('course3') ? '' : '🔒 ') + 'Course 3' + med;
 }
 function courseInfo(key) {
   const rec = save.records[key];
@@ -10527,6 +10561,10 @@ function courseInfo(key) {
     if (!courseOpen(key)) return 'Termine l\'entraînement pour débloquer la course 1.';
     const adv = CONFIG.adversaires.map(a => `<div class="adv"><i style="background:${a.haut}"></i><b>${a.nom}</b> : ${a.caractere}</div>`).join('');
     return `Contre 4 adversaires. ${CONFIG.parcours.course1.bouees.length} bouées à garder à gauche, 3 vies.<br>Finis dans les 3 premiers pour débloquer la course 2.<br>${recTxt}${adv}`;
+  }
+  if (key === 'course3') {   // v2-10
+    if (!courseOpen('course3')) return 'Finis dans les 3 premiers de la course 2 pour la débloquer.';
+    return `Cap à l'est, vers la passe du récif : les vagues à mousse y entrent plus souvent. ${CONFIG.parcours.course3.bouees.length} bouées à garder à gauche, 3 vies.<br>La plus dure : eau calme (il faut pomper), le plus d'obstacles.<br>${recTxt}`;
   }
   if (!courseOpen('course2')) return 'Finis dans les 3 premiers de la course 1 pour la débloquer.';
   return `Plus loin vers le trou bleu, avec deux virages en épingle. ${CONFIG.parcours.course2.bouees.length} bouées à garder à gauche, 3 vies.<br>Adversaires plus rapides et plus d'obstacles.<br>${recTxt}`;
@@ -10994,7 +11032,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false }, records: {}, medailles: {}, tour: 8, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false }, records: {}, medailles: {}, tour: 8, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -11003,7 +11041,7 @@ function fillSave(data) {
   const s = Object.assign(d, data);
   s.test = Object.assign(newSave().test, data.test || {});
   s.joueur = Object.assign(newSave().joueur, data.joueur || {});
-  s.debloque = Object.assign({ course1: false, course2: false }, data.debloque || {});
+  s.debloque = Object.assign({ course1: false, course2: false, course3: false }, data.debloque || {});
   s.records = Object.assign({}, data.records || {});
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (COURSES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
@@ -11028,7 +11066,7 @@ function loadGameSave() {
   if (CONFIG.ailes[save.aile]) applyWing(save.aile);
   if (CONFIG.difficultes[save.niveau]) applyLevel(save.niveau);
   snd.muted = !!save.muet;
-  game.courseChoisie = save.debloque.course2 ? 'course2' : save.debloque.course1 ? 'course1' : 'entrainement';
+  game.courseChoisie = save.debloque.course3 ? 'course3' : save.debloque.course2 ? 'course2' : save.debloque.course1 ? 'course1' : 'entrainement';
   applyPlayerLook();
   writeSave(save);
 }

@@ -16,3 +16,4 @@
 – v2-07 : `node meteo-images.cjs /chemin/index.html /tmp/img course2 30 vent` : image caméra du jeu à 30 s de course, météo forcée (calme, houle ou vent). Pour comparer sans météo : bot.cjs `"js": "CONFIG.meteo.actif=false"`.
 – v2-08 : `node ecran-ailes.cjs /chemin/index.html /dossier` : parcours au clavier choix → Partir ! → écran des ailes → → → C'est parti ! ; images choix.png, ailes-course.png, ailes-decouverte.png.
 – v2-09 : `node incidents-adversaires.cjs /chemin/index.html 771,772 [js]` : course 1 sans le joueur, bouées ratées, chutes et temps de chaque adversaire (ex. js `CONFIG.rivaux.actif=false`).
+– v2-10 : bot.cjs `"keys":["course3"]`. `node deblocage-course3.cjs /chemin/index.html` : déblocage de la course 3 et sauvegarde.
