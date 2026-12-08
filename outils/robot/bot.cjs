@@ -8,6 +8,7 @@ const { open } = require('./harness.cjs');
   const { browser, page } = await open(file, 640, 360, 1);
   const out = await page.evaluate(({ seeds, O }) => {
     if (O.noBoat) CONFIG.bateau.actif = false;
+    if (O.parfait === false && CONFIG.glisse.pompeParfaite) CONFIG.glisse.pompeParfaite.actif = false;   // v2-02 : sans pompe parfaite
     if (O.mousse) Object.assign(CONFIG.vaguesMousse, O.mousse);
     if (O.level) levelKey = O.level; if (O.aile) wingKey = O.aile;
     if (O.f) CONFIG.facteurVitesse = O.f;
