@@ -1,6 +1,6 @@
 # Versions du jeu
 
-– Dans ce dossier : seulement **la dernière version à tester** (aujourd'hui `etape-v1-1u` : le jeu fluide, même jeu que la 1t avec moins de travail par image ; elle contient la 1t, la course 2, débloquée par le top 3 de la course 1 ; contient la 1s (course 1 à 8 bouées et gros bateau qui longe la ligne droite), la 1r (jeu 5 % plus lent, arrivée en douceur), la pompe de Tahiti de la 1p, la vitesse + 10 %, la pompe nerveuse, la planche en couleur et le podium de la 1n, l'hôtel et les pontons solides de la 1m, les vagues à mousse de la 1l, le bateau de la 1k, la vitesse + 10 % de la 1j, les personnages de la 1h et la planche de la 1i).
-– Dans `archives/` : toutes les versions précédentes, de la plus ancienne (`etape-0`) à la plus récente (`etape-v1-1t`).
+– Dans ce dossier : seulement **la dernière version à tester** (aujourd'hui `etape-v1-1v` : résolution auto et Plouf léger ; elle contient la 1u (jeu fluide), la 1t, la course 2, débloquée par le top 3 de la course 1 ; contient la 1s (course 1 à 8 bouées et gros bateau qui longe la ligne droite), la 1r (jeu 5 % plus lent, arrivée en douceur), la pompe de Tahiti de la 1p, la vitesse + 10 %, la pompe nerveuse, la planche en couleur et le podium de la 1n, l'hôtel et les pontons solides de la 1m, les vagues à mousse de la 1l, le bateau de la 1k, la vitesse + 10 % de la 1j, les personnages de la 1h et la planche de la 1i).
+– Dans `archives/` : toutes les versions précédentes, de la plus ancienne (`etape-0`) à la plus récente (`etape-v1-1u`).
 
 À chaque nouvelle version, la précédente part dans `archives/` (demande de Sam du 29.11.2026).

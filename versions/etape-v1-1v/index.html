@@ -4723,7 +4723,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V1 bêta 1u – 07.12.2026',
+  version: 'V1 bêta 1v – 08.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4731,6 +4731,16 @@ const CONFIG = {
   // 1u (jeu fluide) : les tout petits détails des adversaires ne sont plus dessinés quand ils sont loin de la caméra
   // (on ne les voit plus à l'écran) : yeux et nom du mât au-delà de « petits » mètres, aile sous l'eau au-delà de « aile ».
   detailsLoin: { petits: 12, aile: 25 },
+
+  // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
+  // fine (par « pas », jusqu'à « finesseMin » = 85 % de la largeur et de la hauteur) ; elle redevient nette dès que la carte
+  // graphique repasse sous « gpuRemonte » ms. « attente » : secondes minimum entre deux changements (chaque changement
+  // coûte un petit à-coup). Sans mesure de la carte graphique (certains PC), on se fie aux images par seconde.
+  resolutionAuto: { actif: true, gpuMax: 11.5, gpuRemonte: 9.8, finesseMin: 0.85, pas: 0.05, attente: 3 },
+
+  // 1v : gerbes d'eau plus légères pour la carte graphique. Les grosses gerbes (chute, plongeon : 60 gouttes et plus) gardent
+  // « grossesGerbes » de leurs gouttes ; une goutte ne dépasse jamais « tailleMaxPx » points à l'écran (même tout près de la caméra).
+  plouf: { grossesGerbes: 0.6, tailleMaxPx: 40 },
 
   // Qualité graphique : 'auto' (choix automatique), 'beau' (machine de référence) ou 'ultra' (PC plus puissant).
   qualite: 'auto',
@@ -8892,9 +8902,9 @@ const particles = {
     g.setAttribute('aAlpha', this.alphaAttr);
     g.setAttribute('aSize', this.sizeAttr);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uScale: { value: 500 }, uColor: { value: new THREE.Color(0.92, 0.97, 1.0) } },
-      vertexShader: `attribute float aAlpha; attribute float aSize; uniform float uScale; varying float vAlpha;
-        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale / -mv.z;
+      uniforms: { uScale: { value: 500 }, uMaxPx: { value: 64 }, uColor: { value: new THREE.Color(0.92, 0.97, 1.0) } },
+      vertexShader: `attribute float aAlpha; attribute float aSize; uniform float uScale; uniform float uMaxPx; varying float vAlpha;
+        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(aSize * uScale / -mv.z, uMaxPx);
           gl_Position = projectionMatrix * mv; vAlpha = aAlpha; }`,
       fragmentShader: `uniform vec3 uColor; varying float vAlpha;
         void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.25, d) * vAlpha;
@@ -8914,9 +8924,14 @@ const particles = {
   },
   // Éclaboussure : une gerbe de gouttes qui retombent.
   splash(p, n, power = 1) {
+    // 1v : grosse gerbe = on ne garde qu'une partie des gouttes (CONFIG.plouf). Le hasard est tiré pour chaque goutte comme
+    // avant, même pour celles qu'on ne montre pas : la course (adversaires) reste exactement la même.
+    const keep = n >= 60 ? CONFIG.plouf.grossesGerbes : 1;
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 1.6 * power;
-      this.emit(p.x, p.y + 0.05, p.z, Math.cos(a) * r, (1.5 + Math.random() * 2.8) * power, Math.sin(a) * r, 0.7 + Math.random() * 0.6, 0.10 + Math.random() * 0.12, 0);
+      const vy = (1.5 + Math.random() * 2.8) * power, life = 0.7 + Math.random() * 0.6, size = 0.10 + Math.random() * 0.12;
+      if (Math.floor((k + 1) * keep) === Math.floor(k * keep)) continue;
+      this.emit(p.x, p.y + 0.05, p.z, Math.cos(a) * r, vy, Math.sin(a) * r, life, size, 0);
     }
   },
   update(dt) {
@@ -9828,6 +9843,7 @@ function applyQuality(key, reason) {
   qualityKey = key;
   quality = CONFIG.niveaux[key];
   qualityReason = reason;
+  autoRes.scale = 1;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.resolutionMax));
   resize();
   water.geometry.dispose();
@@ -9847,6 +9863,7 @@ function resize() {
   camera.updateProjectionMatrix();
   // Taille des gouttes d'écume à l'écran.
   if (particles.mat) particles.mat.uniforms.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  if (particles.mat) particles.mat.uniforms.uMaxPx.value = CONFIG.plouf.tailleMaxPx * renderer.getPixelRatio();   // 1v
 }
 window.addEventListener('resize', () => { if (renderer) resize(); });
 
@@ -9962,6 +9979,7 @@ function updateInfosUi(now) {
   html += `<div class="ligne"><span>Pourquoi</span><b>${qualityReason}</b></div>`;
   const pr = renderer.getPixelRatio();
   html += `<div class="ligne"><span>Image calculée</span><b>${Math.round(window.innerWidth * pr)} × ${Math.round(window.innerHeight * pr)}</b></div>`;
+  html += `<div class="ligne"><span>Finesse d'image (auto)</span><b>${fmt(autoRes.scale * 100)} %${autoRes.minSeen < 1 ? ' · mini ' + fmt(autoRes.minSeen * 100) + ' %' : ''}</b></div>`;
   html += `<div class="ligne"><span>Carte graphique</span><b>${shortGpu(gpuName)}</b></div>`;
   html += `<h3>GLISSE</h3>`;
   html += `<div class="ligne"><span>Salve · dernier écart</span><b>${rider.burst} coup(s) · ${fmt(Math.min(rider.lastInterval, 9), 2)} s</b></div>`;
@@ -9980,7 +9998,7 @@ function updateInfosUi(now) {
     const cls = r.avg >= CONFIG.ipsObjectif - 3 ? 'bien' : 'alerte';
     html += `<div class="${cls}">Mesure sur ${CONFIG.dureeMesure} s : ${fmt(r.avg, 1)} images/s en moyenne, ${fmt(r.low, 0)} images/s au pire (1 %), ${r.missed} images ratées</div>`;
     if (r.gpu !== null) html += `<div>Pendant la mesure : carte graphique ${fmt(r.gpu, 1)} ms, processeur ${fmt(r.cpu ?? 0, 1)} ms par image (limite 16,7 ms)</div>`;
-    if (r.split) html += `<div>Processeur : calcul ${fmt(r.split.u, 1)} ms, dessin ${fmt(r.split.r, 1)} ms ; ${fmt(r.split.c)} objets par image ; ${r.prog} programme(s) préparé(s) pendant la mesure</div>`;
+    if (r.split) html += `<div>Processeur : calcul ${fmt(r.split.u, 1)} ms, dessin ${fmt(r.split.r, 1)} ms ; ${fmt(r.split.c)} objets par image ; ${r.prog} programme(s) préparé(s) pendant la mesure ; finesse d'image ${fmt(r.finesse[0] * 100)} % au plus bas, ${fmt(r.finesse[1] * 100)} % à la fin</div>`;
   } else {
     if (bench.restarts > 0) html += `<div class="alerte">Mesure relancée : la fenêtre a été quittée. Ne touche à rien pendant 30 s.</div>`;
     html += `<div>Mesure en cours… ${fmt(bench.elapsed)} / ${CONFIG.dureeMesure} s · ${bench.missed} images ratées</div>`;
@@ -10503,7 +10521,7 @@ let ultraTrial = null;     // essai en cours de la qualité Ultra
 const bench = {
   frames: [], fpsNow: 0, worstMs: 0, elapsed: 0, result: null, warmup: 2, restarts: 0, missed: 0,
   secStart: 0, secCount: 0, blockStart: 0, blockWorst: 0,
-  reset() { this.frames = []; this.elapsed = 0; this.result = null; this.warmup = 2; this.missed = 0; this.progStart = null; },
+  reset() { this.frames = []; this.elapsed = 0; this.result = null; this.warmup = 2; this.missed = 0; this.progStart = null; autoRes.measureMin = autoRes.scale; },
   // Fenêtre quittée ou onglet caché : Chrome ralentit volontairement la page, la mesure serait fausse.
   // On la recommence depuis le début (sauf si elle était déjà terminée).
   interrupted() {
@@ -10528,11 +10546,42 @@ const bench = {
       const sorted = [...this.frames].sort((a, b) => b - a);
       const p1 = sorted[Math.floor(sorted.length * 0.01)];
       this.result = { avg: this.frames.length / this.elapsed, low: 1000 / p1, missed: this.missed,
-                      gpu: gpuTimer.avgMs, cpu: cpuTime.avgMs, split: cpuSplit.avg, prog: renderer.info.programs.length - this.progStart };
+                      gpu: gpuTimer.avgMs, cpu: cpuTime.avgMs, split: cpuSplit.avg, prog: renderer.info.programs.length - this.progStart,
+                      finesse: [autoRes.measureMin, autoRes.scale] };
     }
   },
 };
 
+// 1v : résolution automatique (CONFIG.resolutionAuto). « scale » : finesse de l'image (1 = pleine finesse du niveau de qualité).
+const autoRes = {
+  scale: 1, last: 0, seen: -1, slow: 0, good: 0, minSeen: 1, measureMin: 1,
+  apply() {
+    this.minSeen = Math.min(this.minSeen, this.scale); this.measureMin = Math.min(this.measureMin, this.scale);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.resolutionMax) * this.scale);
+    resize();
+  },
+  update(now, dtMs) {
+    const A = CONFIG.resolutionAuto;
+    if (!A.actif || !quality) return;
+    if (now - this.last < A.attente * 1000) return;
+    let down = false, up = false;
+    if (gpuTimer.ext && gpuTimer.avgMs !== null) {
+      if (gpuTimer.n === this.seen) return;             // une nouvelle moyenne par seconde environ
+      this.seen = gpuTimer.n;
+      down = gpuTimer.avgMs > A.gpuMax;
+      up = gpuTimer.avgMs < A.gpuRemonte;
+    } else {                                            // pas de mesure de la carte graphique : on regarde les images ratées
+      this.slow += dtMs > 25 ? 1 : 0; this.good++;
+      if (this.good < 120) return;                      // bilan toutes les 2 s environ
+      down = this.slow > 6; up = this.slow === 0;
+      this.slow = 0; this.good = 0;
+    }
+    const s = down ? Math.max(A.finesseMin, this.scale - A.pas) : up ? Math.min(1, this.scale + A.pas) : this.scale;
+    if (Math.abs(s - this.scale) < 1e-6) return;
+    this.scale = +s.toFixed(3); this.last = now;
+    this.apply();
+  },
+};
 // Temps de calcul de la carte graphique pour chaque image (si Chrome le permet).
 // Sert à savoir qui freine : la carte graphique (dessin) ou le processeur (le programme).
 const gpuTimer = {
@@ -10557,7 +10606,7 @@ const gpuTimer = {
       }
       gl.deleteQuery(q);
     }
-    if (this.count >= 60) { this.avgMs = this.sum / this.count; this.maxMs = this.maxNow; this.sum = 0; this.count = 0; this.maxNow = 0; }
+    if (this.count >= 60) { this.avgMs = this.sum / this.count; this.maxMs = this.maxNow; this.sum = 0; this.count = 0; this.maxNow = 0; this.n = (this.n || 0) + 1; }
   },
 };
 const cpuTime = {
@@ -10874,6 +10923,7 @@ function frame(now) {
   } else if (!paused && !document.hidden) {
     bench.add(dtMs, now);
     checkUltraTrial(dtMs);
+    if (!ultraTrial) autoRes.update(now, dtMs);   // 1v
   }
   updateHud();
   updateInfosUi(now);
