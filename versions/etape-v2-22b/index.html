@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-22a Vague du bateau plus près – 09.12.2026',
+  version: 'V2 v2-22b Port d\'Annecy (le lieu) – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4882,12 +4882,12 @@ const CONFIG = {
       vent:  { nom: 'Vent', texte: 'Du vent : l\'eau ride, les drapeaux claquent (il ne te pousse pas)', houle: 1.0, rides: 1.9, moutons: 1, vent: 1, medailles: 1 },
       // v2-22b (R32) : le clapot du port. Les vagues renvoyées par les quais et les sillages se croisent : petites vagues
       // serrées dans tous les sens. houleParVague : hauteur de chaque vague de CONFIG.houle (× sa hauteur normale) : la grande
-      // houle presque à plat (pas de vague à prendre), les 4 petites 1,4 à 2,1 fois plus hautes (≈ 6 à 11 cm). pointe : crêtes
+      // houle presque à plat (pas de vague à prendre), les 4 petites 1,2 à 1,7 fois plus hautes (≈ 5 à 10 cm). pointe : crêtes
       // plus pointues. clapot : part de la poussée des petites vagues quand on descend leur pente (comme la houle, elles ne
       // freinent jamais) : elles aident un peu, mais passent trop vite sous la planche pour porter, et les jambes ne se reposent pas.
       // seulementPort : jamais tirée au hasard pour le lagon en course libre.
       clapot: { nom: 'Clapot', texte: 'Petites vagues serrées dans tous les sens : elles aident un peu, sans porter longtemps', houle: 0.3,
-                houleParVague: [0.3, 1.4, 1.8, 2.1, 1.7], pointe: 0.45, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35, seulementPort: true },
+                houleParVague: [0.3, 1.2, 1.5, 1.7, 1.4], pointe: 0.4, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35, seulementPort: true },
     },
   },
   // Les vagues de houle arrivent en séries (comme en vrai) : une série de grosses vagues, puis des plus petites.
@@ -5050,31 +5050,33 @@ const CONFIG = {
     brume: { couleur: [0.66, 0.74, 0.82], densite: 0.00016 },
   },
 
-  // v2-22 (idée 1, Q12, R24, R32) : île 3 de la carrière, un port en ville au bord d'un grand lac (inspiré de la rade de
-  // Genève, pas une carte fidèle, sans nom de club ni logo). Même ponton de départ, même passerelle et même podium qu'au lac ;
-  // autour, une rade d'eau bleue fermée au nord par un quai de pierre, une ville (immeubles à toits gris), des voiliers
-  // amarrés, deux jetées avec leur phare, un grand jet d'eau au loin, des collines et des Alpes enneigées très loin.
-  // Repère : comme au lagon, le ponton est en (0, 0) et on part vers +x. Distances et hauteurs en m.
+  // v2-22 (idée 1) : le port d'Annecy (Sam, 09.12.2026 : « la carte du port doit être à Annecy », photo modèle d'un ponton
+  // de bois à poteaux blancs, eau turquoise, falaises calcaires ; inspiré, pas une carte fidèle, sans nom ni logo). Même ponton
+  // de départ, même passerelle et même podium qu'au lac. Autour : un lac long et étroit à l'eau turquoise très claire, fermé au
+  // nord par le quai de la vieille ville (maisons basses colorées, volets, toits pentus), des pontons de bois, des voiliers,
+  // une petite jetée avec son feu ; de hautes montagnes tout près, forêts en bas et falaises calcaires blanches en haut,
+  // un sommet enneigé au fond. Repère : comme au lagon, le ponton est en (0, 0) et on part vers +x. Distances et hauteurs en m.
   port: {
-    centre: [900, -345], rayonX: 2800, rayonZ: 550,   // la rade, même forme que le lac : quai nord à z ≈ 205 (derrière le ponton), rive sud à z ≈ − 895
-    // Eau du Léman : claire et bleue, plus bleue que le lac de montagne. Fond de graviers gris.
-    eau: { absorption: [0.42, 0.075, 0.05], couleurPeuProfond: [0.010, 0.065, 0.090], couleurProfond: [0.002, 0.022, 0.050],
-           diffusion: 0.075, fond: [0.42, 0.42, 0.40], profondeur: 4.0 },
-    rive: { plage: 4, plateau: 120, fond: 22 },   // quais : l'eau est déjà profonde de 4 m au pied du mur
-    quai: 1.8,                                    // m : hauteur du quai au-dessus de l'eau
-    // Ville sur les deux rives : une rangée d'immeubles le long du quai (de « front[0] » à « front[1] » m du bord), puis des
-    // pâtés de maisons jusqu'à « profondeur » m ; « hauteur » : hauteur des immeubles du quai (m, de … à …).
-    ville: { front: [24, 44], hauteur: [17, 27], profondeur: 600, immeubles: 1000 },
-    // Collines et montagnes : [hauteur max (m), début, fin (m de la rive)] dans chaque direction. Au sud une longue montagne
-    // calcaire, à l'est les Alpes enneigées (rapprochées et baissées : la caméra ne voit pas au-delà de 6 km).
-    montagnes: { nord: [380, 2600, 4800], sud: [760, 1400, 3400], est: [950, 500, 2000], ouest: [180, 1500, 3000], collines: 70, neige: 820 },
-    // Deux jetées de pierre ferment le port : celle du nord part du quai, avec un petit phare au bout ; celle du sud part
-    // de l'autre rive et porte le jet d'eau. de → a : [x, z] (m) ; largeur (m).
-    jetees: [{ de: [520, 205], a: [600, -120], largeur: 7, phare: true }, { de: [760, -895], a: [760, -430], largeur: 7, phare: false }],
-    voiliers: 80,                                 // voiliers amarrés le long des quais et de la jetée nord (décor seulement)
-    // Le jet d'eau : une colonne d'eau de « hauteur » m au bout de la jetée sud, le panache retombe du côté du vent (« panache » m).
-    jetEau: { x: 760, z: -436, hauteur: 140, panache: 24 },
-    brume: { couleur: [0.68, 0.75, 0.83], densite: 0.00017 },
+    centre: [900, -345], rayonX: 2800, rayonZ: 550,   // le lac, même forme qu'au lac de montagne : quai nord à z ≈ 205 (derrière le ponton), rive sud à z ≈ − 895
+    // Eau d'Annecy : très claire et turquoise (un des lacs les plus purs d'Europe), fond de galets calcaires clairs.
+    eau: { absorption: [0.36, 0.055, 0.045], couleurPeuProfond: [0.010, 0.105, 0.095], couleurProfond: [0.004, 0.070, 0.075],
+           diffusion: 0.11, fond: [0.62, 0.60, 0.52], profondeur: 3.0 },
+    rive: { plage: 6, plateau: 120, fond: 22 },   // quais : déjà 3 m d'eau au pied du mur
+    quai: 1.6,                                    // m : hauteur du quai au-dessus de l'eau
+    // Vieille ville, seulement sur la rive nord (derrière le départ) : une rangée de maisons le long du quai (de « front[0] » à
+    // « front[1] » m du bord), puis des rues jusqu'à « profondeur » m ; « hauteur » : maisons du quai (m, de … à …), 3 à 5 étages.
+    // hameaux : petites maisons au bord de l'eau sur les autres rives (au pied des montagnes).
+    ville: { front: [22, 38], hauteur: [11, 17], profondeur: 520, immeubles: 650, hameaux: 90 },
+    // Montagnes : [hauteur max (m), début, fin (m de la rive)] dans chaque direction. Au sud, tout près, une montagne à falaises ;
+    // à l'est, au fond du lac, un grand sommet enneigé ; à l'ouest une longue montagne boisée ; au nord, des collines derrière la ville.
+    montagnes: { nord: [260, 1300, 3200], sud: [1000, 450, 1900], est: [1750, 600, 2400], ouest: [950, 450, 1800], collines: 60,
+                 neige: 1450, falaise: [380, 1300] },   // falaise : de quelle à quelle hauteur (m) la roche calcaire blanche affleure
+    // Pontons de bois à poteaux blancs (comme la photo de Sam) le long du quai nord : x (m) et longueur (m) vers le large.
+    pontons: [[-340, 34], [-235, 26], [-130, 40], [140, 30], [255, 38], [370, 26]],
+    // Une petite jetée de pierre protège le port des voiliers, avec un feu vert au bout. de → a : [x, z] (m) ; largeur (m).
+    jetees: [{ de: [520, 205], a: [600, -120], largeur: 6, phare: true }],
+    voiliers: 80,                                 // voiliers amarrés le long du quai et de la jetée (décor seulement)
+    brume: { couleur: [0.64, 0.74, 0.86], densite: 0.00012 },
   },
 
   // Caméra derrière le coureur.
@@ -5252,7 +5254,7 @@ const CONFIG = {
     etapes: [
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du club', pret: true },
       { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: true },     // v2-21d
-      { id: 'port', lieu: 'Port du Léman', titre: 'Coupe du monde', pret: false },           // v2-22
+      { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe du monde', pret: false },           // v2-22
     ],
     toutOuvert: false,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
   },
@@ -5602,7 +5604,7 @@ const CONFIG = {
       cygnes: [[1, 0.4, 8], [1, 0.7, 10], [2, 0.5, 8], [3, 0.4, 6], [4, 0.5, 8], [5, 0.4, 7], [6, 0.7, 9], [7, 0.4, 8], [8, 0.6, 8]],
       canards: [[1, 0.6, 13], [2, 0.5, 9], [3, 0.4, 13], [3, 0.7, 11], [4, 0.6, 13], [5, 0.6, 12], [6, 0.4, 12], [7, 0.4, 12], [8, 0.4, 10], [8, 0.7, 9]],
     },
-    // v2-22a : aperçu du port du Léman (le lieu seulement), en course libre, ouvert à tous : le tracé de la course 1 du lac,
+    // v2-22 : aperçu du port d'Annecy (le lieu, le clapot, les 2 bateaux), seulement dans le fichier de test : le tracé de la course 1 du lac,
     // contre les 4 rivaux, sans obstacles ni médailles. Les vraies courses du port arrivent dans la v2-22c.
     portEssai: {
       nom: 'Port (aperçu)', lieu: 'port', adversaires: true, viesIllimitees: false,
@@ -11928,39 +11930,43 @@ function makeLake() {
   }
   return group;
 }
-// ---------- v2-22 : île 3, le port du Léman (idée 1, Q12, R32) ----------
-// Une rade en ville : quai de pierre, immeubles, lampadaires, voiliers amarrés, deux jetées, un phare, un grand jet d'eau ;
-// des collines au nord, une longue montagne au sud, les Alpes enneigées à l'est. Tout est caché tant qu'on n'y court pas.
+// ---------- v2-22 : le port d'Annecy (idée 1, Sam, 09.12.2026) ----------
+// Un lac turquoise entre de hautes montagnes : quai de la vieille ville derrière le départ (maisons colorées à volets, toits
+// pentus), pontons de bois à poteaux blancs, voiliers, une petite jetée et son feu ; forêts, falaises calcaires blanches,
+// un sommet enneigé au fond, des hameaux au bord de l'eau. Tout est caché tant qu'on n'y court pas.
+// Part de ville (0 à 1) selon la direction de la rive : la vieille ville est sur la rive nord seulement.
+function portCityAt(nz) { return THREE.MathUtils.smoothstep(nz, 0.75, 0.92); }
 // Hauteur du terrain à la distance d (m) de la rive, dans la direction (nx, nz), au point (x, z).
 function portHeightAt(d, nx, nz, x, z, n1, n2) {
-  const K = CONFIG.port, M = K.montagnes;
-  if (d < 0.3) return -3;   // pied du mur du quai, sous l'eau
+  const K = CONFIG.port, M = K.montagnes, sm = THREE.MathUtils.smoothstep, city = portCityAt(nz);
   const wn = Math.max(0, nz), ws = Math.max(0, -nz), we = Math.max(0, nx), ww = Math.max(0, -nx), W = wn + ws + we + ww;
   const mix3 = k => (M.nord[k] * wn + M.sud[k] * ws + M.est[k] * we + M.ouest[k] * ww) / W;
   const fbm = (a, b) => 0.5 * n1(a, b) + 0.3 * n1(a * 2.03, b * 2.03) + 0.2 * n1(a * 4.1, b * 4.1);
   const ridged = (a, b) => 1 - Math.abs(2 * fbm(a, b) - 1);
-  let h = K.quai + 7 * THREE.MathUtils.smoothstep(d, 60, K.ville.profondeur);   // la ville monte doucement
-  h += M.collines * fbm(x / 700 + 3, z / 700) * THREE.MathUtils.smoothstep(d, 250, 1500);
-  h += mix3(0) * (0.45 + 0.85 * ridged(x / 1400, z / 1400)) * THREE.MathUtils.smoothstep(d, mix3(1), mix3(2));
-  h += 30 * (n2(x / 260, z / 260) - 0.5) * THREE.MathUtils.smoothstep(d, 300, 900);
+  // Bord : mur du quai (ville) ou petite grève de galets (ailleurs).
+  const quay = d < 0.3 ? -3 : K.quai + 6 * sm(d, 60, K.ville.profondeur);
+  const beach = -1.4 + 3.4 * sm(d, 0, 12) + 3 * sm(d, 12, 45);
+  let h = city * quay + (1 - city) * beach;
+  // Montagnes : elles montent vite (pentes raides, falaises), avec des crêtes et des ravins.
+  h += M.collines * fbm(x / 600 + 3, z / 600) * sm(d, 150, 900);
+  h += mix3(0) * (0.5 + 0.8 * ridged(x / 1100, z / 1100)) * sm(d, mix3(1), mix3(2));
+  h += 45 * (n2(x / 200, z / 200) - 0.5) * sm(d, 120, 600);
   return h;
 }
-// Part de ville à cet endroit (0 à 1) : pas de ville au pied des Alpes, à l'est.
-function portCityAt(nx) { return 1 - THREE.MathUtils.smoothstep(nx, 0.25, 0.6); }
 function makePort() {
   const K = CONFIG.port, M = K.montagnes, V = K.ville, group = new THREE.Group(), rnd = mulberry32(20261222);
   const n1 = makeNoise2(2031), n2 = makeNoise2(2032);
-  // Terrain : anneau autour de la rade, du mur du quai jusqu'à ≈ 5 km.
+  // Terrain : anneau autour du lac, du bord jusqu'à ≈ 5 km.
   const TS = 720, DS = [0, 0.3, 3, 8, 16, 28, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700, 880, 1100, 1350, 1650, 2000,
                         2400, 2850, 3350, 3900, 4500, 5200];
-  const pos = new Float32Array(TS * DS.length * 3), sd = new Float32Array(TS * DS.length), idx = [], shore = [];
+  const pos = new Float32Array(TS * DS.length * 3), sd = new Float32Array(TS * DS.length * 2), idx = [], shore = [];
   for (let i = 0; i < TS; i++) {
     const S = lakeShore(i / TS * Math.PI * 2, K);
     shore.push(S);
     DS.forEach((d, j) => {
       const x = S.x + S.nx * d, z = S.z + S.nz * d, k = i * DS.length + j;
       pos[k * 3] = x; pos[k * 3 + 1] = portHeightAt(d, S.nx, S.nz, x, z, n1, n2); pos[k * 3 + 2] = z;
-      sd[k] = d;   // distance à la rive (m), lue par la couleur
+      sd[k * 2] = d; sd[k * 2 + 1] = portCityAt(S.nz);   // distance à la rive (m) et part de ville, lues par la couleur
     });
   }
   for (let i = 0; i < TS; i++) {
@@ -11969,98 +11975,118 @@ function makePort() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('aShore', new THREE.BufferAttribute(sd, 1));
+  geo.setAttribute('aShore', new THREE.BufferAttribute(sd, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  // Matière calculée dans la carte graphique, comme au lac (bruit lu dans une image) : mur du quai en pierre claire,
-  // ville (pavés gris, toits et jardins en taches), puis prés, forêts, roche et neige sur les montagnes.
+  // Matière calculée dans la carte graphique, comme au lac (bruit lu dans une image) : quai de pierre et pavés de la ville,
+  // grève de galets clairs, prés et forêts, falaises calcaires blanches en bandes, neige au sommet.
   const C = CONFIG.decor.couleurs, v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const NT = CONFIG.lac.bruit, nTex = lakeNoiseTexture(NT.taille, NT.cellule);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.5 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uLakeNoise = { value: nTex };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShore;\nvarying vec3 vLP;\nvarying vec3 vWN;\nvarying float vSD;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aShore;\nvarying vec3 vLP;\nvarying vec3 vWN;\nvarying vec2 vSD;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vWN = normal; vSD = aShore;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vLP; varying vec3 vWN; varying float vSD;
+        varying vec3 vLP; varying vec3 vWN; varying vec2 vSD;
         uniform sampler2D uLakeNoise;
         float dNoise(vec2 p) { return texture2D(uLakeNoise, p * ${(1 / (NT.taille / NT.cellule)).toFixed(6)}).r; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
-          vec2 p = vLP.xz; float y = vLP.y;
+          vec2 p = vLP.xz; float y = vLP.y, d = vSD.x, city = vSD.y;
           float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
           float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
-          // Montagnes : forêts, prés, roche, neige (comme au lac).
+          // Forêts (feuillus bruns d'hiver mêlés de sapins) et prés.
           float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
-          vec3 forest = mix(${v3(C.foretSombre)} * vec3(0.9, 0.9, 1.0), ${v3(C.foretClaire)} * vec3(0.8, 0.85, 0.8), smoothstep(0.35, 0.75, canopy));
+          vec3 forest = mix(${v3(C.foretSombre)} * vec3(1.0, 0.95, 0.9), ${v3(C.foretClaire)} * vec3(0.85, 0.8, 0.7), smoothstep(0.35, 0.75, canopy));
+          forest = mix(forest, vec3(0.045, 0.030, 0.018), smoothstep(0.55, 0.75, n1) * 0.6);   // feuillus en hiver
           forest *= 0.75 + 0.5 * (n2 * 0.6 + n4 * 0.4);
-          vec3 meadow = mix(vec3(0.034, 0.050, 0.014), vec3(0.062, 0.074, 0.024), n1);
-          vec3 col = mix(meadow, forest, smoothstep(0.42, 0.6, canopy + slope * 0.4));
-          float band = 0.35 + 0.65 * dNoise(vec2(n0 * 5.0 + p.x * 0.002, (y + (n1 - 0.5) * 60.0) / 26.0));
-          vec3 rock = mix(${v3(C.rocheSombre)}, ${v3(C.rocheClaire)} * 1.3, smoothstep(0.2, 0.85, band)) * (0.8 + 0.3 * n2);
-          col = mix(col, rock, smoothstep(0.55, 0.75, slope + (n1 - 0.5) * 0.3) * smoothstep(60.0, 160.0, y));
-          float snow = smoothstep(${(M.neige - 120).toFixed(1)}, ${(M.neige + 80).toFixed(1)}, y + (n0 - 0.5) * 300.0 + (n2 - 0.5) * 90.0) * (1.0 - smoothstep(0.6, 0.85, slope));
+          vec3 meadow = mix(vec3(0.036, 0.052, 0.016), vec3(0.066, 0.078, 0.026), n1);
+          vec3 col = mix(meadow, forest, smoothstep(0.38, 0.55, canopy + slope * 0.5) * smoothstep(8.0, 30.0, y));
+          // Falaises calcaires : roche claire en bandes horizontales, là où la pente est raide.
+          // Falaises : une ceinture de parois claires sur le haut des montagnes (entre falaise[0] et falaise[1] m), plus nette là
+          // où ça monte raide, déchirée par endroits par la forêt (grandes taches de bruit). Bandes douces et traits sombres.
+          float band = 0.5 + 0.5 * sin((y + (n0 - 0.5) * 140.0 + (n2 - 0.5) * 60.0) * 0.035);
+          vec3 lime = mix(vec3(0.14, 0.138, 0.125), vec3(0.21, 0.205, 0.185), band * 0.5 + n2 * 0.5) * (0.85 + 0.3 * n1);
+          lime *= 1.0 - 0.3 * smoothstep(0.7, 0.8, n4);   // fissures et éboulis
+          float belt = smoothstep(${(M.falaise[0]).toFixed(1)}, ${(M.falaise[0] + 150).toFixed(1)}, y + (n0 - 0.5) * 200.0) * (1.0 - smoothstep(${M.falaise[1].toFixed(1)}, ${(M.falaise[1] + 250).toFixed(1)}, y));
+          float cliff = belt * smoothstep(0.18, 0.38, slope + (n1 - 0.5) * 0.25) * smoothstep(0.4, 0.58, n0 + 0.15);
+          col = mix(col, lime, cliff * 0.9);
+          float snow = smoothstep(${(M.neige - 120).toFixed(1)}, ${(M.neige + 80).toFixed(1)}, y + (n0 - 0.5) * 250.0 + (n2 - 0.5) * 80.0) * (1.0 - smoothstep(0.65, 0.88, slope));
           col = mix(col, vec3(0.86, 0.89, 0.94) * (0.9 + 0.1 * n2), snow);
-          // Ville : pavés et toits gris, rues sombres, quelques jardins ; elle s'efface au pied des montagnes.
-          vec3 town = mix(vec3(0.10, 0.098, 0.092), vec3(0.20, 0.19, 0.175), n4) * (0.75 + 0.5 * n2);
-          town = mix(town, meadow * 1.2, smoothstep(0.62, 0.72, n1) * 0.8);
-          col = mix(col, town, (1.0 - smoothstep(${(V.profondeur * 0.7).toFixed(1)}, ${(V.profondeur * 1.3).toFixed(1)}, vSD)) * (1.0 - smoothstep(25.0, 60.0, y)));
-          // Promenade du quai (dalles claires), puis le mur de pierre qui plonge dans l'eau.
-          vec3 dalle = vec3(0.30, 0.28, 0.25) * (0.85 + 0.25 * n4);
-          col = mix(col, dalle, 1.0 - smoothstep(14.0, 18.0, vSD));
-          vec3 mur = mix(vec3(0.26, 0.24, 0.20), vec3(0.36, 0.34, 0.30), n4) * (0.8 + 0.2 * step(0.5, fract(y * 1.6)));
+          // Grève de galets clairs au bord (hors de la ville).
+          vec3 galets = mix(vec3(0.30, 0.29, 0.26), vec3(0.45, 0.44, 0.40), n4) * (0.85 + 0.2 * n2);
+          col = mix(col, galets, (1.0 - smoothstep(6.0, 14.0, d)) * (1.0 - city));
+          // Ville (rive nord) : pavés, toits et jardins en taches ; promenade du quai ; mur de pierre qui plonge dans l'eau.
+          vec3 town = mix(vec3(0.10, 0.095, 0.088), vec3(0.20, 0.185, 0.165), n4) * (0.75 + 0.5 * n2);
+          town = mix(town, meadow * 1.3, smoothstep(0.60, 0.70, n1) * 0.8);
+          float inTown = city * (1.0 - smoothstep(${(V.profondeur * 0.7).toFixed(1)}, ${(V.profondeur * 1.3).toFixed(1)}, d)) * (1.0 - smoothstep(25.0, 60.0, y));
+          col = mix(col, town, inTown);
+          vec3 dalle = vec3(0.32, 0.30, 0.27) * (0.85 + 0.25 * n4);
+          col = mix(col, dalle, city * (1.0 - smoothstep(14.0, 18.0, d)));
+          vec3 mur = mix(vec3(0.28, 0.26, 0.22), vec3(0.38, 0.36, 0.31), n4) * (0.8 + 0.2 * step(0.5, fract(y * 1.6)));
           mur = mix(mur * 0.45, mur, smoothstep(-0.2, 0.5, y));   // mouillé en bas
-          col = mix(col, mur, 1.0 - smoothstep(0.25, 0.6, vSD));
+          col = mix(col, mur, city * (1.0 - smoothstep(0.25, 0.6, d)));
           diffuseColor.rgb = col;
         }`);
   };
   const terrain = new THREE.Mesh(geo, mat);
   group.add(terrain);
-  reflectInclude(terrain);
+  reflectInclude(terrain);   // les montagnes se reflètent dans le lac
   const nearShore = (x, north) => {   // point de la rive nord (ou sud) le plus proche de x
     let best = null;
     for (const S of shore) if ((north ? S.nz > 0.7 : S.nz < -0.7) && (!best || Math.abs(S.x - x) < Math.abs(best.x - x))) best = S;
     return best;
   };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p3 = new THREE.Vector3(), cl = new THREE.Color();
-  // Immeubles : une boîte (murs) et un toit à la Mansart par immeuble, en 2 grands lots (2 appels de dessin). Les fenêtres
-  // sont dessinées par la carte graphique (pas de géométrie) : étages de 3,1 m, rez plus haut, fenêtres tous les 2,5 m.
+  // Maisons : une boîte (murs) et un toit à deux pans par maison, en 2 grands lots (2 appels de dessin). Fenêtres et volets
+  // dessinés par la carte graphique (pas de géométrie) : étages de 3 m, rez plus haut, une fenêtre tous les 2,4 m.
   const spots = [];
   const tryBuilding = (x, z, rot, w, dp, h, y) => {
     if (spots.some(b => Math.abs(b.x - x) < (b.w + w) * 0.45 && Math.abs(b.z - z) < (b.d + dp) * 0.45)) return;
     if (Math.abs(x + 4) < 22 && z > 150 && z < 330) return;   // la rue en face de la passerelle reste libre
     spots.push({ x, z, rot, w, d: dp, h, y });
   };
-  // 1. Le front du quai : une rangée presque continue, face à l'eau, sur les deux rives.
+  // 1. Le front du quai : une rangée presque continue, face à l'eau.
   for (const S of shore) {
-    if (Math.abs(S.nz) < 0.7 || rnd() < 0.25) continue;
-    const city = portCityAt(S.nx); if (rnd() > city) continue;
-    const d = V.front[0] + rnd() * 4, w = 16 + rnd() * 14, dp = 16 + rnd() * 8;
+    if (portCityAt(S.nz) < 0.5 || rnd() < 0.2) continue;
+    const d = V.front[0] + rnd() * 4, w = 10 + rnd() * 10, dp = 11 + rnd() * 6;
     const x = S.x + S.nx * (d + dp / 2), z = S.z + S.nz * (d + dp / 2);
     tryBuilding(x, z, Math.atan2(S.nx, S.nz), w, dp, V.hauteur[0] + rnd() * (V.hauteur[1] - V.hauteur[0]), portHeightAt(d, S.nx, S.nz, x, z, n1, n2));
   }
-  // 2. Les pâtés de maisons derrière : moins hauts en s'éloignant du lac.
+  // 2. Les rues derrière : maisons un peu plus basses en s'éloignant du lac.
   for (let tries = 0; spots.length < V.immeubles && tries < V.immeubles * 8; tries++) {
     const S = shore[Math.floor(rnd() * shore.length)];
-    if (Math.abs(S.nz) < 0.5 || rnd() > portCityAt(S.nx)) continue;
-    const d = V.front[1] + 12 + Math.pow(rnd(), 1.4) * (V.profondeur - V.front[1]);
-    const x = S.x + S.nx * d + (rnd() - 0.5) * 30, z = S.z + S.nz * d + (rnd() - 0.5) * 30;
-    const far = d / V.profondeur, h = (10 + rnd() * 18) * (1 - 0.45 * far) * (rnd() < 0.06 ? 1.8 : 1);
-    tryBuilding(x, z, Math.atan2(S.nx, S.nz) + (rnd() < 0.3 ? Math.PI / 2 : 0), 14 + rnd() * 20, 14 + rnd() * 16, h, portHeightAt(d, S.nx, S.nz, x, z, n1, n2));
+    if (rnd() > portCityAt(S.nz)) continue;
+    const d = V.front[1] + 8 + Math.pow(rnd(), 1.3) * (V.profondeur - V.front[1]);
+    const x = S.x + S.nx * d + (rnd() - 0.5) * 24, z = S.z + S.nz * d + (rnd() - 0.5) * 24;
+    const far = d / V.profondeur, h = (8 + rnd() * 9) * (1 - 0.3 * far);
+    tryBuilding(x, z, Math.atan2(S.nx, S.nz) + (rnd() < 0.3 ? Math.PI / 2 : 0), 9 + rnd() * 10, 10 + rnd() * 8, h, portHeightAt(d, S.nx, S.nz, x, z, n1, n2));
+  }
+  // 3. Hameaux au bord de l'eau sur les autres rives, là où le terrain est encore plat.
+  for (let tries = 0, n = 0; n < V.hameaux && tries < V.hameaux * 30; tries++) {
+    const S = shore[Math.floor(rnd() * shore.length)];
+    if (portCityAt(S.nz) > 0.1) continue;
+    const d = 18 + rnd() * 40, x = S.x + S.nx * d, z = S.z + S.nz * d;
+    const y0 = portHeightAt(d - 5, S.nx, S.nz, x, z, n1, n2), y1 = portHeightAt(d + 5, S.nx, S.nz, x, z, n1, n2);
+    if (Math.abs(y1 - y0) > 3 || Math.hypot(x, z) < 400) continue;   // pas dans la pente, pas près du parcours
+    const before = spots.length;
+    tryBuilding(x, z, Math.atan2(S.nx, S.nz) + (rnd() - 0.5) * 0.3, 8 + rnd() * 5, 8 + rnd() * 4, 6 + rnd() * 4, Math.min(y0, y1));
+    if (spots.length > before) n++;
   }
   {
     const gw = geoBuilder(), gr = geoBuilder(), white = new THREE.Color(1, 1, 1);
-    gw.box(-0.5, -0.12, -0.5, 0.5, 1, 0.5, white, 1, false, 'xXzZY');   // le haut sert aux toits plats
-    // Toit à la Mansart : brisis raide (70°) puis terrasson presque plat ; hauteur 1 = un étage et demi.
-    const o = 0.02, s = 0.2;
-    const B = [[-0.5 - o, 0, -0.5 - o], [0.5 + o, 0, -0.5 - o], [0.5 + o, 0, 0.5 + o], [-0.5 - o, 0, 0.5 + o]];
-    const T = [[-0.5 + s, 0.75, -0.5 + s], [0.5 - s, 0.75, -0.5 + s], [0.5 - s, 0.75, 0.5 - s], [-0.5 + s, 0.75, 0.5 - s]];
-    for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; gr.quad(B[k2], B[k], T[k], T[k2], white, [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-    gr.quad(T[3], T[2], T[1], T[0], white, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    gw.box(-0.5, -0.12, -0.5, 0.5, 1, 0.5, white, 1, false, 'xXzZ');
+    // Toit à deux pans (faîte le long de x), qui déborde un peu ; hauteur 1 = la moitié de la largeur de la maison environ.
+    const o = 0.06;
+    gr.quad([-0.5 - o, 0, 0.5 + o], [0.5 + o, 0, 0.5 + o], [0.5 + o, 1, 0], [-0.5 - o, 1, 0], white, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    gr.quad([0.5 + o, 0, -0.5 - o], [-0.5 - o, 0, -0.5 - o], [-0.5 - o, 1, 0], [0.5 + o, 1, 0], white, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    gr.tri([-0.5, 0, -0.5], [-0.5, 0, 0.5], [-0.5, 1, 0], white, [[0, 0], [1, 0], [0.5, 1]]);   // pignons
+    gr.tri([0.5, 0, 0.5], [0.5, 0, -0.5], [0.5, 1, 0], white, [[0, 0], [1, 0], [0.5, 1]]);
     const wg = gw.build(), rg = gr.build();
-    const wMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    const wMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
     wMat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying vec3 vWNb;\nvarying float vBase;')
@@ -12075,80 +12101,88 @@ function makePort() {
         .replace('#include <color_fragment>', `#include <color_fragment>
           {
             vec3 nb = normalize(vWNb);
-            if (abs(nb.y) < 0.5) {
-              vec2 tg = normalize(vec2(-nb.z, nb.x));
-              float u = dot(vWP.xz, tg) / 2.5, v = vWP.y - vBase;
-              float fl = (v - 4.2) / 3.1;   // étages au-dessus du rez
-              vec2 cell = vec2(floor(u), floor(fl));
-              vec2 f = vec2(fract(u), fract(fl));
-              // Fenêtre : 1,1 × 1,7 m dans une case de 2,5 × 3,1 m ; vitrines au rez (plus larges, plus sombres).
-              float win = step(0.28, f.x) * step(f.x, 0.72) * step(0.22, f.y) * step(f.y, 0.77) * step(0.0, fl);
-              float shop = step(0.1, fract(u * 0.5)) * step(fract(u * 0.5), 0.9) * step(0.4, v) * step(v, 3.6);
-              float cornice = (1.0 - step(0.06, f.y)) * step(0.0, fl);
-              // Au loin, les fenêtres deviennent trop petites pour l'écran : on passe à leur teinte moyenne (pas de moiré).
-              float far = smoothstep(0.25, 0.7, max(fwidth(u), fwidth(fl)));
-              float h = hash12(cell + floor(vBase * 7.0));
-              vec3 glass = mix(vec3(0.018, 0.024, 0.032), vec3(0.06, 0.075, 0.09), h);
-              vec3 wall = diffuseColor.rgb * (1.0 - 0.25 * cornice);
-              vec3 near = mix(wall, glass, max(win, shop * 0.9));
-              vec3 avg = mix(diffuseColor.rgb, glass, 0.2);
-              diffuseColor.rgb = mix(near, avg, far);
-            } else {
-              diffuseColor.rgb *= 0.35;   // toit plat : gravier sombre
-            }
+            vec2 tg = normalize(vec2(-nb.z, nb.x));
+            float u = dot(vWP.xz, tg) / 2.4, v = vWP.y - vBase;
+            float fl = (v - 3.8) / 3.0;   // étages au-dessus du rez
+            vec2 cell = vec2(floor(u), floor(fl));
+            vec2 f = vec2(fract(u), fract(fl));
+            // Fenêtre 0,9 × 1,5 m, volets de chaque côté (couleur par maison), arcades sombres au rez.
+            float row = step(0.2, f.y) * step(f.y, 0.7) * step(0.0, fl);
+            float win = step(0.34, f.x) * step(f.x, 0.66) * row;
+            float shut = (step(0.2, f.x) * step(f.x, 0.33) + step(0.67, f.x) * step(f.x, 0.8)) * row;
+            float shop = step(0.12, fract(u * 0.5)) * step(fract(u * 0.5), 0.88) * step(0.3, v) * step(v, 3.2);
+            float far = smoothstep(0.25, 0.7, max(fwidth(u), fwidth(fl)));
+            float hb = hash12(vec2(floor(vBase * 13.0), floor(vWP.x * 0.05 + vWP.z * 0.07)));
+            vec3 shutCol = hb < 0.35 ? vec3(0.03, 0.09, 0.05) : hb < 0.6 ? vec3(0.11, 0.06, 0.03) : hb < 0.8 ? vec3(0.06, 0.08, 0.11) : vec3(0.42, 0.40, 0.36);
+            vec3 glass = mix(vec3(0.016, 0.02, 0.026), vec3(0.05, 0.06, 0.075), hash12(cell + floor(vBase * 7.0)));
+            vec3 near = mix(diffuseColor.rgb, shutCol, shut);
+            near = mix(near, glass, max(win, shop * 0.85));
+            vec3 avg = mix(mix(diffuseColor.rgb, shutCol, 0.18), glass, 0.15);
+            diffuseColor.rgb = mix(near, avg, far);
           }`);
     };
-    const rMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    const rMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
     const walls = new THREE.InstancedMesh(wg, wMat, spots.length), roofs = new THREE.InstancedMesh(rg, rMat, spots.length);
-    const wallCols = [[0.36, 0.31, 0.22], [0.27, 0.27, 0.25], [0.34, 0.22, 0.11], [0.36, 0.25, 0.20], [0.42, 0.40, 0.36], [0.22, 0.22, 0.18], [0.30, 0.27, 0.23], [0.40, 0.33, 0.20], [0.18, 0.19, 0.20]];   // couleurs « linéaires » (pierre, crème, ocre, rose, gris)
-    const roofCols = [[0.055, 0.06, 0.07], [0.04, 0.045, 0.055], [0.07, 0.072, 0.075], [0.09, 0.17, 0.13]];
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    // Façades d'Annecy : ocre, rose, jaune, vert d'eau, crème, terre cuite, blanc cassé (couleurs « linéaires »).
+    const wallCols = [[0.55, 0.36, 0.13], [0.56, 0.30, 0.24], [0.60, 0.48, 0.24], [0.32, 0.42, 0.33], [0.58, 0.51, 0.38], [0.46, 0.21, 0.10], [0.62, 0.60, 0.54], [0.36, 0.38, 0.42], [0.52, 0.40, 0.30]];
+    const roofCols = [[0.050, 0.050, 0.055], [0.085, 0.045, 0.030], [0.065, 0.062, 0.066], [0.11, 0.055, 0.035]];
     spots.forEach((b, i) => {
-      const y = b.y;
       e.set(0, b.rot, 0); q.setFromEuler(e);
-      p3.set(b.x, y, b.z); sc.set(b.w, b.h, b.d); m4.compose(p3, q, sc); walls.setMatrixAt(i, m4);   // la boîte descend un peu sous le sol
-      const mans = b.h > 12 && rnd() < 0.8;
-      if (mans) { p3.set(b.x, y + b.h, b.z); sc.set(b.w, 4.6, b.d); m4.compose(p3, q, sc); roofs.setMatrixAt(i, m4); }
-      else roofs.setMatrixAt(i, zero);
+      p3.set(b.x, b.y, b.z); sc.set(b.w, b.h, b.d); m4.compose(p3, q, sc); walls.setMatrixAt(i, m4);   // la boîte descend un peu sous le sol
+      p3.set(b.x, b.y + b.h, b.z); sc.set(b.w, Math.min(b.w, b.d) * 0.42, b.d); m4.compose(p3, q, sc); roofs.setMatrixAt(i, m4);
       walls.setColorAt(i, cl.setRGB(...wallCols[Math.floor(rnd() * wallCols.length)]));
-      roofs.setColorAt(i, cl.setRGB(...roofCols[rnd() < 0.08 ? 3 : Math.floor(rnd() * 3)]));
+      roofs.setColorAt(i, cl.setRGB(...roofCols[Math.floor(rnd() * roofCols.length)]));
     });
     group.add(walls, roofs);
     reflectInclude(walls); reflectInclude(roofs);
   }
-  // Lampadaires le long des quais nord (près du départ), tous les 16 m.
+  // Lampadaires le long du quai, tous les 16 m.
   {
     const g = geoBuilder(), dark = new THREE.Color(0.02, 0.022, 0.025), lamp = new THREE.Color(0.9, 0.85, 0.7);
     g.box(-0.08, 0, -0.08, 0.08, 4.2, 0.08, dark, 1, false, 'xXzZ');
     g.box(-0.25, 4.2, -0.25, 0.25, 4.7, 0.25, lamp, 1, false, 'xXzZyY');
     const lg = g.build(), L = [];
-    for (let x = -700; x <= 900; x += 16) { const S = nearShore(x, true); if (S && Math.abs(x + 4) > 6) L.push([S.x + S.nx * 3, S.z + S.nz * 3]); }
+    for (let x = -700; x <= 500; x += 16) { const S = nearShore(x, true); if (S && Math.abs(x + 4) > 6) L.push([S.x + S.nx * 3, S.z + S.nz * 3]); }
     const lamps = new THREE.InstancedMesh(lg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), L.length);
     L.forEach(([x, z], i) => { m4.makeTranslation(x, K.quai, z); lamps.setMatrixAt(i, m4); });
     group.add(lamps);
   }
-  // Jetées de pierre (un mur de 7 m de large) ; phare blanc à bande verte au bout de la jetée nord.
+  // Pontons de bois à poteaux blancs (photo de Sam) : planches grises, deux rangs de poteaux, le haut peint en blanc.
+  {
+    const g = geoBuilder(), plank = new THREE.Color(0.30, 0.25, 0.19), post = new THREE.Color(0.16, 0.12, 0.08), paint = new THREE.Color(0.75, 0.75, 0.72);
+    for (const [x, len] of K.pontons) {
+      const S = nearShore(x, true); if (!S) continue;
+      const z0 = S.z + 1, z1 = S.z - len, hw = 1.1;
+      g.box(x - hw, 0.55, z1, x + hw, 0.7, z0, plank, 1.2, false, 'xXzZY');
+      for (let z = z1 + 0.2; z < z0; z += 3.2) for (const sx of [-1, 1]) {
+        g.box(x + sx * (hw + 0.02) - 0.13, -1.5, z - 0.13, x + sx * (hw + 0.02) + 0.13, 0.85, z + 0.13, post, 1, true, 'xXzZ');
+        g.box(x + sx * (hw + 0.02) - 0.14, 0.85, z - 0.14, x + sx * (hw + 0.02) + 0.14, 1.25, z + 0.14, paint, 1, true, 'xXzZY');
+      }
+      addPontoon(x, z0, x, z1, hw + 0.2, 'port');   // on ne passe pas à travers un ponton
+    }
+    const mesh = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+    group.add(mesh); reflectInclude(mesh);
+  }
+  // Jetée de pierre ; petit feu blanc à tête verte au bout.
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   for (const J of K.jetees) {
     const [ax, az] = J.de, [bx, bz] = J.a, L = Math.hypot(bx - ax, bz - az), g = geoBuilder();
-    const c1 = new THREE.Color(0.30, 0.28, 0.24), c2 = new THREE.Color(0.20, 0.19, 0.17);
-    g.box(0, -3, -J.largeur / 2, L, 1.5, J.largeur / 2, c1, 2, false, 'xXzZY');
-    g.box(0, 1.5, J.largeur / 2 - 0.6, L, 2.3, J.largeur / 2, c2, 2, false, 'xXzZY');   // parapet côté large
+    const c1 = new THREE.Color(0.34, 0.32, 0.28), c2 = new THREE.Color(0.24, 0.23, 0.20);
+    g.box(0, -3, -J.largeur / 2, L, 1.3, J.largeur / 2, c1, 2, false, 'xXzZY');
+    g.box(0, 1.3, J.largeur / 2 - 0.5, L, 2.0, J.largeur / 2, c2, 2, false, 'xXzZY');   // parapet côté large
     if (J.phare) {
-      g.box(L - 3, 1.5, -2, L + 2, 1.9, 2, c2, 2, false, 'xXzZY');
+      g.box(L - 3, 1.3, -2, L + 2, 1.7, 2, c2, 2, false, 'xXzZY');
       const w = new THREE.Color(0.75, 0.74, 0.70), gr = new THREE.Color(0.02, 0.20, 0.06);
-      g.box(L - 1.4, 1.9, -1.4, L + 1.4, 9.5, 1.4, w, 2, false, 'xXzZ');
-      g.box(L - 1.6, 9.5, -1.6, L + 1.6, 12, 1.6, gr, 2, false, 'xXzZY');
-    } else {
-      g.box(L - 6, 1.5, -6, L + 6, 1.9, 6, c2, 2, false, 'xXzZY');   // la petite plate-forme du jet d'eau
+      g.box(L - 1.1, 1.7, -1.1, L + 1.1, 7.5, 1.1, w, 2, false, 'xXzZ');
+      g.box(L - 1.3, 7.5, -1.3, L + 1.3, 9.5, 1.3, gr, 2, false, 'xXzZY');
     }
     const mesh = new THREE.Mesh(g.build(), stone);
     mesh.position.set(ax, 0, az); mesh.rotation.y = -Math.atan2(bz - az, bx - ax);
     group.add(mesh); reflectInclude(mesh);
-    addPontoon(ax, az, bx, bz, J.largeur / 2, 'port');   // on ne passe pas à travers une jetée (comme les pontons)
+    addPontoon(ax, az, bx, bz, J.largeur / 2, 'port');   // on ne passe pas à travers une jetée
   }
   // Voiliers amarrés : coque blanche, pont en bois, bâche bleue sur la bôme, mât de 11 m. Le long du quai nord (de part et
-  // d'autre du départ, loin des parcours) et du côté port de la jetée nord.
+  // d'autre du départ, loin des parcours) et du côté port de la jetée.
   {
     const g = geoBuilder(), hull = new THREE.Color(1, 1, 1), deck = new THREE.Color(0.25, 0.17, 0.10), mast = new THREE.Color(0.55, 0.56, 0.58), cover = new THREE.Color(0.02, 0.06, 0.16);
     const Lb = 4.2, Bb = 1.4;   // demi-longueur, demi-largeur (m)
@@ -12180,50 +12214,6 @@ function makePort() {
     });
     group.add(boats); reflectInclude(boats);
   }
-  group.add(makeJetEau());
-  return group;
-}
-// Le jet d'eau : une colonne blanche qui monte, et son panache de gouttes qui retombe en s'élargissant du côté du vent.
-// Transparent, sans ombre ; la carte graphique le fait scintiller (bruit qui monte avec le temps).
-function makeJetEau() {
-  const J = CONFIG.port.jetEau, group = new THREE.Group();
-  const lean = new THREE.Vector2(-0.5, -0.87);   // le vent pousse le panache vers le sud-ouest (vers la droite, vu du départ)
-  const make = (rTop, rBot, alpha, skew, seed) => {
-    const g = new THREE.CylinderGeometry(rTop, rBot, J.hauteur, 20, 24, true);
-    g.translate(0, J.hauteur / 2 + 1.9, 0);
-    const P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) {
-      const t = 1 - (P.getY(i) - 1.9) / J.hauteur;   // 0 en haut, 1 en bas
-      P.setX(i, P.getX(i) + lean.x * skew * t * t); P.setZ(i, P.getZ(i) + lean.y * skew * t * t);
-    }
-    g.computeVertexNormals();
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 2.05, 2.15), transparent: true, depthWrite: false, side: THREE.DoubleSide });   // > 1 : blanc éclatant au soleil
-    m.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = decor.time;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vJN;\nvarying vec3 vJV;\nvarying vec2 vJUv;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvJUv = uv;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvJN = normalize(normalMatrix * normal); vJV = normalize(-mvPosition.xyz);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          uniform float uTime; varying vec3 vJN; varying vec3 vJV; varying vec2 vJUv;
-          float jh(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }
-          float jn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(jh(i), jh(i + vec2(1, 0)), f.x), mix(jh(i + vec2(0, 1)), jh(i + vec2(1, 1)), f.x), f.y); }`)
-        .replace('#include <alphatest_fragment>', `
-          float edge = 0.35 + 0.65 * abs(dot(normalize(vJN), normalize(vJV)));
-          float n = 0.6 * jn(vec2(vJUv.x * 18.0, vJUv.y * 30.0 - uTime * ${(1.6 + seed).toFixed(2)})) + 0.4 * jn(vec2(vJUv.x * 41.0, vJUv.y * 70.0 - uTime * 2.7));
-          // uv.y : 0 en bas, 1 en haut. Le panache est surtout dense en haut, là où l'eau se disperse ; la colonne, partout.
-          float up = ${skew > 10 ? 'smoothstep(0.1, 0.85, vJUv.y)' : '1.0'};
-          diffuseColor.a = ${alpha.toFixed(2)} * edge * up * (0.35 + 0.85 * n) * smoothstep(0.0, 0.06, vJUv.y) * smoothstep(1.0, 0.93, vJUv.y);
-          #include <alphatest_fragment>`);
-    };
-    const mesh = new THREE.Mesh(g, m);
-    mesh.renderOrder = 3;
-    return mesh;
-  };
-  group.add(make(0.9, 1.5, 1.0, 4, 0.0));                    // la colonne
-  group.add(make(7, J.panache * 0.55, 0.6, J.panache, 0.8));  // le panache qui retombe
-  group.position.set(J.x, 0, J.z);
-  reflectInclude(group);
   return group;
 }
 // Change de lieu : décor, eau (couleurs et carte du fond), brume, poissons. Appelée au départ d'une course et dans les menus.
@@ -12614,7 +12604,7 @@ function courseLabel(key) {
   if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
   if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
   if (LAC.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-21c
-  if (key === 'portEssai') return 'Port du Léman (aperçu)';   // v2-22a
+  if (key === 'portEssai') return 'Port d\'Annecy (aperçu)';   // v2-22
   return (courseOpen('course3') ? '' : '🔒 ') + 'Course 3' + med;
 }
 function courseInfo(key) {
@@ -12625,7 +12615,7 @@ function courseInfo(key) {
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
   recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightOf(key) === 'coucher' ? ', au coucher du soleil' : ''}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
-  if (key === 'portEssai') return `Aperçu du port du Léman, l'étape 3 de la carrière : eau bleue, quais, immeubles, voiliers, jet d'eau. Le tracé de la course 1 du lac, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment.<br>Pas de médaille ni d'étoile : les vraies courses du port arrivent bientôt.<br>${recTxt}`;   // v2-22a
+  if (key === 'portEssai') return `Aperçu du port d'Annecy : eau turquoise, vieille ville, pontons de bois, voiliers, montagnes à falaises. Clapot et 2 bateaux de passage. Le tracé de la course 1 du lac, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment.<br>Pas de médaille ni d'étoile : les vraies courses du port arrivent bientôt.<br>${recTxt}`;   // v2-22a
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
     if (!courseOpen(key)) return 'Termine l\'entraînement pour débloquer la course 1.';
