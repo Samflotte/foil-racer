@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21d Championnat d\'Europe – 09.12.2026',
+  version: 'V2 v2-21e Lac plus léger et banc d\'essai – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5035,6 +5035,7 @@ const CONFIG = {
     // quelle distance de la rive (m) montent les grands sommets (hauteur max au nord, au sud, à l'est, à l'ouest).
     montagnes: { collines: 520, montee: 450, loin: [1200, 4200], nord: 900, sud: 1500, est: 1400, ouest: 300, village: 130, neige: 1250 },
     sapins: 2200,       // nombre de sapins sur les pentes
+    bruit: { taille: 512, cellule: 4 },   // v2-21e : image du bruit des montagnes (points de côté, points par cellule : 128 cellules avant que le motif se répète)
     chalets: 42,        // chalets du village, sur la rive nord
     brume: { couleur: [0.66, 0.74, 0.82], densite: 0.00016 },
   },
@@ -5205,7 +5206,7 @@ const CONFIG = {
       { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: true },     // v2-21d
       { id: 'port', lieu: 'Port du Léman', titre: 'Coupe du monde', pret: false },           // v2-22
     ],
-    toutOuvert: false,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
+    toutOuvert: true,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -8901,6 +8902,7 @@ const WATER_FRAGMENT = /* glsl */`
     vec3 sand = uSand * (0.78 + 0.28 * grain + 0.12 * ripples);
     // Sable presque blanc sur les bancs peu profonds ; patates de corail sombres sur le fond moyen (2a).
     sand = mix(sand, uSandBank * (0.85 + 0.2 * grain), smoothstep(1.6, 0.5, depth));
+    #if LAC == 0   // v2-21e : pas de corail au lac, la carte graphique saute tout ce calcul
     if (dist < 260.0 && depth > 1.0 && depth < 18.0) {
       float coralN = texture2D(uDetail, floorPos * 0.011 + vec2(0.31, 0.77)).a * 0.65 + texture2D(uDetail, floorPos * 0.037).a * 0.35;
       float coral = smoothstep(1.0 - uCoral - 0.03, 1.0 - uCoral + 0.03, coralN) * smoothstep(1.0, 2.0, depth) * (1.0 - smoothstep(10.0, 18.0, depth));
@@ -8923,6 +8925,7 @@ const WATER_FRAGMENT = /* glsl */`
         sand = mix(sand, uCoralColor * (0.7 + 0.6 * ripples), coral);
       #endif
     }
+    #endif
     float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
     float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
     #if CAUSTICS_HQ
@@ -11532,6 +11535,28 @@ function lakeShore(t) {
   const L = Math.hypot(nx, nz) || 1;
   return { x, z, nx: nx / L, nz: nz / L };
 }
+// v2-21e : image de « bruit doux » pour le terrain du lac (taille × taille points, une cellule = « cellule » points).
+// Des valeurs au hasard aux coins des cellules, adoucies entre elles comme l'ancien calcul (courbe en S) ; l'image se répète
+// sans couture. Three.js tire au hasard le nom interne de chaque objet créé : on lui prête un hasard à part (comme setupReflection),
+// pour que les courses restent exactement celles d'avant.
+function lakeNoiseTexture(size, cell) {
+  const n = size / cell, rnd = mulberry32(20261209), v = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) v[i] = rnd();
+  const data = new Uint8Array(size * size * 4), sm = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell), fx = sm((x % cell) / cell), fy = sm((y % cell) / cell);
+    const a = v[gy * n + gx], b = v[gy * n + (gx + 1) % n], c = v[((gy + 1) % n) * n + gx], d = v[((gy + 1) % n) * n + (gx + 1) % n];
+    const h = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy, k = (y * size + x) * 4;
+    data[k] = data[k + 1] = data[k + 2] = Math.round(h * 255); data[k + 3] = 255;
+  }
+  const r = Math.random; let q = 0.5; Math.random = () => (q = (q * 9301 + 0.49297) % 1);
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  Math.random = r;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
 function makeLake() {
   const K = CONFIG.lac, M = K.montagnes, group = new THREE.Group(), n1 = makeNoise2(2021), n2 = makeNoise2(2022), rnd = mulberry32(20261221);
   const fbm = (x, z) => 0.5 * n1(x, z) + 0.3 * n1(x * 2.03, z * 2.03) + 0.2 * n1(x * 4.1, z * 4.1);
@@ -11574,29 +11599,32 @@ function makeLake() {
   geo.computeVertexNormals();
   // Matière calculée dans la carte graphique (comme la montagne du lagon) : graviers au bord, prés, forêt de sapins avec
   // ses cimes, roche en strates dans les pentes raides, neige en haut (décembre). Les fins détails s'effacent au loin.
+  // v2-21e (mesure de Sam du 09.12.2026 ratée au lac) : le « bruit » qui fait les taches n'est plus recalculé pour chaque
+  // point de l'écran (24 sinus par point) : il est lu dans une petite image calculée une fois au chargement (lakeNoiseTexture).
+  // La carte graphique l'adoucit d'elle-même au loin (mipmaps), ce qui remplace aussi le calcul des fins détails qui s'effacent.
   const C = CONFIG.decor.couleurs, v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
+  const NT = CONFIG.lac.bruit, nTex = lakeNoiseTexture(NT.taille, NT.cellule);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.5 });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLakeNoise = { value: nTex };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vWN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vWN = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vLP; varying vec3 vWN;
-        float dHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float dNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(dHash(i), dHash(i + vec2(1, 0)), u.x), mix(dHash(i + vec2(0, 1)), dHash(i + vec2(1, 1)), u.x), u.y); }`)
+        uniform sampler2D uLakeNoise;
+        // Bruit doux entre 0 et 1, une « cellule » par unité de p (comme l'ancien calcul), lu dans l'image.
+        float dNoise(vec2 p) { return texture2D(uLakeNoise, p * ${(1 / (NT.taille / NT.cellule)).toFixed(6)}).r; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 p = vLP.xz; float y = vLP.y;
-          float fw = max(length(fwidth(vLP)), 0.001);
-          float aa1 = 1.0 - smoothstep(1.2, 3.5, fw), aa2 = 1.0 - smoothstep(4.0, 14.0, fw), aa3 = 1.0 - smoothstep(20.0, 60.0, fw);
-          float n0 = dNoise(p * 0.004), n1 = mix(0.5, dNoise(p * 0.03 + 3.0), aa3), n2 = mix(0.5, dNoise(p * 0.15 + 7.0), aa2), n4 = mix(0.5, dNoise(p * 0.6 + 2.0), aa1);
+          float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
           float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
           // Forêt de sapins : taches claires et sombres, cimes.
           float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
           vec3 forest = mix(${v3(C.foretSombre)} * vec3(0.8, 0.9, 1.0), ${v3(C.foretClaire)} * vec3(0.75, 0.85, 0.8), smoothstep(0.35, 0.75, canopy));
-          forest *= 0.75 + 0.5 * mix(0.5, n2 * 0.6 + n4 * 0.4, aa2);
+          forest *= 0.75 + 0.5 * (n2 * 0.6 + n4 * 0.4);
           // Prés près du rivage et dans les pentes douces, en bas.
           vec3 meadow = mix(vec3(0.030, 0.052, 0.010), vec3(0.060, 0.080, 0.018), n1);
           // Roche : strates grises.
@@ -13307,6 +13335,143 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon puis au lac, regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60] };              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+  };
+  const PLAN = [['course1', ['base', 'finesse85', 'sansReflet', 'sansEau', 'eauLegere']], ['lac1', ['base', 'finesse85', 'sansReflet', 'sansEau', 'montSimple', 'sansSapins', 'sansMont']]];
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const gain = r.v !== 'base' && base && base.moy && r.moy ? ` (− ${(base.moy - r.moy).toFixed(1)})` : '';
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

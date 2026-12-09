@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21d Championnat d\'Europe – 09.12.2026',
+  version: 'V2 v2-21e Lac plus léger et banc d\'essai – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5035,6 +5035,7 @@ const CONFIG = {
     // quelle distance de la rive (m) montent les grands sommets (hauteur max au nord, au sud, à l'est, à l'ouest).
     montagnes: { collines: 520, montee: 450, loin: [1200, 4200], nord: 900, sud: 1500, est: 1400, ouest: 300, village: 130, neige: 1250 },
     sapins: 2200,       // nombre de sapins sur les pentes
+    bruit: { taille: 512, cellule: 4 },   // v2-21e : image du bruit des montagnes (points de côté, points par cellule : 128 cellules avant que le motif se répète)
     chalets: 42,        // chalets du village, sur la rive nord
     brume: { couleur: [0.66, 0.74, 0.82], densite: 0.00016 },
   },
@@ -5205,7 +5206,7 @@ const CONFIG = {
       { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: true },     // v2-21d
       { id: 'port', lieu: 'Port du Léman', titre: 'Coupe du monde', pret: false },           // v2-22
     ],
-    toutOuvert: true,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
+    toutOuvert: false,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -8901,6 +8902,7 @@ const WATER_FRAGMENT = /* glsl */`
     vec3 sand = uSand * (0.78 + 0.28 * grain + 0.12 * ripples);
     // Sable presque blanc sur les bancs peu profonds ; patates de corail sombres sur le fond moyen (2a).
     sand = mix(sand, uSandBank * (0.85 + 0.2 * grain), smoothstep(1.6, 0.5, depth));
+    #if LAC == 0   // v2-21e : pas de corail au lac, la carte graphique saute tout ce calcul
     if (dist < 260.0 && depth > 1.0 && depth < 18.0) {
       float coralN = texture2D(uDetail, floorPos * 0.011 + vec2(0.31, 0.77)).a * 0.65 + texture2D(uDetail, floorPos * 0.037).a * 0.35;
       float coral = smoothstep(1.0 - uCoral - 0.03, 1.0 - uCoral + 0.03, coralN) * smoothstep(1.0, 2.0, depth) * (1.0 - smoothstep(10.0, 18.0, depth));
@@ -8923,6 +8925,7 @@ const WATER_FRAGMENT = /* glsl */`
         sand = mix(sand, uCoralColor * (0.7 + 0.6 * ripples), coral);
       #endif
     }
+    #endif
     float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
     float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
     #if CAUSTICS_HQ
@@ -11532,6 +11535,28 @@ function lakeShore(t) {
   const L = Math.hypot(nx, nz) || 1;
   return { x, z, nx: nx / L, nz: nz / L };
 }
+// v2-21e : image de « bruit doux » pour le terrain du lac (taille × taille points, une cellule = « cellule » points).
+// Des valeurs au hasard aux coins des cellules, adoucies entre elles comme l'ancien calcul (courbe en S) ; l'image se répète
+// sans couture. Three.js tire au hasard le nom interne de chaque objet créé : on lui prête un hasard à part (comme setupReflection),
+// pour que les courses restent exactement celles d'avant.
+function lakeNoiseTexture(size, cell) {
+  const n = size / cell, rnd = mulberry32(20261209), v = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) v[i] = rnd();
+  const data = new Uint8Array(size * size * 4), sm = t => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell), fx = sm((x % cell) / cell), fy = sm((y % cell) / cell);
+    const a = v[gy * n + gx], b = v[gy * n + (gx + 1) % n], c = v[((gy + 1) % n) * n + gx], d = v[((gy + 1) % n) * n + (gx + 1) % n];
+    const h = (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy, k = (y * size + x) * 4;
+    data[k] = data[k + 1] = data[k + 2] = Math.round(h * 255); data[k + 3] = 255;
+  }
+  const r = Math.random; let q = 0.5; Math.random = () => (q = (q * 9301 + 0.49297) % 1);
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  Math.random = r;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
 function makeLake() {
   const K = CONFIG.lac, M = K.montagnes, group = new THREE.Group(), n1 = makeNoise2(2021), n2 = makeNoise2(2022), rnd = mulberry32(20261221);
   const fbm = (x, z) => 0.5 * n1(x, z) + 0.3 * n1(x * 2.03, z * 2.03) + 0.2 * n1(x * 4.1, z * 4.1);
@@ -11574,29 +11599,32 @@ function makeLake() {
   geo.computeVertexNormals();
   // Matière calculée dans la carte graphique (comme la montagne du lagon) : graviers au bord, prés, forêt de sapins avec
   // ses cimes, roche en strates dans les pentes raides, neige en haut (décembre). Les fins détails s'effacent au loin.
+  // v2-21e (mesure de Sam du 09.12.2026 ratée au lac) : le « bruit » qui fait les taches n'est plus recalculé pour chaque
+  // point de l'écran (24 sinus par point) : il est lu dans une petite image calculée une fois au chargement (lakeNoiseTexture).
+  // La carte graphique l'adoucit d'elle-même au loin (mipmaps), ce qui remplace aussi le calcul des fins détails qui s'effacent.
   const C = CONFIG.decor.couleurs, v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
+  const NT = CONFIG.lac.bruit, nTex = lakeNoiseTexture(NT.taille, NT.cellule);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.5 });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLakeNoise = { value: nTex };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vWN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vWN = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vLP; varying vec3 vWN;
-        float dHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float dNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(dHash(i), dHash(i + vec2(1, 0)), u.x), mix(dHash(i + vec2(0, 1)), dHash(i + vec2(1, 1)), u.x), u.y); }`)
+        uniform sampler2D uLakeNoise;
+        // Bruit doux entre 0 et 1, une « cellule » par unité de p (comme l'ancien calcul), lu dans l'image.
+        float dNoise(vec2 p) { return texture2D(uLakeNoise, p * ${(1 / (NT.taille / NT.cellule)).toFixed(6)}).r; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 p = vLP.xz; float y = vLP.y;
-          float fw = max(length(fwidth(vLP)), 0.001);
-          float aa1 = 1.0 - smoothstep(1.2, 3.5, fw), aa2 = 1.0 - smoothstep(4.0, 14.0, fw), aa3 = 1.0 - smoothstep(20.0, 60.0, fw);
-          float n0 = dNoise(p * 0.004), n1 = mix(0.5, dNoise(p * 0.03 + 3.0), aa3), n2 = mix(0.5, dNoise(p * 0.15 + 7.0), aa2), n4 = mix(0.5, dNoise(p * 0.6 + 2.0), aa1);
+          float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
           float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
           // Forêt de sapins : taches claires et sombres, cimes.
           float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
           vec3 forest = mix(${v3(C.foretSombre)} * vec3(0.8, 0.9, 1.0), ${v3(C.foretClaire)} * vec3(0.75, 0.85, 0.8), smoothstep(0.35, 0.75, canopy));
-          forest *= 0.75 + 0.5 * mix(0.5, n2 * 0.6 + n4 * 0.4, aa2);
+          forest *= 0.75 + 0.5 * (n2 * 0.6 + n4 * 0.4);
           // Prés près du rivage et dans les pentes douces, en bas.
           vec3 meadow = mix(vec3(0.030, 0.052, 0.010), vec3(0.060, 0.080, 0.018), n1);
           // Roche : strates grises.
