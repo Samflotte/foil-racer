@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21h Pump un peu plus doux – 09.12.2026',
+  version: 'V2 v2-22a Vague du bateau plus près – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4872,7 +4872,7 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme', portEssai: 'clapot' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
@@ -4880,6 +4880,14 @@ const CONFIG = {
       calme: { nom: 'Calme', texte: 'Eau presque lisse : peu de vagues à prendre, il faut pomper', houle: 0.3, rides: 0.6, moutons: 0, vent: 0.15, medailles: 1.03 },
       houle: { nom: 'Houle', texte: 'De la houle : des vagues à prendre', houle: 1.0, rides: 1.0, moutons: 0, vent: 0.4, medailles: 1 },
       vent:  { nom: 'Vent', texte: 'Du vent : l\'eau ride, les drapeaux claquent (il ne te pousse pas)', houle: 1.0, rides: 1.9, moutons: 1, vent: 1, medailles: 1 },
+      // v2-22b (R32) : le clapot du port. Les vagues renvoyées par les quais et les sillages se croisent : petites vagues
+      // serrées dans tous les sens. houleParVague : hauteur de chaque vague de CONFIG.houle (× sa hauteur normale) : la grande
+      // houle presque à plat (pas de vague à prendre), les 4 petites 1,4 à 2,1 fois plus hautes (≈ 6 à 11 cm). pointe : crêtes
+      // plus pointues. clapot : part de la poussée des petites vagues quand on descend leur pente (comme la houle, elles ne
+      // freinent jamais) : elles aident un peu, mais passent trop vite sous la planche pour porter, et les jambes ne se reposent pas.
+      // seulementPort : jamais tirée au hasard pour le lagon en course libre.
+      clapot: { nom: 'Clapot', texte: 'Petites vagues serrées dans tous les sens : elles aident un peu, sans porter longtemps', houle: 0.3,
+                houleParVague: [0.3, 1.4, 1.8, 2.1, 1.7], pointe: 0.45, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35, seulementPort: true },
     },
   },
   // Les vagues de houle arrivent en séries (comme en vrai) : une série de grosses vagues, puis des plus petites.
@@ -5040,6 +5048,33 @@ const CONFIG = {
     bruit: { taille: 512, cellule: 4 },   // v2-21e : image du bruit des montagnes (points de côté, points par cellule : 128 cellules avant que le motif se répète)
     chalets: 42,        // chalets du village, sur la rive nord
     brume: { couleur: [0.66, 0.74, 0.82], densite: 0.00016 },
+  },
+
+  // v2-22 (idée 1, Q12, R24, R32) : île 3 de la carrière, un port en ville au bord d'un grand lac (inspiré de la rade de
+  // Genève, pas une carte fidèle, sans nom de club ni logo). Même ponton de départ, même passerelle et même podium qu'au lac ;
+  // autour, une rade d'eau bleue fermée au nord par un quai de pierre, une ville (immeubles à toits gris), des voiliers
+  // amarrés, deux jetées avec leur phare, un grand jet d'eau au loin, des collines et des Alpes enneigées très loin.
+  // Repère : comme au lagon, le ponton est en (0, 0) et on part vers +x. Distances et hauteurs en m.
+  port: {
+    centre: [900, -345], rayonX: 2800, rayonZ: 550,   // la rade, même forme que le lac : quai nord à z ≈ 205 (derrière le ponton), rive sud à z ≈ − 895
+    // Eau du Léman : claire et bleue, plus bleue que le lac de montagne. Fond de graviers gris.
+    eau: { absorption: [0.42, 0.075, 0.05], couleurPeuProfond: [0.010, 0.065, 0.090], couleurProfond: [0.002, 0.022, 0.050],
+           diffusion: 0.075, fond: [0.42, 0.42, 0.40], profondeur: 4.0 },
+    rive: { plage: 4, plateau: 120, fond: 22 },   // quais : l'eau est déjà profonde de 4 m au pied du mur
+    quai: 1.8,                                    // m : hauteur du quai au-dessus de l'eau
+    // Ville sur les deux rives : une rangée d'immeubles le long du quai (de « front[0] » à « front[1] » m du bord), puis des
+    // pâtés de maisons jusqu'à « profondeur » m ; « hauteur » : hauteur des immeubles du quai (m, de … à …).
+    ville: { front: [24, 44], hauteur: [17, 27], profondeur: 600, immeubles: 1000 },
+    // Collines et montagnes : [hauteur max (m), début, fin (m de la rive)] dans chaque direction. Au sud une longue montagne
+    // calcaire, à l'est les Alpes enneigées (rapprochées et baissées : la caméra ne voit pas au-delà de 6 km).
+    montagnes: { nord: [380, 2600, 4800], sud: [760, 1400, 3400], est: [950, 500, 2000], ouest: [180, 1500, 3000], collines: 70, neige: 820 },
+    // Deux jetées de pierre ferment le port : celle du nord part du quai, avec un petit phare au bout ; celle du sud part
+    // de l'autre rive et porte le jet d'eau. de → a : [x, z] (m) ; largeur (m).
+    jetees: [{ de: [520, 205], a: [600, -120], largeur: 7, phare: true }, { de: [760, -895], a: [760, -430], largeur: 7, phare: false }],
+    voiliers: 80,                                 // voiliers amarrés le long des quais et de la jetée nord (décor seulement)
+    // Le jet d'eau : une colonne d'eau de « hauteur » m au bout de la jetée sud, le panache retombe du côté du vent (« panache » m).
+    jetEau: { x: 760, z: -436, hauteur: 140, panache: 24 },
+    brume: { couleur: [0.68, 0.75, 0.83], densite: 0.00017 },
   },
 
   // Caméra derrière le coureur.
@@ -5567,6 +5602,15 @@ const CONFIG = {
       cygnes: [[1, 0.4, 8], [1, 0.7, 10], [2, 0.5, 8], [3, 0.4, 6], [4, 0.5, 8], [5, 0.4, 7], [6, 0.7, 9], [7, 0.4, 8], [8, 0.6, 8]],
       canards: [[1, 0.6, 13], [2, 0.5, 9], [3, 0.4, 13], [3, 0.7, 11], [4, 0.6, 13], [5, 0.6, 12], [6, 0.4, 12], [7, 0.4, 12], [8, 0.4, 10], [8, 0.7, 9]],
     },
+    // v2-22a : aperçu du port du Léman (le lieu seulement), en course libre, ouvert à tous : le tracé de la course 1 du lac,
+    // contre les 4 rivaux, sans obstacles ni médailles. Les vraies courses du port arrivent dans la v2-22c.
+    portEssai: {
+      nom: 'Port (aperçu)', lieu: 'port', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 0.94, mousse: false,   // comme la course 1 du lac
+      bouees: [[42, -8], [130, -24], [152, -56], [132, -90], [84, -98], [42, -82], [24, -52], [34, -30]],
+      arrivee: [62, -26],
+      noix: [], tortues: [], raies: [],
+    },
   },
   // Obstacles (V3 : comme la fiche, en petit nombre). rayon : distance de contact (m) ; vitesse en m/s.
   obstacles: {
@@ -5613,15 +5657,31 @@ const CONFIG = {
       // vitesse : km/h (un peu plus que ta vitesse max sur une vague, 27,8 : il te porte, puis te dépasse doucement) ;
       // taille : le bateau est dessiné 1,5 fois plus grand (≈ 11 m, un « gros bateau » qu'on voit bien).
       // Route vérifiée : il arrive du large à plus de 25 m des pontons de l'hôtel, puis longe la ligne droite à 12 m.
-      course1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      // v2-22a (Sam, 09.12.2026 : « la vague doit être plus proche du bateau, derrière, à attraper », pour tous les bateaux) :
+      // le bateau longe le tracé à 6 m au lieu de 12 : sa 1re vague croise le tracé ≈ 17 m derrière lui au lieu de ≈ 34 m
+      // (bord du V de Kelvin à 19,5° : 6 / tan 19,5° ≈ 17 m). La coque passe toujours à plus de 3 m du tracé.
+      course1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // 1t : même gros bateau dans la course 2, le long des bouées 1 → 2 → 3 (presque en ligne droite, ≈ 100 m).
-      course2: [ { longe: 1, debut: 0.4, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      course2: [ { longe: 1, debut: 0.4, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
       // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
       // v2-21c : un passage dans chaque course du lac (lac 3 : le long du tronçon bouée 2 → 3, le plus long).
-      lac1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac2: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac3: [ { longe: 2, debut: 0.2, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac2: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac3: [ { longe: 2, debut: 0.2, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      // v2-22b (R32) : au port, 2 bateaux de passage dans la même course : le canot vernis le long de la ligne droite bouée 1 → 2,
+      // puis le bateau de promenade le long du tronçon bouée 5 → 6. Mêmes vagues que les autres (vitesse, hauteur, nombre).
+      portEssai: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+                   { longe: 5, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+    },
+    // v2-22b (R32) : les 2 bateaux du port, inventés (aucune marque ni logo). Mesures en m ; francBord : hauteur du pont
+    // au-dessus de l'eau ; son : Hz du moteur. Canot automobile en bois vernis (6-8 m, classique des lacs suisses et savoyards) ;
+    // bateau de promenade (≈ 16 m : une cabine vitrée et un pont supérieur ouvert).
+    port: {
+      canot: { longueur: 7.2, largeur: 2.1, francBord: 0.62, coque: '#6e2f14', bande: '#f1ece0', liston: '#d6d9dd', pont: '#7a3618', son: 60,
+               annonce: 'Un canot en bois va longer la ligne droite, sur ta droite ! Pompe pour attraper sa vague, puis laisse-toi porter' },
+      promenade: { longueur: 16, largeur: 4.4, francBord: 1.0, coque: '#f4f5f2', bande: '#1d3552', liston: '#3a3e44', pont: '#bdb8ad', son: 44,
+                   annonce: 'Le bateau de promenade arrive, sur ta droite ! Attrape sa vague' },
     },
     // v2-21b : le bateau de ski nautique (wakeboard). Mesures d'un bateau de wakeboard courant (6-7,5 m) ; la corde du
     // wakeboard mesure 17-23 m et le bateau tire à 29-39 km/h (evo.com, « Wakeboarding Towing Speed, Rope Length »).
@@ -5629,7 +5689,7 @@ const CONFIG = {
     ski: {
       longueur: 6.8, largeur: 2.5,   // m : la coque (dessin et contact)
       corde: 20,                     // m : du bateau au wakeboarder
-      ecartSkieur: 3.5,              // m : le wakeboarder va et vient d'un côté à l'autre du sillage (± 3,5 m)
+      ecartSkieur: 2.5,              // m : le wakeboarder va et vient d'un côté à l'autre du sillage (± 2,5 m ; v2-22a : 3,5 → 2,5, le bateau longe le tracé de plus près)
       periode: 9,                    // s : un aller-retour du wakeboarder
       son: 68,                       // Hz : moteur dans la coque, plus grave et plus rond que les hors-bord
       skieur: { planche: '#1fa3d8', gilet: '#ff7a1a' },
@@ -5834,18 +5894,18 @@ function weatherOf(key, libre = !game.champ) {
 }
 // v2-12 : nouveau tirage de la météo des courses 1 à 3 (en arrivant sur l'écran de la course libre).
 function drawFreeWeather() {
-  const ids = Object.keys(CONFIG.meteo.types);
+  const ids = Object.keys(CONFIG.meteo.types).filter(id => !CONFIG.meteo.types[id].seulementPort);   // v2-22b : pas de clapot au lagon
   game.meteoLibre = {};
   for (const k of COURSES) if (k !== 'entrainement') game.meteoLibre[k] = ids[Math.floor(Math.random() * ids.length)];
 }
 function applyWeather(key) {
   const W = weatherOf(key);
   if (race) race.meteo = W;
-  for (const w of waves) w.amp = w.amp0 * W.houle;
+  waves.forEach((w, i) => { w.amp = w.amp0 * (W.houleParVague ? W.houleParVague[i] ?? W.houle : W.houle); });   // v2-22b : clapot
   if (water) {
     const u = water.material.uniforms;
     u.uWaveA.value.forEach((v, i) => { v.z = waves[i].amp; });
-    u.uSteep.value = CONFIG.pointeHoule * W.houle;   // crêtes aussi douces que la houle est basse (sinon l'eau glisse de côté)
+    u.uSteep.value = CONFIG.pointeHoule * (W.pointe ?? W.houle);   // crêtes aussi douces que la houle est basse (sinon l'eau glisse de côté)
     u.uRipple.value = CONFIG.eau.rides * W.rides;
     u.uWind.value = W.moutons;
     const HP = CONFIG.houlePrenable;
@@ -6000,6 +6060,15 @@ function waterSlope(x, z, t, onlySurf = false) {
   return g;
 }
 
+// v2-22b : pente des petites vagues (toutes sauf la grande houle) dans la direction (fx, fz) : le clapot du port.
+function chopSlope(x, z, t, fx, fz) {
+  let c = 0;
+  for (const w of waves) {
+    if (w.surf) continue;
+    c += w.amp * serieFactor(w, x, z, t) * w.k * Math.cos(w.k * (w.dirX * x + w.dirZ * z) - w.omega * t + w.phase) * (w.dirX * fx + w.dirZ * fz);
+  }
+  return c;
+}
 // État du coureur.
 const rider = {
   x: 0, z: 0, heading: 0,   // position (m) et cap (radians)
@@ -6427,6 +6496,10 @@ function updateRider(dt) {
     rider.foamState = rider.foamCaught ? 'porte' : zone >= 0.05 && al >= 0.4 ? 'zone' : ''; }
   // 1g (Sam : « enlève l'effet de la houle à contre, cela ralentit le pumper ») : en remontant, la pente ne freine plus.
   if (rider.jumpY === 0) rider.speed -= s * GRAVITY * g.gainVague * (s > 0 ? g.perteMonteeHoule : 1) * dt;
+  // v2-22b (R32) : clapot du port. Les petites vagues serrées poussent un peu quand on descend leur pente (jamais de frein,
+  // comme la houle) ; elles passent trop vite pour porter : on ne compte pas ça comme « sur la vague » (pas de repos des jambes).
+  { const CL = race && race.meteo && race.meteo.clapot;
+    if (CL && rider.jumpY === 0) { const c = chopSlope(rider.x, rider.z, simTime, fx, fz); if (c < 0) rider.speed -= c * GRAVITY * g.gainVague * CL * dt; } }
   // Les jambes se reposent quand on se laisse porter par la vague, sans pomper.
   // v2-06 : vague prenable (grosse vague de la série, dans sa face, à peu près dans son sens) et enchaînement
   { const was = rider.bigWave;
@@ -6539,7 +6612,7 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
 const LAC = ['lac1', 'lac2', 'lac3'];   // v2-21c : les courses du lac de montagne
 const TOUTES = [...COURSES, ...LAC];   // v2-21c : toutes les courses (médailles, étoiles, sauvegarde)
-const LIBRE = TOUTES;   // course libre : les courses du lagon, puis celles du lac
+const LIBRE = [...TOUTES, ...(CONFIG.carriere.toutOuvert ? ['portEssai'] : [])];   // course libre : les courses du lagon, puis celles du lac ; l'aperçu du port (en travaux, v2-22) seulement dans le fichier de test
 
 // Temps de course : 2:31,4
 function fmtTime(t) {
@@ -8058,9 +8131,14 @@ function warmUpShaders() {
     for (let i = 0; i < skiBoats.length; i++) skiBoats[i] = createSkiBoatMesh();
     Math.random = rnd;
   }
+  if (!portBoats.canot[0]) {   // v2-22b : les 2 bateaux du port, aussi avec un hasard prêté
+    const rnd = Math.random; let k = 0.35; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
+    for (const kind of ['canot', 'promenade']) for (let i = 0; i < 2; i++) portBoats[kind][i] = createPortBoatMesh(kind);
+    Math.random = rnd;
+  }
   renderer.compile(scene, camera);
   // Le bateau devient transparent quand il apparaît ou disparaît : on prépare aussi cette variante.
-  const mats = [...boats, ...skiBoats].flatMap(b => b.mats), was = mats.map(m => m.transparent);
+  const mats = allBoats().flatMap(b => b.mats), was = mats.map(m => m.transparent);
   mats.forEach(m => { m.transparent = !m.transparent; m.needsUpdate = true; });
   renderer.compile(scene, camera);
   mats.forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
@@ -8083,6 +8161,100 @@ function updateFarDetails() {
     b.userData.wings.course.visible = d < D.aile;
   }
 }
+// v2-22b (R32) : au port, 2 bateaux de passage inventés (aucune marque, aucun logo) dont le sillage se prend :
+// un canot automobile en bois vernis (« canot ») et un bateau de promenade à une cabine et un pont supérieur (« promenade »).
+// Même coque que les autres bateaux (stations de la poupe à la proue), avec leurs propres mesures et couleurs.
+const portBoats = { canot: [null, null], promenade: [null, null] };
+function createPortBoatMesh(kind) {
+  const C = CONFIG.bateau.port[kind], L = C.longueur, hb = C.largeur / 2;
+  const group = new THREE.Group(), mats = [];
+  const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };
+  const NS = 28, st = [], fb = C.francBord;
+  for (let i = 0; i <= NS; i++) {
+    const t = i / NS, x = -L / 2 + t * L, bow = Math.max(0, (t - 0.5) / 0.5);
+    const b = hb * (t < 0.5 ? 1 - 0.03 * (0.5 - t) : Math.sqrt(Math.max(0, 1 - Math.pow(bow, 2.2) * 0.985)));
+    const yD = fb + fb * 0.2 * Math.pow(bow, 2);
+    const yC = -0.02 + fb * 0.5 * Math.pow(Math.max(0, (t - 0.6) / 0.4), 2);
+    const yK = -fb * 0.45 + fb * 0.95 * Math.pow(Math.max(0, (t - 0.64) / 0.36), 1.8);
+    st.push({ x, b: Math.max(0.02, b), yD, yC: Math.min(yC, yD - 0.08), yK: Math.min(yK, yD - 0.1) });
+  }
+  const strip = (rowFn, m) => {
+    const pos = [], idx = [];
+    for (let s = -1; s <= 1; s += 2) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= NS; i++) for (const r of rowFn(st[i])) pos.push(st[i].x, r[0], r[1] * s);
+      const n = rowFn(st[0]).length;
+      for (let i = 0; i < NS; i++) for (let j = 0; j < n - 1; j++) {
+        const a = base + i * n + j, b2 = a + 1, c = a + n, d = c + 1;
+        if (s > 0) idx.push(a, c, b2, b2, c, d); else idx.push(a, b2, c, b2, d, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, m));
+  };
+  const side = (s, y) => { const yy = THREE.MathUtils.clamp(y, s.yC, s.yD), k = (s.yD - yy) / Math.max(0.01, s.yD - s.yC); return [yy, s.b * (1 - 0.07 * k)]; };
+  const H = mat(C.coque, { roughness: kind === 'canot' ? 0.18 : 0.3 }), band = mat(C.bande, { roughness: 0.3 }), bottom = mat('#23272d', { roughness: 0.6 });
+  strip(s => [side(s, s.yD), side(s, s.yD - 0.06)], mat(C.liston, { roughness: 0.3, metalness: kind === 'canot' ? 0.8 : 0 }));
+  strip(s => [side(s, s.yD - 0.06), side(s, fb * 0.35)], H);
+  strip(s => [side(s, fb * 0.35), side(s, fb * 0.18)], band);
+  strip(s => [side(s, fb * 0.18), side(s, -1), [s.yC - 0.01, s.b * 0.55], [s.yK, 0.0]], bottom);
+  { const pos = [], idx = [];                                                  // pont
+    for (let i = 0; i <= NS; i++) { const s = st[i]; pos.push(s.x, s.yD - 0.01, -s.b * 0.98, s.x, s.yD + 0.02, 0, s.x, s.yD - 0.01, s.b * 0.98); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, mat(C.pont, { roughness: kind === 'canot' ? 0.2 : 0.8 }))); }
+  { const s = st[0], sh = new THREE.Shape();                                     // tableau arrière
+    sh.moveTo(-s.b, s.yD); sh.lineTo(-s.b * 0.92, s.yC); sh.lineTo(0, s.yK); sh.lineTo(s.b * 0.92, s.yC); sh.lineTo(s.b, s.yD); sh.closePath();
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), H); m.rotation.y = -Math.PI / 2; m.position.x = s.x; group.add(m); }
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
+  const skin = mat('#c68a5e', { roughness: 0.6 });
+  const person = (x, y, z, shirt, seated) => {
+    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, seated ? 0.35 : 0.55, 4, 10), mat(shirt, { roughness: 0.8 }));
+    t.position.set(x, y + (seated ? 0.35 : 0.95), z); group.add(t);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
+  };
+  const glass = mat('#1a2329', { roughness: 0.05, metalness: 0.4 }), white = mat('#f3f3ef', { roughness: 0.3 });
+  if (kind === 'canot') {
+    // Canot vernis : pont avant fermé en acajou, cockpit au milieu (banquettes crème), pare-brise cerclé de chrome, pont arrière.
+    const chrome = mat('#d6d9dd', { roughness: 0.15, metalness: 0.95 }), cushion = mat('#efe6d2', { roughness: 0.85 });
+    box(1.9, 0.1, 1.5, mat('#3a1a0c', { roughness: 0.6 }), -0.2, fb - 0.02, 0);   // fond du cockpit
+    box(0.55, 0.32, 1.55, cushion, 0.25, fb + 0.12, 0); box(0.12, 0.42, 1.55, cushion, 0.0, fb + 0.35, 0);
+    box(0.55, 0.32, 1.55, cushion, -0.95, fb + 0.12, 0); box(0.12, 0.42, 1.55, cushion, -1.2, fb + 0.35, 0);
+    const ws = box(0.04, 0.34, 1.6, glass, 0.95, fb + 0.25, 0); ws.rotation.z = 0.45;
+    box(0.05, 0.05, 1.66, chrome, 0.88, fb + 0.4, 0);
+    person(0.25, fb, 0.38, '#ffffff', true); person(0.25, fb, -0.38, '#d2463c', true);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 6), chrome); pole.position.set(-L / 2 + 0.15, fb + 0.4, 0); group.add(pole);
+    box(0.45, 0.28, 0.01, mat('#c8102e', { roughness: 0.8 }), -L / 2 - 0.08, fb + 0.65, 0);   // petit fanion uni
+  } else {
+    // Bateau de promenade : une longue cabine vitrée sur le pont principal, un pont supérieur ouvert avec bancs et passagers,
+    // une timonerie à l'avant du pont supérieur, un mât à fanion.
+    const cx0 = -L / 2 + 1.4, cx1 = L / 2 - 3.2, cw = C.largeur - 0.9, ch = 2.1, mid = (cx0 + cx1) / 2, len = cx1 - cx0;
+    box(len, ch, cw, white, mid, fb + ch / 2, 0);
+    box(len - 0.3, 0.95, cw + 0.04, glass, mid, fb + 1.25, 0);                    // bande de vitres
+    for (let x = cx0 + 0.6; x < cx1 - 0.3; x += 1.3) box(0.14, 0.95, cw + 0.08, white, x, fb + 1.25, 0);   // montants
+    box(len + 0.3, 0.12, cw + 0.5, white, mid, fb + ch + 0.06, 0);                // pont supérieur
+    const rail = mat('#e9e9e4', { roughness: 0.4 });
+    for (const z of [cw / 2 + 0.2, -cw / 2 - 0.2]) { box(len + 0.2, 0.05, 0.05, rail, mid, fb + ch + 1.0, z); for (let x = cx0; x <= cx1; x += 1.6) box(0.05, 1.0, 0.05, rail, x, fb + ch + 0.55, z); }
+    box(0.05, 0.05, cw + 0.4, rail, cx0 - 0.1, fb + ch + 1.0, 0);
+    box(2.0, 1.4, cw * 0.7, white, cx1 - 1.1, fb + ch + 0.8, 0);                  // timonerie
+    box(0.06, 0.55, cw * 0.66, glass, cx1 - 0.08, fb + ch + 1.1, 0);
+    box(2.2, 0.08, cw * 0.78, mat(C.bande, { roughness: 0.4 }), cx1 - 1.1, fb + ch + 1.54, 0);
+    const bench = mat('#7a5232', { roughness: 0.8 });
+    for (let x = cx0 + 0.8; x < cx1 - 2.6; x += 1.5) for (const z of [0.8, -0.8]) box(0.45, 0.4, 1.1, bench, x, fb + ch + 0.32, z);
+    const shirts = ['#ffffff', '#e8a33d', '#3d8be8', '#d2463c', '#3f9d58', '#f2d04b', '#7b5ea7'];
+    let k = 0;
+    for (let x = cx0 + 0.8; x < cx1 - 2.6; x += 1.5) for (const z of [1.0, -0.6]) { if ((k++ % 3) !== 1) person(x, fb + ch + 0.25, z, shirts[k % shirts.length], true); }
+    const steel = mat('#c9cdd2', { roughness: 0.2, metalness: 0.9 });
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.2, 8), steel); mast.position.set(cx1 - 1.1, fb + ch + 3.0, 0); group.add(mast);
+    box(0.9, 0.45, 0.01, mat('#c8102e', { roughness: 0.8 }), cx1 - 1.6, fb + ch + 4.2, 0);   // fanion uni
+  }
+  mergeByMaterial(group);
+  group.traverse(o => { o.frustumCulled = true; });
+  group.visible = false;
+  scene.add(group); reflectInclude(group);
+  return { group, mats, sound: null, longueur: C.longueur, largeur: C.largeur, freq: C.son };
+}
 function setBoatOpacity(bt, a) {
   for (const m of bt.mats) { const t = a < 0.999; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = a; }
 }
@@ -8092,8 +8264,11 @@ function showBoat(bt, v) {
   if (bt.skier) { bt.skier.visible = v; bt.rope.visible = v; }
   if (!v && bt.sound) bt.sound.gain.gain.value = 0;
 }
-// Le bateau d'un passage : la navette (lagon) ou le bateau de ski nautique (modele 'ski', au lac).
+// Le bateau d'un passage : la navette (lagon), le bateau de ski nautique (modele 'ski', au lac) ou un bateau du port.
+// v2-22b : tous les bateaux déjà créés (navettes, ski nautique, bateaux du port).
+function allBoats() { return [...boats, ...skiBoats, ...portBoats.canot, ...portBoats.promenade].filter(Boolean); }
 function boatFor(slot, p) {
+  if (portBoats[p.modele]) return portBoats[p.modele][slot] || (portBoats[p.modele][slot] = createPortBoatMesh(p.modele));   // v2-22b
   if (p.modele === 'ski') return skiBoats[slot] || (skiBoats[slot] = createSkiBoatMesh());
   return boats[slot] || (boats[slot] = createBoatMesh());
 }
@@ -8131,7 +8306,7 @@ function startLongePass(slot, p) {
   race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: (1 - p.debut) * L.len + 160, approche: p.approche, bt };
   showBoat(bt, true); setBoatOpacity(bt, 0);
   bt.group.scale.setScalar(p.taille || 1);
-  race.boat.announceText = p.modele === 'ski' ? CONFIG.bateau.annonceSki : CONFIG.bateau.annonceLonge;
+  race.boat.announceText = p.modele === 'ski' ? CONFIG.bateau.annonceSki : CONFIG.bateau.port[p.modele] ? CONFIG.bateau.port[p.modele].annonce : CONFIG.bateau.annonceLonge;
   race.boat.announceAt = Math.max(simTime, race.goTime + 2.5);
 }
 // Position et direction du bateau. Pendant l'approche (ab < 0), il arrive du large en tournant (rayon 30 m) pour se mettre
@@ -8149,7 +8324,7 @@ function boatPath(W, c, ab) {
 }
 function stopBoat() {
   wakes.forEach(W => { W.on = 0; });
-  for (const bt of [...boats, ...skiBoats]) if (bt) showBoat(bt, false);
+  for (const bt of allBoats()) showBoat(bt, false);
 }
 function updateBoat(dt) {
   const B = CONFIG.bateau, R = race.boat;
@@ -8712,13 +8887,8 @@ function lagonGLSL() {
         d = mix(d, ${m.banc ? '0.3' : '0.08'}, 1.0 - smoothstep(${f(m.r * 0.6)}, ${f(m.r)}, dm)); }`;
   const motuLines = motus.map(motuLine).join(''), bancLines = bancsLagon.map(motuLine).join('');
   const maxMotu = Math.max(...L.motus.map(m => m.rayon)) + L.bancs.largeur + B.arriereRecif;
-  const K = CONFIG.lac, Kr = K.rive;
-  return `
-  #if LAC
-  // v2-21 : le lac. Pas de barrière de corail ni de passe ; profondeur selon la distance à la rive.
-  float reefDist(vec2 p) { return -2000.0; }
-  float reefPass(vec2 p) { return 0.0; }
-  float floorDepth(vec2 p) {
+  // v2-21 : profondeur au lac ; v2-22 : la même forme pour la rade du port (K = CONFIG.port), avec ses propres chiffres.
+  const shoreDepth = (K) => { const Kr = K.rive; return `
     vec2 q = abs(p - vec2(${f(K.centre[0])}, ${f(K.centre[1])})) / vec2(${f(K.rayonX)}, ${f(K.rayonZ)});
     q *= q;
     float e = (1.0 - sqrt(sqrt(dot(q, q)))) * ${f(K.rayonZ)};   // m environ, de la rive vers le large
@@ -8726,7 +8896,16 @@ function lagonGLSL() {
     d += 6.0 * smoothstep(${f(Kr.plage)}, ${f(Kr.plateau)}, e);
     d += ${f(Kr.fond)} * smoothstep(${f(Kr.plateau)}, ${f(Kr.plateau + 260)}, e);
     d += 0.5 * sin(p.x * 0.05 + 1.3) * sin(p.y * 0.041 + 0.4) + 0.25 * sin(p.x * 0.13 - p.y * 0.09 + 2.0);
-    return max(d, 0.06);
+    return max(d, 0.06);`; };
+  return `
+  #if LAC
+  // v2-21 : le lac (LAC = 1) ; v2-22 : le port (LAC = 2). Pas de barrière de corail ni de passe ; profondeur selon la distance à la rive.
+  float reefDist(vec2 p) { return -2000.0; }
+  float reefPass(vec2 p) { return 0.0; }
+  float floorDepth(vec2 p) {
+    #if LAC == 2${shoreDepth(CONFIG.port)}
+    #else${shoreDepth(CONFIG.lac)}
+    #endif
   }
   #else
   // Distance (m, environ) à la barrière de corail : négative dans le lagon, positive dans l'océan.
@@ -10693,7 +10872,7 @@ function createPonton() {
    Inspiré de Bora Bora (décision E1), jamais d'un jeu. Tout est fabriqué ici (aucune image chargée).
    Peu d'objets pour la carte graphique : 1 île, 1 maillage pour tous les îlots, 2 « instances » pour les cocotiers, 1 ruban. */
 let decor = null;
-let placeId = 'lagon';   // v2-21 : où l'on court : 'lagon' ou 'lac'
+let placeId = 'lagon';   // v2-21 : où l'on court : 'lagon' ou 'lac' ; v2-22 : ou 'port'
 function decorNoise(x, z) {            // bruit doux (valeurs entre -1 et 1), pour des reliefs naturels
   const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
   const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
@@ -11563,8 +11742,8 @@ function makeNoise2(seed) {
   };
 }
 // Point de la rive à l'angle t (rectangle arrondi : |x|⁴ + |z|⁴ = 1) et direction vers la terre.
-function lakeShore(t) {
-  const K = CONFIG.lac, c = Math.cos(t), sn = Math.sin(t);
+function lakeShore(t, K = CONFIG.lac) {   // v2-22 : K = CONFIG.port pour la rade du port
+  const c = Math.cos(t), sn = Math.sin(t);
   const qx = Math.sign(c) * Math.sqrt(Math.abs(c)), qz = Math.sign(sn) * Math.sqrt(Math.abs(sn));
   const x = K.centre[0] + K.rayonX * qx, z = K.centre[1] + K.rayonZ * qz;
   let nx = qx * qx * qx / K.rayonX, nz = qz * qz * qz / K.rayonZ;
@@ -11749,25 +11928,325 @@ function makeLake() {
   }
   return group;
 }
+// ---------- v2-22 : île 3, le port du Léman (idée 1, Q12, R32) ----------
+// Une rade en ville : quai de pierre, immeubles, lampadaires, voiliers amarrés, deux jetées, un phare, un grand jet d'eau ;
+// des collines au nord, une longue montagne au sud, les Alpes enneigées à l'est. Tout est caché tant qu'on n'y court pas.
+// Hauteur du terrain à la distance d (m) de la rive, dans la direction (nx, nz), au point (x, z).
+function portHeightAt(d, nx, nz, x, z, n1, n2) {
+  const K = CONFIG.port, M = K.montagnes;
+  if (d < 0.3) return -3;   // pied du mur du quai, sous l'eau
+  const wn = Math.max(0, nz), ws = Math.max(0, -nz), we = Math.max(0, nx), ww = Math.max(0, -nx), W = wn + ws + we + ww;
+  const mix3 = k => (M.nord[k] * wn + M.sud[k] * ws + M.est[k] * we + M.ouest[k] * ww) / W;
+  const fbm = (a, b) => 0.5 * n1(a, b) + 0.3 * n1(a * 2.03, b * 2.03) + 0.2 * n1(a * 4.1, b * 4.1);
+  const ridged = (a, b) => 1 - Math.abs(2 * fbm(a, b) - 1);
+  let h = K.quai + 7 * THREE.MathUtils.smoothstep(d, 60, K.ville.profondeur);   // la ville monte doucement
+  h += M.collines * fbm(x / 700 + 3, z / 700) * THREE.MathUtils.smoothstep(d, 250, 1500);
+  h += mix3(0) * (0.45 + 0.85 * ridged(x / 1400, z / 1400)) * THREE.MathUtils.smoothstep(d, mix3(1), mix3(2));
+  h += 30 * (n2(x / 260, z / 260) - 0.5) * THREE.MathUtils.smoothstep(d, 300, 900);
+  return h;
+}
+// Part de ville à cet endroit (0 à 1) : pas de ville au pied des Alpes, à l'est.
+function portCityAt(nx) { return 1 - THREE.MathUtils.smoothstep(nx, 0.25, 0.6); }
+function makePort() {
+  const K = CONFIG.port, M = K.montagnes, V = K.ville, group = new THREE.Group(), rnd = mulberry32(20261222);
+  const n1 = makeNoise2(2031), n2 = makeNoise2(2032);
+  // Terrain : anneau autour de la rade, du mur du quai jusqu'à ≈ 5 km.
+  const TS = 720, DS = [0, 0.3, 3, 8, 16, 28, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700, 880, 1100, 1350, 1650, 2000,
+                        2400, 2850, 3350, 3900, 4500, 5200];
+  const pos = new Float32Array(TS * DS.length * 3), sd = new Float32Array(TS * DS.length), idx = [], shore = [];
+  for (let i = 0; i < TS; i++) {
+    const S = lakeShore(i / TS * Math.PI * 2, K);
+    shore.push(S);
+    DS.forEach((d, j) => {
+      const x = S.x + S.nx * d, z = S.z + S.nz * d, k = i * DS.length + j;
+      pos[k * 3] = x; pos[k * 3 + 1] = portHeightAt(d, S.nx, S.nz, x, z, n1, n2); pos[k * 3 + 2] = z;
+      sd[k] = d;   // distance à la rive (m), lue par la couleur
+    });
+  }
+  for (let i = 0; i < TS; i++) {
+    const a = i * DS.length, b = ((i + 1) % TS) * DS.length;
+    for (let j = 0; j < DS.length - 1; j++) idx.push(a + j, b + j, a + j + 1, b + j, b + j + 1, a + j + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aShore', new THREE.BufferAttribute(sd, 1));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // Matière calculée dans la carte graphique, comme au lac (bruit lu dans une image) : mur du quai en pierre claire,
+  // ville (pavés gris, toits et jardins en taches), puis prés, forêts, roche et neige sur les montagnes.
+  const C = CONFIG.decor.couleurs, v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
+  const NT = CONFIG.lac.bruit, nTex = lakeNoiseTexture(NT.taille, NT.cellule);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.5 });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLakeNoise = { value: nTex };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aShore;\nvarying vec3 vLP;\nvarying vec3 vWN;\nvarying float vSD;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vWN = normal; vSD = aShore;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vLP; varying vec3 vWN; varying float vSD;
+        uniform sampler2D uLakeNoise;
+        float dNoise(vec2 p) { return texture2D(uLakeNoise, p * ${(1 / (NT.taille / NT.cellule)).toFixed(6)}).r; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec2 p = vLP.xz; float y = vLP.y;
+          float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
+          float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
+          // Montagnes : forêts, prés, roche, neige (comme au lac).
+          float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
+          vec3 forest = mix(${v3(C.foretSombre)} * vec3(0.9, 0.9, 1.0), ${v3(C.foretClaire)} * vec3(0.8, 0.85, 0.8), smoothstep(0.35, 0.75, canopy));
+          forest *= 0.75 + 0.5 * (n2 * 0.6 + n4 * 0.4);
+          vec3 meadow = mix(vec3(0.034, 0.050, 0.014), vec3(0.062, 0.074, 0.024), n1);
+          vec3 col = mix(meadow, forest, smoothstep(0.42, 0.6, canopy + slope * 0.4));
+          float band = 0.35 + 0.65 * dNoise(vec2(n0 * 5.0 + p.x * 0.002, (y + (n1 - 0.5) * 60.0) / 26.0));
+          vec3 rock = mix(${v3(C.rocheSombre)}, ${v3(C.rocheClaire)} * 1.3, smoothstep(0.2, 0.85, band)) * (0.8 + 0.3 * n2);
+          col = mix(col, rock, smoothstep(0.55, 0.75, slope + (n1 - 0.5) * 0.3) * smoothstep(60.0, 160.0, y));
+          float snow = smoothstep(${(M.neige - 120).toFixed(1)}, ${(M.neige + 80).toFixed(1)}, y + (n0 - 0.5) * 300.0 + (n2 - 0.5) * 90.0) * (1.0 - smoothstep(0.6, 0.85, slope));
+          col = mix(col, vec3(0.86, 0.89, 0.94) * (0.9 + 0.1 * n2), snow);
+          // Ville : pavés et toits gris, rues sombres, quelques jardins ; elle s'efface au pied des montagnes.
+          vec3 town = mix(vec3(0.10, 0.098, 0.092), vec3(0.20, 0.19, 0.175), n4) * (0.75 + 0.5 * n2);
+          town = mix(town, meadow * 1.2, smoothstep(0.62, 0.72, n1) * 0.8);
+          col = mix(col, town, (1.0 - smoothstep(${(V.profondeur * 0.7).toFixed(1)}, ${(V.profondeur * 1.3).toFixed(1)}, vSD)) * (1.0 - smoothstep(25.0, 60.0, y)));
+          // Promenade du quai (dalles claires), puis le mur de pierre qui plonge dans l'eau.
+          vec3 dalle = vec3(0.30, 0.28, 0.25) * (0.85 + 0.25 * n4);
+          col = mix(col, dalle, 1.0 - smoothstep(14.0, 18.0, vSD));
+          vec3 mur = mix(vec3(0.26, 0.24, 0.20), vec3(0.36, 0.34, 0.30), n4) * (0.8 + 0.2 * step(0.5, fract(y * 1.6)));
+          mur = mix(mur * 0.45, mur, smoothstep(-0.2, 0.5, y));   // mouillé en bas
+          col = mix(col, mur, 1.0 - smoothstep(0.25, 0.6, vSD));
+          diffuseColor.rgb = col;
+        }`);
+  };
+  const terrain = new THREE.Mesh(geo, mat);
+  group.add(terrain);
+  reflectInclude(terrain);
+  const nearShore = (x, north) => {   // point de la rive nord (ou sud) le plus proche de x
+    let best = null;
+    for (const S of shore) if ((north ? S.nz > 0.7 : S.nz < -0.7) && (!best || Math.abs(S.x - x) < Math.abs(best.x - x))) best = S;
+    return best;
+  };
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p3 = new THREE.Vector3(), cl = new THREE.Color();
+  // Immeubles : une boîte (murs) et un toit à la Mansart par immeuble, en 2 grands lots (2 appels de dessin). Les fenêtres
+  // sont dessinées par la carte graphique (pas de géométrie) : étages de 3,1 m, rez plus haut, fenêtres tous les 2,5 m.
+  const spots = [];
+  const tryBuilding = (x, z, rot, w, dp, h, y) => {
+    if (spots.some(b => Math.abs(b.x - x) < (b.w + w) * 0.45 && Math.abs(b.z - z) < (b.d + dp) * 0.45)) return;
+    if (Math.abs(x + 4) < 22 && z > 150 && z < 330) return;   // la rue en face de la passerelle reste libre
+    spots.push({ x, z, rot, w, d: dp, h, y });
+  };
+  // 1. Le front du quai : une rangée presque continue, face à l'eau, sur les deux rives.
+  for (const S of shore) {
+    if (Math.abs(S.nz) < 0.7 || rnd() < 0.25) continue;
+    const city = portCityAt(S.nx); if (rnd() > city) continue;
+    const d = V.front[0] + rnd() * 4, w = 16 + rnd() * 14, dp = 16 + rnd() * 8;
+    const x = S.x + S.nx * (d + dp / 2), z = S.z + S.nz * (d + dp / 2);
+    tryBuilding(x, z, Math.atan2(S.nx, S.nz), w, dp, V.hauteur[0] + rnd() * (V.hauteur[1] - V.hauteur[0]), portHeightAt(d, S.nx, S.nz, x, z, n1, n2));
+  }
+  // 2. Les pâtés de maisons derrière : moins hauts en s'éloignant du lac.
+  for (let tries = 0; spots.length < V.immeubles && tries < V.immeubles * 8; tries++) {
+    const S = shore[Math.floor(rnd() * shore.length)];
+    if (Math.abs(S.nz) < 0.5 || rnd() > portCityAt(S.nx)) continue;
+    const d = V.front[1] + 12 + Math.pow(rnd(), 1.4) * (V.profondeur - V.front[1]);
+    const x = S.x + S.nx * d + (rnd() - 0.5) * 30, z = S.z + S.nz * d + (rnd() - 0.5) * 30;
+    const far = d / V.profondeur, h = (10 + rnd() * 18) * (1 - 0.45 * far) * (rnd() < 0.06 ? 1.8 : 1);
+    tryBuilding(x, z, Math.atan2(S.nx, S.nz) + (rnd() < 0.3 ? Math.PI / 2 : 0), 14 + rnd() * 20, 14 + rnd() * 16, h, portHeightAt(d, S.nx, S.nz, x, z, n1, n2));
+  }
+  {
+    const gw = geoBuilder(), gr = geoBuilder(), white = new THREE.Color(1, 1, 1);
+    gw.box(-0.5, -0.12, -0.5, 0.5, 1, 0.5, white, 1, false, 'xXzZY');   // le haut sert aux toits plats
+    // Toit à la Mansart : brisis raide (70°) puis terrasson presque plat ; hauteur 1 = un étage et demi.
+    const o = 0.02, s = 0.2;
+    const B = [[-0.5 - o, 0, -0.5 - o], [0.5 + o, 0, -0.5 - o], [0.5 + o, 0, 0.5 + o], [-0.5 - o, 0, 0.5 + o]];
+    const T = [[-0.5 + s, 0.75, -0.5 + s], [0.5 - s, 0.75, -0.5 + s], [0.5 - s, 0.75, 0.5 - s], [-0.5 + s, 0.75, 0.5 - s]];
+    for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; gr.quad(B[k2], B[k], T[k], T[k2], white, [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+    gr.quad(T[3], T[2], T[1], T[0], white, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    const wg = gw.build(), rg = gr.build();
+    const wMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+    wMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying vec3 vWNb;\nvarying float vBase;')
+        .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+          vec4 wpB = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+          vWP = wpB.xyz; vWNb = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);
+          vBase = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vWP; varying vec3 vWNb; varying float vBase;
+          float hash12(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            vec3 nb = normalize(vWNb);
+            if (abs(nb.y) < 0.5) {
+              vec2 tg = normalize(vec2(-nb.z, nb.x));
+              float u = dot(vWP.xz, tg) / 2.5, v = vWP.y - vBase;
+              float fl = (v - 4.2) / 3.1;   // étages au-dessus du rez
+              vec2 cell = vec2(floor(u), floor(fl));
+              vec2 f = vec2(fract(u), fract(fl));
+              // Fenêtre : 1,1 × 1,7 m dans une case de 2,5 × 3,1 m ; vitrines au rez (plus larges, plus sombres).
+              float win = step(0.28, f.x) * step(f.x, 0.72) * step(0.22, f.y) * step(f.y, 0.77) * step(0.0, fl);
+              float shop = step(0.1, fract(u * 0.5)) * step(fract(u * 0.5), 0.9) * step(0.4, v) * step(v, 3.6);
+              float cornice = (1.0 - step(0.06, f.y)) * step(0.0, fl);
+              // Au loin, les fenêtres deviennent trop petites pour l'écran : on passe à leur teinte moyenne (pas de moiré).
+              float far = smoothstep(0.25, 0.7, max(fwidth(u), fwidth(fl)));
+              float h = hash12(cell + floor(vBase * 7.0));
+              vec3 glass = mix(vec3(0.018, 0.024, 0.032), vec3(0.06, 0.075, 0.09), h);
+              vec3 wall = diffuseColor.rgb * (1.0 - 0.25 * cornice);
+              vec3 near = mix(wall, glass, max(win, shop * 0.9));
+              vec3 avg = mix(diffuseColor.rgb, glass, 0.2);
+              diffuseColor.rgb = mix(near, avg, far);
+            } else {
+              diffuseColor.rgb *= 0.35;   // toit plat : gravier sombre
+            }
+          }`);
+    };
+    const rMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    const walls = new THREE.InstancedMesh(wg, wMat, spots.length), roofs = new THREE.InstancedMesh(rg, rMat, spots.length);
+    const wallCols = [[0.36, 0.31, 0.22], [0.27, 0.27, 0.25], [0.34, 0.22, 0.11], [0.36, 0.25, 0.20], [0.42, 0.40, 0.36], [0.22, 0.22, 0.18], [0.30, 0.27, 0.23], [0.40, 0.33, 0.20], [0.18, 0.19, 0.20]];   // couleurs « linéaires » (pierre, crème, ocre, rose, gris)
+    const roofCols = [[0.055, 0.06, 0.07], [0.04, 0.045, 0.055], [0.07, 0.072, 0.075], [0.09, 0.17, 0.13]];
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    spots.forEach((b, i) => {
+      const y = b.y;
+      e.set(0, b.rot, 0); q.setFromEuler(e);
+      p3.set(b.x, y, b.z); sc.set(b.w, b.h, b.d); m4.compose(p3, q, sc); walls.setMatrixAt(i, m4);   // la boîte descend un peu sous le sol
+      const mans = b.h > 12 && rnd() < 0.8;
+      if (mans) { p3.set(b.x, y + b.h, b.z); sc.set(b.w, 4.6, b.d); m4.compose(p3, q, sc); roofs.setMatrixAt(i, m4); }
+      else roofs.setMatrixAt(i, zero);
+      walls.setColorAt(i, cl.setRGB(...wallCols[Math.floor(rnd() * wallCols.length)]));
+      roofs.setColorAt(i, cl.setRGB(...roofCols[rnd() < 0.08 ? 3 : Math.floor(rnd() * 3)]));
+    });
+    group.add(walls, roofs);
+    reflectInclude(walls); reflectInclude(roofs);
+  }
+  // Lampadaires le long des quais nord (près du départ), tous les 16 m.
+  {
+    const g = geoBuilder(), dark = new THREE.Color(0.02, 0.022, 0.025), lamp = new THREE.Color(0.9, 0.85, 0.7);
+    g.box(-0.08, 0, -0.08, 0.08, 4.2, 0.08, dark, 1, false, 'xXzZ');
+    g.box(-0.25, 4.2, -0.25, 0.25, 4.7, 0.25, lamp, 1, false, 'xXzZyY');
+    const lg = g.build(), L = [];
+    for (let x = -700; x <= 900; x += 16) { const S = nearShore(x, true); if (S && Math.abs(x + 4) > 6) L.push([S.x + S.nx * 3, S.z + S.nz * 3]); }
+    const lamps = new THREE.InstancedMesh(lg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), L.length);
+    L.forEach(([x, z], i) => { m4.makeTranslation(x, K.quai, z); lamps.setMatrixAt(i, m4); });
+    group.add(lamps);
+  }
+  // Jetées de pierre (un mur de 7 m de large) ; phare blanc à bande verte au bout de la jetée nord.
+  const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  for (const J of K.jetees) {
+    const [ax, az] = J.de, [bx, bz] = J.a, L = Math.hypot(bx - ax, bz - az), g = geoBuilder();
+    const c1 = new THREE.Color(0.30, 0.28, 0.24), c2 = new THREE.Color(0.20, 0.19, 0.17);
+    g.box(0, -3, -J.largeur / 2, L, 1.5, J.largeur / 2, c1, 2, false, 'xXzZY');
+    g.box(0, 1.5, J.largeur / 2 - 0.6, L, 2.3, J.largeur / 2, c2, 2, false, 'xXzZY');   // parapet côté large
+    if (J.phare) {
+      g.box(L - 3, 1.5, -2, L + 2, 1.9, 2, c2, 2, false, 'xXzZY');
+      const w = new THREE.Color(0.75, 0.74, 0.70), gr = new THREE.Color(0.02, 0.20, 0.06);
+      g.box(L - 1.4, 1.9, -1.4, L + 1.4, 9.5, 1.4, w, 2, false, 'xXzZ');
+      g.box(L - 1.6, 9.5, -1.6, L + 1.6, 12, 1.6, gr, 2, false, 'xXzZY');
+    } else {
+      g.box(L - 6, 1.5, -6, L + 6, 1.9, 6, c2, 2, false, 'xXzZY');   // la petite plate-forme du jet d'eau
+    }
+    const mesh = new THREE.Mesh(g.build(), stone);
+    mesh.position.set(ax, 0, az); mesh.rotation.y = -Math.atan2(bz - az, bx - ax);
+    group.add(mesh); reflectInclude(mesh);
+    addPontoon(ax, az, bx, bz, J.largeur / 2, 'port');   // on ne passe pas à travers une jetée (comme les pontons)
+  }
+  // Voiliers amarrés : coque blanche, pont en bois, bâche bleue sur la bôme, mât de 11 m. Le long du quai nord (de part et
+  // d'autre du départ, loin des parcours) et du côté port de la jetée nord.
+  {
+    const g = geoBuilder(), hull = new THREE.Color(1, 1, 1), deck = new THREE.Color(0.25, 0.17, 0.10), mast = new THREE.Color(0.55, 0.56, 0.58), cover = new THREE.Color(0.02, 0.06, 0.16);
+    const Lb = 4.2, Bb = 1.4;   // demi-longueur, demi-largeur (m)
+    const P = [[Lb, 0], [Lb * 0.45, Bb], [-Lb, Bb * 0.85], [-Lb, -Bb * 0.85], [Lb * 0.45, -Bb]];   // contour du pont (proue vers +x)
+    for (let k = 0; k < P.length; k++) {
+      const a = P[k], b = P[(k + 1) % P.length];
+      g.quad([b[0], -0.3, b[1]], [a[0], -0.3, a[1]], [a[0] * 0.9, 1.0, a[1]], [b[0] * 0.9, 1.0, b[1]], hull, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    }
+    g.tri([P[0][0] * 0.9, 1.0, 0], [P[1][0] * 0.9, 1.0, P[1][1]], [P[4][0] * 0.9, 1.0, P[4][1]], deck, [[0, 0], [1, 0], [0, 1]]);
+    g.quad([P[1][0] * 0.9, 1.0, P[1][1]], [P[2][0] * 0.9, 1.0, P[2][1]], [P[3][0] * 0.9, 1.0, P[3][1]], [P[4][0] * 0.9, 1.0, P[4][1]], deck, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    g.box(-1.6, 1.0, -0.9, 0.6, 1.6, 0.9, hull, 1, false, 'xXzZY');   // rouf
+    g.box(0.9, 1.0, -0.07, 1.05, 12, 0.07, mast, 1, false, 'xXzZ');   // mât
+    g.box(-3.0, 1.9, -0.22, 0.95, 2.3, 0.22, cover, 1, false, 'xXzZY');   // bôme et voile ferlée sous sa bâche
+    const bg = g.build(), B = [];
+    for (let x = -620; x <= 470; x += 4.6) {
+      if (Math.abs(x + 4) < 90) continue;   // pas près de la passerelle
+      const S = nearShore(x, true); if (!S) continue;
+      B.push({ x: S.x - S.nx * 5.2, z: S.z - S.nz * 5.2, rot: Math.atan2(S.nz, -S.nx) });
+    }
+    const J = K.jetees[0], jl = Math.hypot(J.a[0] - J.de[0], J.a[1] - J.de[1]), ux = (J.a[0] - J.de[0]) / jl, uz = (J.a[1] - J.de[1]) / jl;
+    for (let s = 20; s < jl - 30; s += 4.6) B.push({ x: J.de[0] + ux * s - uz * 9, z: J.de[1] + uz * s + ux * 9, rot: Math.atan2(-ux, -uz) + Math.PI });
+    while (B.length > K.voiliers) B.splice(Math.floor(rnd() * B.length), 1);
+    const boats = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), B.length);
+    const tints = [[1, 1, 1], [1, 1, 1], [0.9, 0.92, 0.95], [0.25, 0.30, 0.45], [0.08, 0.10, 0.14], [0.85, 0.82, 0.74]];
+    B.forEach((b, i) => {
+      e.set((rnd() - 0.5) * 0.03, b.rot + (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.04); q.setFromEuler(e);
+      p3.set(b.x, 0, b.z); sc.setScalar(0.85 + rnd() * 0.35); m4.compose(p3, q, sc); boats.setMatrixAt(i, m4);
+      boats.setColorAt(i, cl.setRGB(...tints[Math.floor(rnd() * tints.length)]));
+    });
+    group.add(boats); reflectInclude(boats);
+  }
+  group.add(makeJetEau());
+  return group;
+}
+// Le jet d'eau : une colonne blanche qui monte, et son panache de gouttes qui retombe en s'élargissant du côté du vent.
+// Transparent, sans ombre ; la carte graphique le fait scintiller (bruit qui monte avec le temps).
+function makeJetEau() {
+  const J = CONFIG.port.jetEau, group = new THREE.Group();
+  const lean = new THREE.Vector2(-0.5, -0.87);   // le vent pousse le panache vers le sud-ouest (vers la droite, vu du départ)
+  const make = (rTop, rBot, alpha, skew, seed) => {
+    const g = new THREE.CylinderGeometry(rTop, rBot, J.hauteur, 20, 24, true);
+    g.translate(0, J.hauteur / 2 + 1.9, 0);
+    const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const t = 1 - (P.getY(i) - 1.9) / J.hauteur;   // 0 en haut, 1 en bas
+      P.setX(i, P.getX(i) + lean.x * skew * t * t); P.setZ(i, P.getZ(i) + lean.y * skew * t * t);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 2.05, 2.15), transparent: true, depthWrite: false, side: THREE.DoubleSide });   // > 1 : blanc éclatant au soleil
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = decor.time;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vJN;\nvarying vec3 vJV;\nvarying vec2 vJUv;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvJUv = uv;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvJN = normalize(normalMatrix * normal); vJV = normalize(-mvPosition.xyz);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          uniform float uTime; varying vec3 vJN; varying vec3 vJV; varying vec2 vJUv;
+          float jh(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.7); }
+          float jn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(jh(i), jh(i + vec2(1, 0)), f.x), mix(jh(i + vec2(0, 1)), jh(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <alphatest_fragment>', `
+          float edge = 0.35 + 0.65 * abs(dot(normalize(vJN), normalize(vJV)));
+          float n = 0.6 * jn(vec2(vJUv.x * 18.0, vJUv.y * 30.0 - uTime * ${(1.6 + seed).toFixed(2)})) + 0.4 * jn(vec2(vJUv.x * 41.0, vJUv.y * 70.0 - uTime * 2.7));
+          // uv.y : 0 en bas, 1 en haut. Le panache est surtout dense en haut, là où l'eau se disperse ; la colonne, partout.
+          float up = ${skew > 10 ? 'smoothstep(0.1, 0.85, vJUv.y)' : '1.0'};
+          diffuseColor.a = ${alpha.toFixed(2)} * edge * up * (0.35 + 0.85 * n) * smoothstep(0.0, 0.06, vJUv.y) * smoothstep(1.0, 0.93, vJUv.y);
+          #include <alphatest_fragment>`);
+    };
+    const mesh = new THREE.Mesh(g, m);
+    mesh.renderOrder = 3;
+    return mesh;
+  };
+  group.add(make(0.9, 1.5, 1.0, 4, 0.0));                    // la colonne
+  group.add(make(7, J.panache * 0.55, 0.6, J.panache, 0.8));  // le panache qui retombe
+  group.position.set(J.x, 0, J.z);
+  reflectInclude(group);
+  return group;
+}
 // Change de lieu : décor, eau (couleurs et carte du fond), brume, poissons. Appelée au départ d'une course et dans les menus.
 function applyPlace(id) {
   if (!decor || !water || id === placeId) return;
   placeId = id;
-  const lake = id === 'lac', K = CONFIG.lac, e = CONFIG.eau, u = water.material.uniforms;
-  for (const o of decor.lagonOnly) o.visible = !lake;
-  decor.lac.visible = lake;
-  water.material.defines.LAC = lake ? 1 : 0;
+  // v2-22 : trois lieux. Le lac et le port ont la même eau « sans corail » (LAC = 1 ou 2), chacun avec ses chiffres.
+  const lagon = id === 'lagon', K = id === 'port' ? CONFIG.port : CONFIG.lac, e = CONFIG.eau, u = water.material.uniforms;
+  for (const o of decor.lagonOnly) o.visible = lagon;
+  decor.lac.visible = id === 'lac';
+  decor.port.visible = id === 'port';
+  water.material.defines.LAC = lagon ? 0 : id === 'port' ? 2 : 1;
   water.material.needsUpdate = true;
-  u.uAbsorb.value.set(...(lake ? K.eau.absorption : e.absorption));
-  u.uScatterShallow.value.set(...(lake ? K.eau.couleurPeuProfond : e.couleurPeuProfond));
-  u.uScatterDeep.value.set(...(lake ? K.eau.couleurProfond : e.couleurProfond));
-  u.uScatterK.value = lake ? K.eau.diffusion : e.diffusion;
-  u.uSand.value.set(...(lake ? K.eau.fond : e.sable));
-  u.uDepth.value = lake ? K.eau.profondeur : e.profondeurLagon;
-  u.uCoral.value = lake ? 0 : CONFIG.lagon.corail.part;
-  u.uFoam.value = lake ? 0 : CONFIG.lagon.ecume.force;
-  u.uFishK.value.w = lake ? 0 : CONFIG.poissons.distanceMax;   // pas de poissons tropicaux au lac
-  const B = lake ? K.brume : CONFIG.decor.brume;
+  u.uAbsorb.value.set(...(lagon ? e.absorption : K.eau.absorption));
+  u.uScatterShallow.value.set(...(lagon ? e.couleurPeuProfond : K.eau.couleurPeuProfond));
+  u.uScatterDeep.value.set(...(lagon ? e.couleurProfond : K.eau.couleurProfond));
+  u.uScatterK.value = lagon ? e.diffusion : K.eau.diffusion;
+  u.uSand.value.set(...(lagon ? e.sable : K.eau.fond));
+  u.uDepth.value = lagon ? e.profondeurLagon : K.eau.profondeur;
+  u.uCoral.value = lagon ? CONFIG.lagon.corail.part : 0;
+  u.uFoam.value = lagon ? CONFIG.lagon.ecume.force : 0;
+  u.uFishK.value.w = lagon ? CONFIG.poissons.distanceMax : 0;   // pas de poissons tropicaux au lac ni au port
+  const B = lagon ? CONFIG.decor.brume : K.brume;
   if (scene.fog) { scene.fog.color.setRGB(...B.couleur); scene.fog.density = B.densite; }
 }
 
@@ -11809,6 +12288,9 @@ function createDecor() {
   decor.lac = makeLake();   // v2-21 : caché tant qu'on n'y court pas
   decor.lac.visible = false;
   scene.add(decor.lac);
+  decor.port = makePort();   // v2-22 : caché tant qu'on n'y court pas
+  decor.port.visible = false;
+  scene.add(decor.port);
   // Brume au loin : les montagnes lointaines pâlissent vers la couleur de l'horizon (perspective de l'air).
   scene.fog = new THREE.FogExp2(new THREE.Color(...D.brume.couleur), D.brume.densite);
 }
@@ -12123,6 +12605,7 @@ function courseOpen(key) {
   if (key === 'lac1') return lakeOpen();
   if (key === 'lac2') return lakeOpen() && (!!save.debloque.lac2 || !!CONFIG.carriere.toutOuvert);
   if (key === 'lac3') return lakeOpen() && (!!save.debloque.lac3 || !!CONFIG.carriere.toutOuvert);
+  if (key === 'portEssai') return true;   // v2-22a : l'aperçu du port est ouvert à tous
   return false;
 }
 function courseLabel(key) {
@@ -12131,6 +12614,7 @@ function courseLabel(key) {
   if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
   if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
   if (LAC.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-21c
+  if (key === 'portEssai') return 'Port du Léman (aperçu)';   // v2-22a
   return (courseOpen('course3') ? '' : '🔒 ') + 'Course 3' + med;
 }
 function courseInfo(key) {
@@ -12141,6 +12625,7 @@ function courseInfo(key) {
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
   recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightOf(key) === 'coucher' ? ', au coucher du soleil' : ''}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
+  if (key === 'portEssai') return `Aperçu du port du Léman, l'étape 3 de la carrière : eau bleue, quais, immeubles, voiliers, jet d'eau. Le tracé de la course 1 du lac, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment.<br>Pas de médaille ni d'étoile : les vraies courses du port arrivent bientôt.<br>${recTxt}`;   // v2-22a
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
     if (!courseOpen(key)) return 'Termine l\'entraînement pour débloquer la course 1.';
@@ -13375,11 +13860,11 @@ start();
 <script>
 // Banc d'essai de la carte graphique (v2-21e). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
 // par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon puis au lac, regarde dans 4 directions, et mesure combien de
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
 // millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
 // il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
 (() => {
-  const POS = { course1: [100, 10], lac1: [90, -60] };              // un point au milieu de chaque parcours (m)
+  const POS = { course1: [100, 10], lac1: [90, -60], portEssai: [90, -60] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
   const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
   const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
   // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
@@ -13392,6 +13877,7 @@ start();
     montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
     sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
     sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
     eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
                    undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
     // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
@@ -13407,7 +13893,8 @@ start();
   // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
   // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
   const PLAN = [['course1', ['base', 'sansPoissons', 'corauxSimples', 'sansCaustiques', 'fondSimple', 'sansReflet', 'finesse85', 'finesse75']],
-                ['lac1', ['base', 'sansCaustiques', 'fondSimple', 'finesse85']]];
+                ['lac1', ['base', 'sansCaustiques', 'fondSimple', 'finesse85']],
+                ['portEssai', ['base', 'sansVille', 'sansReflet', 'finesse85']]];   // v2-22a : le port
   // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
   let saved = null;
   function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
@@ -13489,7 +13976,7 @@ start();
       for (const r of s) {
         const base = s.find(x => x.course === r.course && x.v === 'base');
         const gain = r.v !== 'base' && base && base.moy && r.moy ? ` (− ${(base.moy - r.moy).toFixed(1)})` : '';
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'portEssai' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
       }
       html += '</table>';
     }

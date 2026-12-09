@@ -31,7 +31,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 |---|---|
 | Genre | Course en pump foil, sans figures, environ 2 minutes |
 | Coureurs | Le joueur contre 4 adversaires pilotés par l'ordinateur : Tom Tornade, Rocket Léo, Nina Turbo, Max Requin |
-| Lieu | Lagon de Bora Bora, départ depuis le ponton d'un hôtel. Carrière (v2-12) : puis un lac de montagne (v2-21, `CONFIG.lac`, `applyPlace` ; Championnat d'Europe v2-21d ; plus léger v2-21e, mesure OK le 09.12.2026) et un port en ville (v2-22). Top 3 au général d'un championnat = l'étape suivante s'ouvre (Q9) |
+| Lieu | Lagon de Bora Bora, départ depuis le ponton d'un hôtel. Carrière (v2-12) : lac de montagne (v2-21, `CONFIG.lac`, `applyPlace`) et port d'Annecy (v2-22, `CONFIG.port`). **Ordre décidé par Sam le 09.12.2026** : 1. Lac de montagne – Coupe du club (entraînement au lac, le plus facile), 2. Port d'Annecy – Coupe d'Europe (+ 3 %), 3. Lagon de Bora Bora – Coupe du monde (+ 6 %, finale). Top 3 au général d'une coupe = la suivante s'ouvre (Q9). Annecy : eau turquoise, pontons bois à poteaux blancs, falaises calcaires, vieille ville colorée, pas de jet d'eau ; clapot, canot vernis et bateau de promenade ; course 3 au coucher du soleil. Bateaux : leur vague arrive ≈ 17 m derrière eux (v2-22a, tous les bateaux) |
 | Rendu | Le plus beau et réaliste possible (décidé par Sam le 29.11.2026) : eau turquoise, houle, reflets, soleil. Personnages, tortues et raies simplifiés. 2 niveaux de qualité choisis automatiquement : « Beau » (machine de référence, § 8) et « Ultra » (PC plus puissant) |
 | Caméra | Derrière le personnage, qui le suit. Avant chaque course (sauf « Rejouer »), vue de drone de 4 s sur la ligne de départ ; à l'arrivée, ralenti de 6 s sous 2 angles avant le podium. Entrée passe les deux (v2-18, v2-19, R29) |
 | Plateforme | PC, navigateur, clavier uniquement |
@@ -84,7 +84,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 | Arrivée | Le premier à passer la ligne gagne. Podium des 3 premiers avec les temps |
 | Adversaires | Peuvent eux aussi tomber et rater une bouée, mais n'ont pas de vies : ils finissent toujours la course (décidé par Sam le 25.11.2026) |
 
-Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous l'eau : petits poissons tropicaux (décor seulement). Au lac (v2-21c, choix de Sam du 09.12.2026) : bois flotté qui dérive, cygnes et canards qui nagent.
+Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous l'eau : petits poissons tropicaux (décor seulement). Au lac (v2-21c, choix de Sam du 09.12.2026) : bois flotté qui dérive, cygnes et canards qui nagent. À Annecy (Sam, 09.12.2026) : cygnes, mouettes, bouées d'amarrage fixes et grèbe huppé (il plonge et ressort plus loin).
 
 ## 6. Progression, personnage, son, écrans
 

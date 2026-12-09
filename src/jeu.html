@@ -284,7 +284,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-22a Le port du Léman, le lieu – 09.12.2026',
+  version: 'V2 v2-22a Vague du bateau plus près – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1175,19 +1175,22 @@ const CONFIG = {
       // vitesse : km/h (un peu plus que ta vitesse max sur une vague, 27,8 : il te porte, puis te dépasse doucement) ;
       // taille : le bateau est dessiné 1,5 fois plus grand (≈ 11 m, un « gros bateau » qu'on voit bien).
       // Route vérifiée : il arrive du large à plus de 25 m des pontons de l'hôtel, puis longe la ligne droite à 12 m.
-      course1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      // v2-22a (Sam, 09.12.2026 : « la vague doit être plus proche du bateau, derrière, à attraper », pour tous les bateaux) :
+      // le bateau longe le tracé à 6 m au lieu de 12 : sa 1re vague croise le tracé ≈ 17 m derrière lui au lieu de ≈ 34 m
+      // (bord du V de Kelvin à 19,5° : 6 / tan 19,5° ≈ 17 m). La coque passe toujours à plus de 3 m du tracé.
+      course1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // 1t : même gros bateau dans la course 2, le long des bouées 1 → 2 → 3 (presque en ligne droite, ≈ 100 m).
-      course2: [ { longe: 1, debut: 0.4, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      course2: [ { longe: 1, debut: 0.4, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
       // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
       // v2-21c : un passage dans chaque course du lac (lac 3 : le long du tronçon bouée 2 → 3, le plus long).
-      lac1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac2: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac3: [ { longe: 2, debut: 0.2, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac2: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac3: [ { longe: 2, debut: 0.2, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
       // v2-22b (R32) : au port, 2 bateaux de passage dans la même course : le canot vernis le long de la ligne droite bouée 1 → 2,
       // puis le bateau de promenade le long du tronçon bouée 5 → 6. Mêmes vagues que les autres (vitesse, hauteur, nombre).
-      portEssai: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
-                   { longe: 5, debut: 0.1, ecart: 14, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+      portEssai: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+                   { longe: 5, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
     },
     // v2-22b (R32) : les 2 bateaux du port, inventés (aucune marque ni logo). Mesures en m ; francBord : hauteur du pont
     // au-dessus de l'eau ; son : Hz du moteur. Canot automobile en bois vernis (6-8 m, classique des lacs suisses et savoyards) ;
@@ -1204,7 +1207,7 @@ const CONFIG = {
     ski: {
       longueur: 6.8, largeur: 2.5,   // m : la coque (dessin et contact)
       corde: 20,                     // m : du bateau au wakeboarder
-      ecartSkieur: 3.5,              // m : le wakeboarder va et vient d'un côté à l'autre du sillage (± 3,5 m)
+      ecartSkieur: 2.5,              // m : le wakeboarder va et vient d'un côté à l'autre du sillage (± 2,5 m ; v2-22a : 3,5 → 2,5, le bateau longe le tracé de plus près)
       periode: 9,                    // s : un aller-retour du wakeboarder
       son: 68,                       // Hz : moteur dans la coque, plus grave et plus rond que les hors-bord
       skieur: { planche: '#1fa3d8', gilet: '#ff7a1a' },
@@ -2127,7 +2130,7 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
 const LAC = ['lac1', 'lac2', 'lac3'];   // v2-21c : les courses du lac de montagne
 const TOUTES = [...COURSES, ...LAC];   // v2-21c : toutes les courses (médailles, étoiles, sauvegarde)
-const LIBRE = [...TOUTES, 'portEssai'];   // course libre : les courses du lagon, celles du lac, puis l'aperçu du port (v2-22a)
+const LIBRE = [...TOUTES, ...(CONFIG.carriere.toutOuvert ? ['portEssai'] : [])];   // course libre : les courses du lagon, puis celles du lac ; l'aperçu du port (en travaux, v2-22) seulement dans le fichier de test
 
 // Temps de course : 2:31,4
 function fmtTime(t) {
