@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21f Glisse plus courte – 09.12.2026',
+  version: 'V2 v2-21g Lagon plus léger – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4798,8 +4798,10 @@ const CONFIG = {
   // fuite : quand une planche passe à moins de « distance » m, ils s'écartent à « vitesse » m/s ; apparition : entre ces
   // 2 distances devant la caméra (m) ; distanceMax : au-delà, le banc est replacé devant.
   poissons: {
-    actif: true, bancs: 6, rayon: [2.2, 3.8], espacement: 0.9, taille: 0.5, profondeur: [0.35, 0.8], vitesse: 0.55,
-    fuite: { distance: 4.5, vitesse: 3.0 }, apparition: [6, 32], distanceMax: 45, ombre: 0.55,
+    // v2-21g (mesure du lagon ratée le 09.12.2026, 13,3 ms) : 6 → 3 bancs et plus d'ombre sur le sable (0,55 → 0), comme prévu
+    // à la v2-15 si la mesure ratait. Les coraux, eux, gardent le même dessin (calcul allégé sans changer l'image).
+    actif: true, bancs: 3, rayon: [2.2, 3.8], espacement: 0.9, taille: 0.5, profondeur: [0.35, 0.8], vitesse: 0.55,
+    fuite: { distance: 4.5, vitesse: 3.0 }, apparition: [6, 32], distanceMax: 45, ombre: 0,
     especes: [
       { nom: 'manini',       couleur: [0.86, 0.88, 0.78], rayures: 1 },
       { nom: 'papillon',     couleur: [1.00, 0.80, 0.12], rayures: 0 },
@@ -8907,7 +8909,7 @@ const WATER_FRAGMENT = /* glsl */`
     float depth0 = floorDepth(vParam);
     vec2 floorPos = vWorld.xz + T.xz * (depth0 / cosT);
     // Au loin, le décalage dû à la réfraction ne se voit plus : on économise un 2e calcul de la carte du fond (2a).
-    float depth = dist < 90.0 ? floorDepth(floorPos) : depth0;
+    float depth = (FLOOR2 > 0 && dist < 90.0) ? floorDepth(floorPos) : depth0;   // v2-21g : FLOOR2 0 = un seul calcul (banc d'essai)
     float pathView = depth / cosT;
     float sunCos = max(sqrt(1.0 - 0.5625 * (1.0 - uSunDir.y * uSunDir.y)), 0.2);
     float pathSun = depth / sunCos;
@@ -8926,29 +8928,44 @@ const WATER_FRAGMENT = /* glsl */`
         // dessus éclairé, bords sombres et sable à l'ombre tout autour.
         float thr = 1.0 - uCoral;
         float top = smoothstep(thr, thr + 0.14, coralN);
-        float t1 = texture2D(uDetail, floorPos * 0.0063 + vec2(0.52, 0.13)).a, t2 = texture2D(uDetail, floorPos * 0.019 + vec2(0.13, 0.61)).a;
-        vec3 cc = mix(uCoralPal[0], uCoralPal[1], smoothstep(0.35, 0.65, t1));
-        cc = mix(cc, uCoralPal[2], smoothstep(0.55, 0.75, t2));
-        cc = mix(cc, uCoralPal[3], smoothstep(0.6, 0.8, t1 * 0.5 + t2 * 0.5));
-        float polyp = texture2D(uDetail, floorPos * 1.9).a;
-        cc *= (1.0 - uCoralK.x * 0.55) + uCoralK.x * 0.7 * top;
-        cc *= 1.0 + uCoralK.y * (polyp - 0.5) * (1.0 - smoothstep(20.0, 70.0, dist));
-        float halo = smoothstep(thr - 0.11, thr, coralN) * (1.0 - coral);
-        sand *= 1.0 - uCoralK.x * 0.5 * halo * smoothstep(1.0, 2.0, depth);
-        sand = mix(sand, cc, coral);
+        // v2-21g (lagon trop lourd, banc de Sam du 09.12) : couleurs et grain lus seulement sur la patate et son ombre
+        // (coralN au-dessus de thr − 0,11) ; ailleurs ils ne changent rien. Grain des polypes seulement à moins de 70 m (au-delà, il
+        // était multiplié par 0). Même image qu'avant, moins de lectures. Au bord de chaque « if », ce qui est lu compte pour 0.
+        if (coralN > thr - 0.11) {
+          float t1 = texture2D(uDetail, floorPos * 0.0063 + vec2(0.52, 0.13)).a;
+          float t2 = texture2D(uDetail, floorPos * 0.019 + vec2(0.13, 0.61)).a;
+          vec3 cc = mix(uCoralPal[0], uCoralPal[1], smoothstep(0.35, 0.65, t1));
+          cc = mix(cc, uCoralPal[2], smoothstep(0.55, 0.75, t2));
+          cc = mix(cc, uCoralPal[3], smoothstep(0.6, 0.8, t1 * 0.5 + t2 * 0.5));
+          cc *= (1.0 - uCoralK.x * 0.55) + uCoralK.x * 0.7 * top;
+          if (dist < 70.0) {
+            float polyp = texture2D(uDetail, floorPos * 1.9).a;
+            cc *= 1.0 + uCoralK.y * (polyp - 0.5) * (1.0 - smoothstep(20.0, 70.0, dist));
+          }
+          float halo = smoothstep(thr - 0.11, thr, coralN) * (1.0 - coral);
+          sand *= 1.0 - uCoralK.x * 0.5 * halo * smoothstep(1.0, 2.0, depth);
+          sand = mix(sand, cc, coral);
+        }
       #else
         sand = mix(sand, uCoralColor * (0.7 + 0.6 * ripples), coral);
       #endif
     }
     #endif
-    float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
-    float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
-    #if CAUSTICS_HQ
-      float caustic = pow(min(c1, c2), 1.4) * 2.6 + c1 * c2 * 0.8;
-    #else
-      float caustic = min(c1, c2) * 2.2;
+    // v2-21g : au-delà de 180 m, les reflets du soleil au fond étaient multipliés par 0 : on ne les lit plus (même image).
+    float caustic = 0.0;
+    if (dist < 180.0) {
+      float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
+      float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
+      #if CAUSTICS_HQ
+        caustic = pow(min(c1, c2), 1.4) * 2.6 + c1 * c2 * 0.8;
+      #else
+        caustic = min(c1, c2) * 2.2;
+      #endif
+      caustic *= exp(-depth * 0.22) * (1.0 - smoothstep(40.0, 180.0, dist));
+    }
+    #if CAUSTICS == 0
+      caustic = 0.0;   // v2-21g : banc d'essai, sans les reflets du soleil au fond
     #endif
-    caustic *= exp(-depth * 0.22) * (1.0 - smoothstep(40.0, 180.0, dist));
     // v2-14 : en eau peu profonde, on voit nettement les rides du sable et les reflets du soleil au fond.
     float shallow = 1.0 - smoothstep(0.8, uClear.z, depth);
     sand *= 1.0 + uClear.x * shallow * (ripples - 0.5) * (1.0 - smoothstep(30.0, 120.0, dist));
@@ -8967,12 +8984,13 @@ const WATER_FRAGMENT = /* glsl */`
         vec3 Tf = refract(-V, normalize(mix(vec3(0.0, 1.0, 0.0), N, 0.35)), 0.75);
         float cosTf = max(-Tf.y, 0.12);
         for (int i = 0; i < FISH_COUNT; i++) {
+          if (i >= FISH_USE) break;   // v2-21g : bancs dessinés (banc d'essai : moins de bancs)
           vec4 B = uFishB[i];
           if (B.w < 0.5 || depth < B.x + 0.25) continue;
           float st;
           float m = fishAt(vWorld.xz + Tf.xz * (B.x / cosTf), uFishA[i], B, edge, st);
           if (m > fishM) { fishM = m; fishS = st * uFishC[i].w; fishCol = uFishC[i].rgb; fishD = B.x; }
-          if (dist < uFishK.w * 0.7) {
+          if (FISH_SHADOW > 0 && dist < uFishK.w * 0.7) {   // v2-21g : FISH_SHADOW 0 = sans ombre (banc d'essai)
             float st2;
             fishShadow = max(fishShadow, fishAt(floorPos + sunOff * (depth - B.x), uFishA[i], B, edge * 3.0 + 0.03, st2) * (1.0 - smoothstep(1.0, 6.0, depth - B.x)));
           }
@@ -9073,7 +9091,9 @@ function createWater(detailTex, causticsTex) {
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
     defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
-               CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, LAC: 0 },   // v2-21 : LAC = 1 au lac
+               CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, LAC: 0,
+               // v2-21g : réglages du banc d'essai de la carte graphique (les valeurs ci-dessous = le jeu normal)
+               FISH_USE: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, FISH_SHADOW: CONFIG.poissons.ombre > 0 ? 1 : 0, FLOOR2: 1, CAUSTICS: 1 },   // v2-21 : LAC = 1 au lac
     uniforms: {
       uTime: { value: 0 },
       uSteep: { value: CONFIG.pointeHoule },
