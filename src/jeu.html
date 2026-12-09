@@ -237,6 +237,8 @@
   <b>Échap, P</b> pause · <b style="min-width:0">M</b> son
 </div>
 
+<!-- v2-24b : les noms des coureurs avant le reste du tableau de bord : ils passent derrière le classement, la barre du haut et la flèche au lieu de les cacher -->
+<div id="etiquettes" class="hud" hidden></div>
 <div id="course-hud" class="hud" hidden>
   <div class="ligne-hud"><span id="chrono">0:00,0</span><span id="bouee-txt">Bouée 1/6</span><span id="place-txt"></span><span id="vies-txt"></span></div>
   <div id="cible">
@@ -247,7 +249,6 @@
 <div id="astuce" class="hud"></div>
 <div id="tele" class="hud carte" hidden></div>
 <div id="classement" class="hud carte" hidden></div>
-<div id="etiquettes" class="hud" hidden></div>
 <div id="phrases" class="hud carte" hidden></div>
 
 <div id="tableau" class="hud" hidden>
@@ -289,7 +290,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-24a Les messages ne se chevauchent plus – 09.12.2026',
+  version: 'V2 v2-24b Les noms passent sous le tableau de bord – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
