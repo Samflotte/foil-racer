@@ -289,7 +289,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-20b Le geste et le sillage des films – 09.12.2026',
+  version: 'V2 v2-24a Les messages ne se chevauchent plus – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -8116,6 +8116,14 @@ function updateHud() {
     : rider.bigWave ? (rider.waveChain >= 2 ? `Pump to wave : ${rider.waveChain} vagues enchaînées !` : rider.resting ? 'Vague prenable : tes jambes se reposent' : 'Vague prenable ! Arrête de pomper, elle te porte')   // v2-06
     : rider.resting ? 'Tu surfes la vague : tes jambes se reposent' : 'Sur la vague ! Arrête de pomper, elle te porte';
   if (hud.last.wave !== wave) { hud.last.wave = wave; if (wave) hud.vague.textContent = wave; hud.vague.classList.toggle('visible', !!wave); }
+  // v2-24a : sur un petit écran, un conseil sur 2 lignes (ex. « Un gros bateau va longer… ») recouvrait le message de vague.
+  // Tant qu'un conseil est affiché, le message de vague se place juste sous lui (8 px d'écart) ; sinon il reste à sa place.
+  let top = '';
+  if (toastUntil) {
+    const below = hud.astuce.offsetTop + hud.astuce.offsetHeight + 8;
+    if (below > 0.24 * innerHeight) top = Math.round(below) + 'px';
+  }
+  if (hud.last.vagueTop !== top) { hud.last.vagueTop = top; hud.vague.style.top = top; }
 }
 
 let messageTimer = 0;
