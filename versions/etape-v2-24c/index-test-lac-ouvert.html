@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foil Racer – V1 bêta</title>
+<title>Foil Racer</title>
 <!--
   Foil Racer, jeu de course en pump foil conçu par Maël et Sam.
   Fichier de travail : src/jeu.html. Ne pas modifier versions/*/index.html à la main :
@@ -237,6 +237,8 @@
   <b>Échap, P</b> pause · <b style="min-width:0">M</b> son
 </div>
 
+<!-- v2-24b : les noms des coureurs avant le reste du tableau de bord : ils passent derrière le classement, la barre du haut et la flèche au lieu de les cacher -->
+<div id="etiquettes" class="hud" hidden></div>
 <div id="course-hud" class="hud" hidden>
   <div class="ligne-hud"><span id="chrono">0:00,0</span><span id="bouee-txt">Bouée 1/6</span><span id="place-txt"></span><span id="vies-txt"></span></div>
   <div id="cible">
@@ -247,7 +249,6 @@
 <div id="astuce" class="hud"></div>
 <div id="tele" class="hud carte" hidden></div>
 <div id="classement" class="hud carte" hidden></div>
-<div id="etiquettes" class="hud" hidden></div>
 <div id="phrases" class="hud carte" hidden></div>
 
 <div id="tableau" class="hud" hidden>
@@ -4771,7 +4772,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-20b Le geste et le sillage des films – 09.12.2026',
+  version: 'V2 v2-24c Petits défauts corrigés – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -12598,6 +12599,14 @@ function updateHud() {
     : rider.bigWave ? (rider.waveChain >= 2 ? `Pump to wave : ${rider.waveChain} vagues enchaînées !` : rider.resting ? 'Vague prenable : tes jambes se reposent' : 'Vague prenable ! Arrête de pomper, elle te porte')   // v2-06
     : rider.resting ? 'Tu surfes la vague : tes jambes se reposent' : 'Sur la vague ! Arrête de pomper, elle te porte';
   if (hud.last.wave !== wave) { hud.last.wave = wave; if (wave) hud.vague.textContent = wave; hud.vague.classList.toggle('visible', !!wave); }
+  // v2-24a : sur un petit écran, un conseil sur 2 lignes (ex. « Un gros bateau va longer… ») recouvrait le message de vague.
+  // Tant qu'un conseil est affiché, le message de vague se place juste sous lui (8 px d'écart) ; sinon il reste à sa place.
+  let top = '';
+  if (toastUntil) {
+    const below = hud.astuce.offsetTop + hud.astuce.offsetHeight + 8;
+    if (below > 0.24 * innerHeight) top = Math.round(below) + 'px';
+  }
+  if (hud.last.vagueTop !== top) { hud.last.vagueTop = top; hud.vague.style.top = top; }
 }
 
 let messageTimer = 0;
@@ -12936,11 +12945,11 @@ function screenRows() {
 function screenHeader() {
   const s = game.screen, j = save.joueur;
   if (s === 'accueil') {
-    const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur le lagon !';
+    const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
       : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
     if (game.sub === 'effacer') return `<h1>FOIL <span>RACER</span></h1><h2>Tout effacer ?</h2><p>Le personnage, les records et les courses débloquées seront perdus.</p>`;
-    return `<h1>FOIL <span>RACER</span></h1><p class="sous-titre">Course de pump foil dans le lagon</p><h2>${hello}</h2>${warn}`;
+    return `<h1>FOIL <span>RACER</span></h1><p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
   }
   if (s === 'perso') {
     const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13

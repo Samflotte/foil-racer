@@ -40,3 +40,4 @@
 – v2-22d : la sauvegarde des championnats a changé (`coupeClub`, `coupeEurope`, `coupeMonde`, `carriere.ordre = 2`) : `championnat.cjs`, `championnat-europe.cjs` et `carriere.cjs` (écrits pour l'ancien ordre) sont à reprendre avant de s'en resservir. Coupe du monde au robot : `'{"keys":["course1"],"js":"const s0 = startRace; startRace = (k, o) => { game.champ = true; game.etape = \"lagon\"; return s0(k, o); };"}'` (adversaires × 1,06).
 
 – v2-20 : `geste-pompe.cjs` (geste de pompe image par image, vue de face + caméra du jeu ; attention, chaque `renderNow` avance aussi la course) et `bateau-haut.cjs` (sillage vu de haut derrière le bateau, `T=16,20`).
+– v2-24 : `chevauchements.cjs` (le robot joue des courses et note les textes de l'affichage qui se chevauchent ; transitions CSS coupées, sinon tout paraît invisible en pas à pas).
