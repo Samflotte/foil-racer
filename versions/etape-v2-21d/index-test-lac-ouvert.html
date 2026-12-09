@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21c courses du lac – 09.12.2026',
+  version: 'V2 v2-21d Championnat d\'Europe – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5195,15 +5195,17 @@ const CONFIG = {
   // une aile, une planche ou une tenue s'ouvre quand on en a assez (champ « etoiles » dans CONFIG.ailes et CONFIG.choixPerso).
   garage: { actif: true, etoiles: { or: 3, argent: 2, bronze: 1 } },
   // v2-12 : carrière (idée 1, R23, R24) : une carte dessinée avec 3 étapes. Lac et port « bientôt » tant qu'ils ne sont pas faits.
-  // Gagner la Coupe du club (1er du classement général) ouvre le lac.
+  // v2-21d (Q9 de Sam du 07.12.2026 : « top 3 au général ouvre l'île suivante ») : finir dans les 3 premiers du classement
+  // général de la Coupe du club ouvre le lac ; dans les 3 premiers du Championnat d'Europe, le port. (v2-12 à v2-21c : il
+  // fallait gagner la Coupe, une erreur de ma part.)
   carriere: {
     actif: true,
     etapes: [
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du club', pret: true },
-      { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: false },    // v2-21
+      { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: true },     // v2-21d
       { id: 'port', lieu: 'Port du Léman', titre: 'Coupe du monde', pret: false },           // v2-22
     ],
-    toutOuvert: false,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
+    toutOuvert: true,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -5213,6 +5215,10 @@ const CONFIG = {
     points: [10, 8, 6, 4, 2],                     // R19 : points de la 1re à la 5e place ; égalité : la dernière course départage
     // R20 : 3 vies perdues = 0 point pour le joueur, le championnat continue. R21 : sauvegardé, on reprend à la course suivante.
     coupe: { hauteur: 0.6, couleur: 0xe8b830, decalage: 0.5 },   // R22 : coupe dorée posée sur la 1re marche du podium (decalage : à côté du champion, en m)
+    champion: 'champion du lagon',
+    ouvre: 3,                                     // v2-21d (Q9) : dans les 3 premiers du classement général, l'étape suivante s'ouvre
+    // v2-21d : 2e étape de la carrière, au lac de montagne : les 3 courses du lac, mêmes points, même coupe.
+    lac: { nom: 'Championnat d\'Europe', courses: ['lac1', 'lac2', 'lac3'], champion: 'champion d\'Europe' },
   },
   pontons: { rayonContact: 0.5, message: 'Tu as heurté le ponton : on ne passe pas à travers !' },
   ponton: {
@@ -6505,7 +6511,7 @@ function boardWorldPos(forward) {
    ===================================================================== */
 
 // Écran affiché : 'accueil', 'perso', 'choix', 'course' (on joue), 'podium', 'perdu'.
-const game = { screen: 'course', row: 0, sub: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, champ: false };   // v2-12 : meteoLibre
+const game = { screen: 'course', row: 0, sub: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, champ: false, etape: 'lagon' };   // v2-21d : etape = championnat choisi sur la carte   // v2-12 : meteoLibre
 let race = null;          // course en cours (null hors course)
 let save = null;          // sauvegarde (section 10)
 const opponents = [];     // adversaires : créés une fois, cachés à l'entraînement
@@ -7038,7 +7044,7 @@ function startRace(key, opts = {}) {
   race = { key, def: crs.def, course: crs, tracker: newTracker(), lives: crs.def.viesIllimitees ? Infinity : C.vies,
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
     hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1,
-    champ: !!game.champ && CONFIG.championnat.courses.includes(key), champGain: 0 };   // v2-11 : course du championnat ?
+    champ: !!game.champ && champDef().courses.includes(key), champGain: 0 };   // v2-11 : course du championnat ?
   applyWeather(key);   // v2-07
   applyLight(lightOf(key));   // v2-16 : coucher de soleil en course 3
   applyPlace(crs.def.lieu || 'lagon');   // v2-21 : lagon ou lac
@@ -7328,6 +7334,7 @@ function playerFinish(chrono, note = '') {
   if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Course 2 débloquée !'; }
   if (race.key === 'course2' && place <= 3 && !save.debloque.course3) { save.debloque.course3 = true; race.unlock = 'Course 3 débloquée !'; }   // v2-10
   if (race.key === 'course3' && place <= 3 && !race.champ && !(save.championnat && save.championnat.fini)) race.unlock = 'Tu as fini les 3 courses : tente la Coupe du club, dans « Carrière » !';   // v2-11
+  if (race.key === 'lac3' && place <= 3 && !race.champ && !(save.championnatLac && save.championnatLac.fini)) race.unlock = 'Tu as fini les 3 courses du lac : tente le Championnat d\'Europe, dans « Carrière » !';   // v2-21d
   if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }   // v2-21c
   if (race.key === 'lac2' && place <= 3 && !save.debloque.lac3) { save.debloque.lac3 = true; race.unlock = 'Lac – course 3 débloquée !'; }
   writeSave(save);
@@ -7358,43 +7365,61 @@ function liveRanking() {
   return list.sort((a, b) => (b.fini - a.fini) || (a.fini ? a.temps - b.temps : b.prog - a.prog));
 }
 
-// ---------- v2-11 : championnat du lagon (R19-R22) ----------
-// save.championnat = { manches: [{ course, ordre: [id…], points: [n…], tombe }], fini } ; id = 'joueur' ou le nom de l'adversaire.
-function champNew() { save.championnat = { manches: [], fini: false }; writeSave(save); }
+// ---------- v2-11 : championnat du lagon (R19-R22) ; v2-21d : un championnat par étape de la carrière ----------
+// save.championnat (lagon) et save.championnatLac (lac) = { manches: [{ course, ordre: [id…], points: [n…], tombe }], fini } ;
+// id = 'joueur' ou le nom de l'adversaire. game.etape : l'étape choisie sur la carte ('lagon' ou 'lac').
+const CHAMP_SAVE = { lagon: 'championnat', lac: 'championnatLac' };
+function champId() { return game.etape === 'lac' ? 'lac' : 'lagon'; }
+function champDef(id = champId()) {
+  const C = CONFIG.championnat;
+  return id === 'lac' ? C.lac : { nom: C.nom, courses: C.courses, champion: C.champion };
+}
+function champSave(id = champId()) { return save[CHAMP_SAVE[id]]; }
+function champNew(id = champId()) { save[CHAMP_SAVE[id]] = { manches: [], fini: false }; writeSave(save); }
 function champNext() {
-  const C = save.championnat, L = CONFIG.championnat.courses;
+  const C = champSave(), L = champDef().courses;
   return C && !C.fini ? L[Math.min(C.manches.length, L.length - 1)] : L[0];
 }
 function champName(id) { return id === 'joueur' ? playerName() : id; }
 function champColor(id) { return id === 'joueur' ? '#7ff3e6' : ((CONFIG.adversaires.find(a => a.nom === id) || {}).haut || '#ffffff'); }
 // Classement général : total des points ; en cas d'égalité, la meilleure place à la dernière course jouée (R19).
-function champStandings(C = save.championnat) {
+function champOrder(C) {
   const ids = ['joueur', ...CONFIG.adversaires.map(a => a.nom)];
   const M = (C && C.manches) || [], last = M[M.length - 1];
   const total = id => M.reduce((n, m) => n + (m.points[m.ordre.indexOf(id)] || 0), 0);
   const lastPos = id => { if (!last) return 0; const k = last.ordre.indexOf(id); return k < 0 ? 99 : k; };
-  return ids.map(id => ({ id, nom: champName(id), joueur: id === 'joueur', points: total(id), couleur: champColor(id) }))
-    .sort((a, b) => (b.points - a.points) || (lastPos(a.id) - lastPos(b.id)));
+  return ids.map(id => ({ id, points: total(id) })).sort((a, b) => (b.points - a.points) || (lastPos(a.id) - lastPos(b.id)));
 }
+function champStandings(C = champSave()) {
+  return champOrder(C).map(r => ({ ...r, nom: champName(r.id), joueur: r.id === 'joueur', couleur: champColor(r.id) }));
+}
+// v2-21d : l'étape d'après sur la carte, et si elle est ouverte.
+const NEXT_STAGE = { lagon: 'lac', lac: 'port' };
+function stageOpen(id) { return id === 'lagon' || !!save.carriere[id] || (id === 'lac' && !!CONFIG.carriere.toutOuvert); }
 // Fin d'une course du championnat : on donne les points (R19, R20) et on sauvegarde (R21). Une seule fois par course.
 function champAward() {
-  const C = save.championnat, P = CONFIG.championnat.points;
+  const C = champSave(), P = CONFIG.championnat.points, id = champId(), L = champDef().courses;
   if (!race || !race.champ || race.champDone || !C || C.fini || race.key !== champNext()) return;
   race.champDone = true;
   const ordre = race.results.map(r => r.joueur ? 'joueur' : r.nom);
   const points = race.results.map((r, k) => (r.joueur && race.lost) ? 0 : (P[k] || 0));   // R20 : tombé 3 fois = 0 point
   C.manches.push({ course: race.key, ordre, points, tombe: !!race.lost });
-  C.fini = C.manches.length >= CONFIG.championnat.courses.length;
+  C.fini = C.manches.length >= L.length;
   race.champGain = points[ordre.indexOf('joueur')] || 0;
-  if (C.fini && champStandings()[0].joueur && CONFIG.carriere.actif && !save.carriere.lac) {   // v2-12 : Coupe du club gagnée : le lac s'ouvre
-    save.carriere.lac = true;
-    race.champUnlock = `${CONFIG.carriere.etapes[1].lieu} ouvert ! Il arrive dans une prochaine version.`;
+  if (C.fini && CONFIG.carriere.actif) {
+    const me = champOrder(C).findIndex(r => r.id === 'joueur') + 1, B = save.carriere.meilleur;
+    B[id] = Math.min(B[id] || 99, me);
+    const nx = NEXT_STAGE[id], E = CONFIG.carriere.etapes.find(e => e.id === nx);
+    if (me <= CONFIG.championnat.ouvre && E && !save.carriere[nx]) {   // v2-21d (Q9) : top 3 au général = l'étape suivante s'ouvre
+      save.carriere[nx] = true;
+      race.champUnlock = E.pret ? `${E.lieu} ouvert ! Va voir la carte de la carrière.` : `${E.lieu} ouvert ! Il arrive dans une prochaine version.`;
+    }
   }
   writeSave(save);
 }
 // Lance la prochaine course du championnat (en passant par l'écran des ailes).
 function champGo() {
-  if (!save.championnat || save.championnat.fini) champNew();
+  if (!champSave() || champSave().fini) champNew();
   game.champ = true;
   game.courseChoisie = champNext();
   showScreen('ailes');
@@ -12024,7 +12049,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const swatch = (col) => `<span class="pastille" style="background:${col}"></span>`;
 
 // v2-21c : le lac est ouvert quand la carrière l'a ouvert (ou pour tester : CONFIG.carriere.toutOuvert).
-function lakeOpen() { return !!save.carriere.lac || !!CONFIG.carriere.toutOuvert; }
+function lakeOpen() { return stageOpen('lac'); }
 function courseOpen(key) {
   if (key === 'entrainement') return true;
   if (key === 'course1') return !!save.debloque.course1;
@@ -12060,7 +12085,7 @@ function courseInfo(key) {
   }
   if (LAC.includes(key)) {   // v2-21c
     const n = LAC.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
-    if (!courseOpen(key)) return n === 1 ? `Gagne la ${CONFIG.championnat.nom} dans « Carrière » pour ouvrir le lac de montagne.` : `Finis dans les 3 premiers de la course ${n - 1} du lac pour la débloquer.`;
+    if (!courseOpen(key)) return n === 1 ? `Finis dans les ${CONFIG.championnat.ouvre} premiers de la ${CONFIG.championnat.nom} (dans « Carrière ») pour ouvrir le lac de montagne.` : `Finis dans les 3 premiers de la course ${n - 1} du lac pour la débloquer.`;
     const txt = [`Le lac de montagne : eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
       `En spirale, avec deux virages en épingle. Adversaires plus rapides, plus d'obstacles.`,
       `La plus longue et la plus dure du lac.`][n - 1];
@@ -12116,8 +12141,8 @@ function screenRows() {
   ];
   if (s === 'garage') return [{ label: 'Retour', principal: true, action: () => showScreen('accueil') }];   // v2-13
   if (s === 'carriere') {   // v2-12 (R24) : les 3 étapes de la carte
-    return CONFIG.carriere.etapes.map(e => ({ id: e.id, label: `${e.lieu}`, valeur: careerStatus(e), off: !e.pret,
-      action: () => { if (e.id === 'lagon') showScreen('champ'); } }))
+    return CONFIG.carriere.etapes.map(e => ({ id: e.id, label: `${e.lieu}`, valeur: careerStatus(e), off: !e.pret || !stageOpen(e.id),
+      action: () => { if (e.pret && stageOpen(e.id)) { game.etape = e.id; showScreen('champ'); } } }))   // v2-21d : lagon ou lac
       .concat([{ label: 'Retour', action: () => showScreen('accueil') }]);
   }
   if (s === 'champ' && game.sub === 'zero') return [   // v2-11 : on demande avant de tout effacer
@@ -12125,10 +12150,10 @@ function screenRows() {
     { label: 'Oui, recommencer à zéro', action: () => { champNew(); game.sub = ''; game.row = 0; } },
   ];
   if (s === 'champ') {   // v2-11 (R19-R22)
-    const C = save.championnat, n = C ? C.manches.length : 0, fini = !!(C && C.fini);
+    const C = champSave(), n = C ? C.manches.length : 0, fini = !!(C && C.fini);
     return [
       fini ? { label: 'Nouveau championnat', principal: true, action: () => { champNew(); game.row = 0; } }
-           : { label: n ? `Continuer : course ${n + 1} sur ${CONFIG.championnat.courses.length}` : 'Commencer : course 1', principal: true, action: champGo },
+           : { label: n ? `Continuer : course ${n + 1} sur ${champDef().courses.length}` : 'Commencer : course 1', principal: true, action: champGo },
       { label: 'Niveau', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
       ...(n && !fini ? [{ label: 'Recommencer à zéro', action: () => { game.sub = 'zero'; game.row = 0; } }] : []),
       { label: 'Retour', action: () => showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil') },
@@ -12178,7 +12203,7 @@ function screenHeader() {
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
-  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${CONFIG.championnat.nom} · course ${CONFIG.championnat.courses.indexOf(game.courseChoisie) + 1} sur ${CONFIG.championnat.courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
@@ -12255,9 +12280,10 @@ function garageHeader() {
 // Où en est une étape de la carte : texte court à droite de sa ligne.
 function careerStatus(e) {
   if (!e.pret) return save.carriere[e.id] ? 'ouvert · bientôt' : 'bientôt';
-  const C = save.championnat;
-  if (C && !C.fini && C.manches.length) return `course ${C.manches.length + 1} sur ${CONFIG.championnat.courses.length}`;
-  return save.carriere.lac ? '🏆 gagnée' : 'à jouer';
+  if (!stageOpen(e.id)) return '🔒 fermé';   // v2-21d
+  const C = champSave(e.id), best = save.carriere.meilleur[e.id];
+  if (C && !C.fini && C.manches.length) return `course ${C.manches.length + 1} sur ${champDef(e.id).courses.length}`;
+  return best === 1 ? '🏆 gagné' : best ? `meilleur : ${placeText(best)}` : 'à jouer';
 }
 // Carte dessinée, vue du ciel : le lagon, le lac de montagne, le port, reliés par une route en pointillés.
 // L'étape choisie (ligne du menu) est entourée ; celles pas encore faites sont pâles avec « bientôt ».
@@ -12283,8 +12309,9 @@ function careerMap() {
       <path d="M44 34 C44 20 45 8 46 -4" stroke="#ffffff" stroke-width="3" fill="none"/><ellipse cx="47" cy="-6" rx="6" ry="4" fill="#ffffff" opacity=".85"/><ellipse cx="44" cy="34" rx="7" ry="2.5" fill="#ffffff" opacity=".6"/>`,
   };
   const stage = (e) => {
-    const [x, y] = P[e.id], on = sel === e.id, won = e.id === 'lagon' && save.carriere.lac;
-    return `<g transform="translate(${x} ${y})" opacity="${e.pret ? 1 : 0.5}">${art[e.id]}
+    const [x, y] = P[e.id], on = sel === e.id, won = save.carriere.meilleur[e.id] === 1, shut = e.pret && !stageOpen(e.id);   // v2-21d
+    return `<g transform="translate(${x} ${y})" opacity="${e.pret && !shut ? 1 : 0.5}">${art[e.id]}
+      ${shut ? '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">🔒 fermé</text>' : ''}
       ${on ? '<ellipse cx="0" cy="-2" rx="76" ry="54" fill="none" stroke="#ffd77a" stroke-width="3" stroke-dasharray="7 5"/>' : ''}
       ${won ? '<text x="0" y="-48" font-size="22" text-anchor="middle">🏆</text>' : ''}
       ${e.pret ? '' : '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">bientôt</text>'}
@@ -12305,25 +12332,26 @@ function champTable(st) {
 }
 // v2-11 : écran du championnat (les 3 courses, ce que tu y as fait, le classement général)
 function champHeader() {
-  const C = save.championnat, L = CONFIG.championnat.courses, M = (C && C.manches) || [], fini = !!(C && C.fini);
+  const C = champSave(), D = champDef(), L = D.courses, M = (C && C.manches) || [], fini = !!(C && C.fini);
+  const lieu = (CONFIG.carriere.etapes.find(e => e.id === champId()) || {}).lieu || '';
   if (game.sub === 'zero') return `<h2>Recommencer le championnat ?</h2><p>Tes points des courses déjà faites seront effacés.</p>`;
   const st = champStandings(), me = st.findIndex(r => r.joueur) + 1;
-  let html = `<h2>🏆 ${CONFIG.championnat.nom}</h2><p class="petit">${CONFIG.carriere.actif ? CONFIG.carriere.etapes[0].lieu + ' · ' : ''}Les ${L.length} courses à la suite. Points : ${CONFIG.championnat.points.join(', ')} de la 1re à la 5e place. Égalité : la dernière course départage.</p>`;
+  let html = `<h2>🏆 ${D.nom}</h2><p class="petit">${CONFIG.carriere.actif ? lieu + ' · ' : ''}Les ${L.length} courses à la suite. Points : ${CONFIG.championnat.points.join(', ')} de la 1re à la 5e place. Égalité : la dernière course départage.</p>`;
   html += '<div class="manches">' + L.map((k, i) => {
     const m = M[i];
     if (m) { const p = m.ordre.indexOf('joueur'); return `<div class="faite">✔ Course ${i + 1} : ${m.tombe ? tombeTxt() + ' 3 fois' : placeText(p + 1)}, + ${m.points[p] || 0} pt${(m.points[p] || 0) > 1 ? 's' : ''}</div>`; }
     return `<div class="${!fini && i === M.length ? 'suivante' : ''}">${!fini && i === M.length ? '▶' : '·'} Course ${i + 1} : ${weatherOf(k, false).nom.toLowerCase()}</div>`;
   }).join('') + '</div>';
   if (M.length) html += `<h3>${fini ? 'Classement final' : 'Classement général'}</h3>` + champTable(st);
-  if (fini) html += `<p class="bravo">${me === 1 ? '🏆 Tu es champion du lagon !' : `Tu finis ${placeText(me)} du championnat.`}</p>`;
+  if (fini) html += `<p class="bravo">${me === 1 ? `🏆 Tu es ${D.champion} !` : `Tu finis ${placeText(me)} du championnat.`}</p>`;
   return html;
 }
 // v2-11 : podium d'une course du championnat : points gagnés et classement général
 function champPodiumHeader(R) {
-  const L = CONFIG.championnat.courses, n = L.indexOf(R.key) + 1, st = champStandings(), me = st.findIndex(r => r.joueur) + 1;
+  const L = champDef().courses, n = L.indexOf(R.key) + 1, st = champStandings(), me = st.findIndex(r => r.joueur) + 1;
   const place = R.results.findIndex(r => r.joueur) + 1;
   let html = R.final ? `<h1>${me === 1 ? '🏆 Champion !' : 'Championnat fini'}</h1>` : `<h1>${R.lost ? 'Course finie' : place <= 3 ? 'Bravo !' : 'Arrivée !'}</h1>`;
-  html += `<p class="petit">${CONFIG.championnat.nom} · course ${n} sur ${L.length}</p>`;
+  html += `<p class="petit">${champDef().nom} · course ${n} sur ${L.length}</p>`;
   html += R.lost ? `<p>${save.joueur.fille ? 'Tombée' : 'Tombé'} ${CONFIG.course.vies} fois : <b>0 point</b> cette fois, le championnat continue.</p>`
                  : `<p class="bravo">${placeText(place)} : + ${R.champGain} point${R.champGain > 1 ? 's' : ''}</p>`;
   html += '<table class="resultats">' + R.results.map((r, k) => `<tr class="${r.joueur ? 'moi' : ''}"><td>${placeText(k + 1)}</td><td><i style="background:${r.couleur}"></i>${esc(r.nom)}</td><td>${r.tombe ? tombeTxt() : (r.estime ? '≈ ' : '') + fmtTime(r.temps)}</td></tr>`).join('') + '</table>';
@@ -12367,12 +12395,18 @@ function screenFooter() {
   if (s === 'carriere') {   // v2-12
     const e = CONFIG.carriere.etapes.find(x => x.id === (rows[game.row] || {}).id);
     if (!e) return '';
-    if (e.pret) return `<div class="info petit"><b>${e.titre}</b> : ${CONFIG.championnat.courses.length} courses à points. ${save.carriere.lac ? 'Tu l\'as déjà gagnée : rejoue-la quand tu veux.' : `Gagne-la pour ouvrir le ${CONFIG.carriere.etapes[1].lieu.toLowerCase()}.`}</div>`;
+    // v2-21d (Q9) : top 3 au général ouvre l'étape suivante
+    const E = CONFIG.carriere.etapes, k = E.indexOf(e), prev = E[k - 1], next = E[k + 1], top = CONFIG.championnat.ouvre;
+    if (e.pret && !stageOpen(e.id)) return `<div class="info petit"><b>${e.titre}</b> : finis dans les ${top} premiers de la ${prev.titre} pour l'ouvrir.</div>`;
+    if (e.pret) {
+      const best = save.carriere.meilleur[e.id];
+      return `<div class="info petit"><b>${e.titre}</b> : ${champDef(e.id).courses.length} courses à points.${best ? ` Ton meilleur classement : ${placeText(best)}.` : ''}${next ? (save.carriere[next.id] ? ` ${next.lieu} : ouvert.` : ` Finis dans les ${top} premiers pour ouvrir : ${next.lieu}.`) : ''}</div>`;
+    }
     const ouvert = save.carriere[e.id];
-    return `<div class="info petit"><b>${e.titre}</b> : arrive dans une prochaine version.${ouvert ? ' Tu l\'as déjà ouvert : tu pourras y aller dès qu\'il sera prêt.' : e.id === 'lac' ? ' Il s\'ouvrira quand tu auras gagné la Coupe du club.' : ' Il s\'ouvrira quand tu auras gagné le Championnat d\'Europe.'}</div>`;
+    return `<div class="info petit"><b>${e.titre}</b> : arrive dans une prochaine version.${ouvert ? ' Tu l\'as déjà ouvert : tu pourras y aller dès qu\'il sera prêt.' : ` Il s'ouvrira quand tu auras fini dans les ${top} premiers du ${prev.titre}.`}</div>`;
   }
   if (s === 'champ' && !game.sub) {   // v2-11
-    const C = save.championnat;
+    const C = champSave();
     if (C && C.fini) return `<div class="info petit">« Nouveau championnat » remet tous les points à zéro.</div>`;
     const k = champNext();
     return `<div class="info petit">${CONFIG.course.vies} vies perdues : 0 point, le championnat continue. Quitter une course : tu la refais.<br>
@@ -12411,7 +12445,7 @@ function showScreen(name) {
     game.resultats = race ? { def: race.def, key: race.key, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock, medal: race.medal, newMedal: race.newMedal, finished: race.finished,
       champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
     // v2-11 (R22) : dernière course du championnat : le podium 3D montre le classement général, avec la coupe
-    if (game.resultats && race.champ && race.champDone && save.championnat.fini) {
+    if (game.resultats && race.champ && race.champDone && champSave().fini) {
       game.resultats.final = true;
       game.resultats.podium = champStandings().slice(0, 3);
     }
@@ -12744,7 +12778,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac2: false, lac3: false }, records: {}, medailles: {}, championnat: null, carriere: { lac: false, port: false }, tour: 8, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac2: false, lac3: false }, records: {}, medailles: {}, championnat: null, championnatLac: null, carriere: { lac: false, port: false, meilleur: {} }, tour: 8, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -12758,7 +12792,19 @@ function fillSave(data) {
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   s.championnat = champCheck(data.championnat);
-  s.carriere = { lac: !!(data.carriere && data.carriere.lac), port: !!(data.carriere && data.carriere.port) };   // v2-12   // v2-11 : championnat en cours (abîmé ou inconnu : on l'oublie)
+  s.championnatLac = champCheck(data.championnatLac, 'lac');   // v2-21d
+  s.carriere = { lac: !!(data.carriere && data.carriere.lac), port: !!(data.carriere && data.carriere.port) };
+  // v2-21d : meilleur classement général par étape ; et Q9 : un top 3 déjà fait à la Coupe du club ouvre le lac.
+  const B = (data.carriere && data.carriere.meilleur) || {};
+  s.carriere.meilleur = {};
+  for (const id of ['lagon', 'lac']) if (B[id] >= 1 && B[id] <= 5) s.carriere.meilleur[id] = Math.round(B[id]);
+  for (const id of ['lagon', 'lac']) {
+    const C = s[CHAMP_SAVE[id]];
+    if (C && C.fini) { const me = champOrder(C).findIndex(r => r.id === 'joueur') + 1; s.carriere.meilleur[id] = Math.min(s.carriere.meilleur[id] || 99, me); }
+  }
+  if (s.carriere.lac && !s.carriere.meilleur.lagon) s.carriere.meilleur.lagon = 1;   // avant la v2-21d, le lac ne s'ouvrait qu'en gagnant la Coupe
+  if (s.carriere.meilleur.lagon <= CONFIG.championnat.ouvre) s.carriere.lac = true;
+  if (s.carriere.meilleur.lac <= CONFIG.championnat.ouvre) s.carriere.port = true;   // v2-12   // v2-11 : championnat en cours (abîmé ou inconnu : on l'oublie)
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
@@ -12770,10 +12816,11 @@ function fillSave(data) {
   return s;
 }
 // v2-11 : on ne garde un championnat sauvegardé que s'il est bien formé.
-function champCheck(c) {
-  if (!c || !Array.isArray(c.manches) || c.manches.length > CONFIG.championnat.courses.length) return null;
-  const ok = c.manches.every((m, k) => m && m.course === CONFIG.championnat.courses[k] && Array.isArray(m.ordre) && Array.isArray(m.points) && m.ordre.length === m.points.length);
-  return ok ? { manches: c.manches, fini: c.manches.length >= CONFIG.championnat.courses.length } : null;
+function champCheck(c, id = 'lagon') {
+  const L = champDef(id).courses;
+  if (!c || !Array.isArray(c.manches) || c.manches.length > L.length) return null;
+  const ok = c.manches.every((m, k) => m && m.course === L[k] && Array.isArray(m.ordre) && Array.isArray(m.points) && m.ordre.length === m.points.length);
+  return ok ? { manches: c.manches, fini: c.manches.length >= L.length } : null;
 }
 function loadGameSave() {
   const r = loadSave();
