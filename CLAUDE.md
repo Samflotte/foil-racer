@@ -52,7 +52,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Pompage en salves (décidé par Sam le 29.11.2026, remplace la « cadence idéale continue » du 25.11.2026)** : 2 ou 3 coups rapides, puis on laisse glisser, puis 2 ou 3 coups rapides, comme dans les tutos. Pomper fait accélérer, pas monter. Plus on va vite, plus on glisse longtemps. Un coup isolé rapporte un peu moins qu'une salve ; au-delà de 4 coups d'affilée (« Laisse glisser ») ou en tapant trop vite (« Trop vite », la planche fait le « dauphin »), les coups rapportent peu et fatiguent.
 
-– Si on arrête de pomper, la planche ralentit petit à petit, descend, touche l'eau et on tombe : on perd une vie, comme pour un obstacle (§ 5).
+– Si on arrête de pomper, la planche ralentit petit à petit, descend, touche l'eau et on tombe : on perd une vie, comme pour un obstacle (§ 5). **v2-21f (demande de Sam du 09.12.2026, « sinon trop facile »)** : frein × 1,5 (`multiplicateurFreinage`), de la vitesse max à la chute ≈ 14 s au lieu de 19 s (aile Course) ; chaque coup de pompe fatigue × 0,4 (`economieEnergie`), sinon on n'a plus de jambes en course 3. Source : formules du simulateur lsegessemann.github.io/foilphysics (un foil complet avec son pumper freine plutôt × 1,8).
 
 – Aide au rythme, très discrète (décidé par Sam le 29.11.2026) : 3 petits points qui s'allument à chaque coup de la salve, une barre de réserve de glisse (la vitesse), et quand il faut relancer, les points clignotent avec un petit « toc ».
 

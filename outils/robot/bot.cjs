@@ -43,7 +43,7 @@ const { open } = require('./harness.cjs');
         if (st === 'eauProfonde' && simTime >= nextPump) { press('Space'); nextPump = simTime + 0.45; }
         if (st === 'vol') {
           const kmh = rider.speed * 3.6; maxV = Math.max(maxV, kmh);
-          if (burst > 0 && simTime >= nextPump) { press('Space'); pumps++; burst--; nextPump = simTime + 0.3; }
+          if (burst > 0 && simTime >= nextPump) { press('Space'); pumps++; burst--; nextPump = simTime + (burst > 0 || !O.pause ? 0.3 : O.pause); }   // v2-21f : option pause = glisse (s) après chaque salve, comme un vrai joueur
           else if (burst === 0 && simTime >= nextPump && ((kmh < vmax - (rider.energy > (O.eHaut ?? 0.45) ? (O.marge ?? 2.2) : (O.margeBas ?? 5)) && !rider.onWave) || (O.attrape && (rider.onWake || rider.foamState === 'zone' || (O.attrape > 1 && Math.abs(wakeAt(rider.x, rider.z, simTime)) > 0.05)) && kmh < (rider.foamState === 'zone' ? 24 : wakeShape.c * 3.6 * 0.97)) || kmh < CONFIG.glisse.vitesseVol + 1.5)) { burst = 3; }
           if (burst === 0 && simTime >= nextPump) nextPump = simTime + 0.85;
           if (rider.jumpY === 0 && rider.jumpCooldown <= 0) {
