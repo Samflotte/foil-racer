@@ -96,7 +96,7 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 – Personnage : le joueur tape son pseudo, choisit garçon ou fille, la tenue (combinaison ou maillot de bain) et la planche. Casque et cheveux tirés au hasard. 3 ou 4 choix soignés par élément.
 
-– Son : musique en course, vagues, signal de départ, plouf à la chute, applaudissements à l'arrivée.
+– Son : musique en course, vagues, signal de départ, plouf à la chute, applaudissements à l'arrivée. **v2-23 (Sam, 09.12.2026)** : une musique originale par lieu, fabriquée par le code dans l'esprit des mixes de beatbox (voix, beatbox, couches qui s'empilent) : `MORCEAUX`, `CONFIG.son.morceaux`. Les morceaux Incredibox de Sam ne vont ni dans le jeu ni sur GitHub.
 
 – Écrans : accueil, création du personnage, choix de la course, course, podium.
 
