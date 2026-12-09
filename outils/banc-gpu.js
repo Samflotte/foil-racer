@@ -1,10 +1,10 @@
 // Banc d'essai de la carte graphique (v2-21e). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
 // par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon puis au lac, regarde dans 4 directions, et mesure combien de
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
 // millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
 // il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
 (() => {
-  const POS = { course1: [100, 10], lac1: [90, -60] };              // un point au milieu de chaque parcours (m)
+  const POS = { course1: [100, 10], lac1: [90, -60], portEssai: [90, -60] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
   const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
   const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
   // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
@@ -17,6 +17,7 @@
     montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
     sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
     sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
     eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
                    undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
     // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
@@ -32,7 +33,8 @@
   // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
   // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
   const PLAN = [['course1', ['base', 'sansPoissons', 'corauxSimples', 'sansCaustiques', 'fondSimple', 'sansReflet', 'finesse85', 'finesse75']],
-                ['lac1', ['base', 'sansCaustiques', 'fondSimple', 'finesse85']]];
+                ['lac1', ['base', 'sansCaustiques', 'fondSimple', 'finesse85']],
+                ['portEssai', ['base', 'sansVille', 'sansReflet', 'finesse85']]];   // v2-22a : le port
   // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
   let saved = null;
   function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
@@ -114,7 +116,7 @@
       for (const r of s) {
         const base = s.find(x => x.course === r.course && x.v === 'base');
         const gain = r.v !== 'base' && base && base.moy && r.moy ? ` (− ${(base.moy - r.moy).toFixed(1)})` : '';
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'portEssai' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
       }
       html += '</table>';
     }
