@@ -4766,7 +4766,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21b bateau de ski nautique – 08.12.2026',
+  version: 'V2 v2-21c courses du lac – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4870,7 +4870,7 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lacEssai: 'calme' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
@@ -5178,7 +5178,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
-    temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93], course3: [82, 92, 103] },   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [66, 74, 83], course2: [74, 83, 93], course3: [82, 92, 103], lac1: [73, 82, 92], lac2: [79, 89, 100], lac3: [82, 92, 103] },   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
   },
   // v2-17 (idée 23, R28) : public sur la passerelle de départ de l'hôtel et sur la place du podium, et 6 drapeaux aux couleurs
   // des coureurs (sans logo). Les spectateurs sont simplifiés (comme les tortues et les raies) et dessinés tous d'un coup.
@@ -5203,6 +5203,7 @@ const CONFIG = {
       { id: 'lac', lieu: 'Lac de montagne', titre: 'Championnat d\'Europe', pret: false },    // v2-21
       { id: 'port', lieu: 'Port du Léman', titre: 'Coupe du monde', pret: false },           // v2-22
     ],
+    toutOuvert: true,   // v2-21c : pour tester seulement : true ouvre toutes les courses du lac sans gagner la Coupe du club
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -5502,15 +5503,46 @@ const CONFIG = {
                 [7, 0.55, 10], [8, 0.6, 8], [2, 0.8, 9]],
       raies: [[1, 0.7, 18], [2, 0.4, 16], [3, 0.6, 18], [4, 0.6, 16], [5, 0.6, 18], [6, 0.4, 18], [7, 0.6, 16]],
     },
-    // v2-21 : aperçu du lac de montagne (R31) : le tracé de la course 1, sans obstacles, pour découvrir le lieu.
-    // Les 3 vraies courses du lac et le Championnat d'Europe viendront ensuite (avec leurs obstacles).
-    lacEssai: {
-      nom: 'Lac (aperçu)', lieu: 'lac', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.97,   // eau calme comme la course 3 (le calme te ralentit, pas eux)
-      mousse: false,              // pas de vagues à mousse au lac
-      bouees: [[32, 30], [122, 36], [145, 13], [136, -24], [100, -41], [64, -44], [35, -32], [20, -11]],
-      arrivee: [44, 6],
+    // v2-21c : les 3 courses du lac de montagne (R31, R33 ; obstacles choisis par Sam le 09.12.2026 : bois flotté, cygnes,
+    // canards). Même départ et même podium qu'au lagon. Eau calme (R31 : houle faible, on pompe beaucoup), pas de vagues à
+    // mousse, un bateau de ski nautique dans chaque course (v2-21b). Les tracés partent vers l'est puis descendent au sud du
+    // ponton, là où le lagon avait son récif : de l'eau libre. Adversaires + 3 % par rapport aux courses du lagon (R33), en
+    // tenant compte du calme (voir vitesseAdversaires). bois : [tronçon, position 0 à 1, décalage sur le côté (m)] ;
+    // cygnes et canards : [tronçon, position, demi-trajet (m)], comme les tortues et les raies du lagon.
+    lac1: {
+      nom: 'Lac – course 1', lieu: 'lac', adversaires: true, viesIllimitees: false,
+      // R33 : + 3 % par rapport au lagon. Réglé au robot (6 graines par course) : écart robot – meilleur adversaire ≈ + 0,3 s
+      // en course 1 du lac (lagon : − 1,8 s), ≈ + 3,8 s en course 2 (lagon : + 1,5 à 2 s), ≈ + 4,5 s en course 3 (lagon : + 2,6 s).
+      vitesseAdversaires: 0.94, mousse: false,
+      // Une grande boucle au sud-est. ≈ 389 m (course 1 du lagon : 369 m).
+      bouees: [[42, -8], [130, -24], [152, -56], [132, -90], [84, -98], [42, -82], [24, -52], [34, -30]],
+      arrivee: [62, -26],
       noix: [], tortues: [], raies: [],
+      bois: [[0, 0.45, 1.5], [0, 0.85, 1], [1, 0.3, 0], [1, 0.5, -1], [2, 0.3, 1], [2, 0.7, -1.5], [3, 0.6, 1], [4, 0.8, 1], [5, 0.4, -1.5], [6, 0.6, -1.5], [7, 0.6, 1], [8, 0.7, -1.5]],
+      cygnes: [[1, 0.6, 6], [2, 0.5, 9], [4, 0.4, 6], [5, 0.4, 10], [7, 0.4, 9], [8, 0.5, 9]],
+      canards: [[2, 0.5, 11], [3, 0.6, 9], [5, 0.5, 14], [6, 0.7, 13], [7, 0.7, 13], [8, 0.5, 12]],
+    },
+    lac2: {
+      nom: 'Lac – course 2', lieu: 'lac', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 1.014, mousse: false,
+      // En spirale, avec deux virages en épingle (bouées 3 et 6), comme la course 2 du lagon. ≈ 427 m.
+      bouees: [[42, -8], [115, -17], [156, -47], [134, -89], [75, -96], [37, -75], [51, -47], [109, -52]],
+      arrivee: [128, -64],
+      noix: [], tortues: [], raies: [],
+      bois: [[0, 0.55, -1.5], [1, 0.3, 0], [1, 0.6, 1.5], [2, 0.4, 0], [2, 0.8, 1.5], [3, 0.3, 0], [3, 0.5, 1.5], [3, 0.7, 0], [4, 0.4, 1.5], [4, 0.6, 0], [5, 0.3, 1.5], [5, 0.6, 1], [6, 0.6, 1.5], [6, 0.8, -1], [7, 0.6, 1], [8, 0.4, -1], [8, 0.8, 1.5]],
+      cygnes: [[1, 0.5, 9], [2, 0.7, 8], [3, 0.5, 10], [4, 0.6, 9], [5, 0.7, 9], [6, 0.6, 9], [7, 0.6, 9], [8, 0.5, 8]],
+      canards: [[1, 0.4, 9], [2, 0.7, 11], [3, 0.4, 11], [4, 0.4, 11], [5, 0.5, 12], [6, 0.4, 10], [7, 0.6, 11], [8, 0.6, 14]],
+    },
+    lac3: {
+      nom: 'Lac – course 3', lieu: 'lac', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 1.0, mousse: false,
+      // La plus longue : loin vers l'est, puis retour par le sud et une épingle (bouée 7) vers l'arrivée. ≈ 456 m.
+      bouees: [[42, -8], [112, -18], [184, -66], [164, -106], [112, -118], [62, -110], [34, -84], [60, -58]],
+      arrivee: [94, -66],
+      noix: [], tortues: [], raies: [],
+      bois: [[0, 0.45, 1.5], [0, 0.75, 1.5], [1, 0.7, -1], [2, 0.5, 1.5], [2, 0.8, -1], [3, 0.4, -1], [3, 0.6, 1.5], [3, 0.8, 1], [4, 0.3, 1.5], [4, 0.5, 1.5], [4, 0.7, 1], [5, 0.3, 1], [5, 0.6, -1], [5, 0.8, -1.5], [6, 0.5, 1.5], [6, 0.8, -1.5], [7, 0.4, -1], [8, 0.3, 0], [8, 0.6, -1], [8, 0.8, 1]],
+      cygnes: [[1, 0.4, 8], [1, 0.7, 10], [2, 0.5, 8], [3, 0.4, 6], [4, 0.5, 8], [5, 0.4, 7], [6, 0.7, 9], [7, 0.4, 8], [8, 0.6, 8]],
+      canards: [[1, 0.6, 13], [2, 0.5, 9], [3, 0.4, 13], [3, 0.7, 11], [4, 0.6, 13], [5, 0.6, 12], [6, 0.4, 12], [7, 0.4, 12], [8, 0.4, 10], [8, 0.7, 9]],
     },
   },
   // Obstacles (V3 : comme la fiche, en petit nombre). rayon : distance de contact (m) ; vitesse en m/s.
@@ -5518,6 +5550,11 @@ const CONFIG = {
     noix: { nom: 'une noix de coco', rayon: 0.75, derive: 0.15 },
     tortue: { nom: 'une tortue', rayon: 0.95, vitesse: 0.5 },
     raie: { nom: 'une raie', rayon: 1.1, vitesse: 1.6 },
+    // v2-21c : au lac (Sam, 09.12.2026). Un tronc de bois flotté (≈ 1,9 m) dérive lentement ; cygnes (≈ 1,5 m) et canards
+    // (≈ 0,6 m, dessinés 1,4 fois plus grands comme les autres) nagent en ovale en travers du parcours.
+    bois: { nom: 'un tronc de bois flotté', rayon: 0.8, derive: 0.25 },   // contact au milieu du tronc (0,95 : le robot tombait 5 fois sur 18 courses)
+    cygne: { nom: 'un cygne', rayon: 0.95, vitesse: 0.6 },
+    canard: { nom: 'un canard', rayon: 0.65, vitesse: 0.9 },
     hauteurSautPasse: 0.18,   // m : en saut (Ctrl), au-dessus de cette hauteur on passe par-dessus
     tailleVisible: 1.4,       // 1g (Sam : plus visibles) : noix, tortues et raies dessinées 1,4 fois plus grandes (contact inchangé)
   },
@@ -5558,7 +5595,10 @@ const CONFIG = {
       course2: [ { longe: 1, debut: 0.4, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
       // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
-      lacEssai: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      // v2-21c : un passage dans chaque course du lac (lac 3 : le long du tronçon bouée 2 → 3, le plus long).
+      lac1: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac2: [ { longe: 1, debut: 0.25, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      lac3: [ { longe: 2, debut: 0.2, ecart: 12, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
     },
     // v2-21b : le bateau de ski nautique (wakeboard). Mesures d'un bateau de wakeboard courant (6-7,5 m) ; la corde du
     // wakeboard mesure 17-23 m et le bateau tire à 29-39 km/h (evo.com, « Wakeboarding Towing Speed, Rope Length »).
@@ -6472,7 +6512,9 @@ const opponents = [];     // adversaires : créés une fois, cachés à l'entra�
 const DEG = Math.PI / 180;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
-const LIBRE = [...COURSES, 'lacEssai'];   // v2-21 : course libre : les courses du lagon, puis l'aperçu du lac (sans médailles ni étoiles)
+const LAC = ['lac1', 'lac2', 'lac3'];   // v2-21c : les courses du lac de montagne
+const TOUTES = [...COURSES, ...LAC];   // v2-21c : toutes les courses (médailles, étoiles, sauvegarde)
+const LIBRE = TOUTES;   // course libre : les courses du lagon, puis celles du lac
 
 // Temps de course : 2:31,4
 function fmtTime(t) {
@@ -6711,6 +6753,74 @@ function makeRay(spotTex) {
   return g;
 }
 
+// v2-21c : obstacles du lac (choix de Sam du 09.12.2026) : bois flotté, cygnes, canards. Chaque animal ou tronc est une
+// seule forme colorée (couleur par sommet) : un seul dessin pour tous les cygnes, un pour les canards, un pour les troncs.
+function mergeColored(meshes) {
+  const pos = [], nor = [], col = [];
+  for (const m of meshes) {
+    const g = mergeParts([m]), P = g.attributes.position.array, N = g.attributes.normal.array, c = m.material.color;
+    for (let i = 0; i < P.length / 3; i++) { pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); col.push(c.r, c.g, c.b); }
+    g.dispose(); m.geometry.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  return geo;
+}
+// Les formes regardent vers +x ; y = 0 à la surface de l'eau.
+function lakePart(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+  return m;
+}
+function makeLogGeo() {
+  // Tronc d'arbre flotté, à moitié dans l'eau : écorce grise et brune, bouts clairs (bois lavé), une branche cassée.
+  const bark = '#5a4532', end = '#b59f80';
+  return mergeColored([
+    lakePart(new THREE.CylinderGeometry(0.17, 0.21, 1.9, 10, 1, true), bark, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2),
+    lakePart(new THREE.CircleGeometry(0.17, 10), end, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0),
+    lakePart(new THREE.CircleGeometry(0.21, 10), end, -0.95, 0, 0, 1, 1, 1, 0, -Math.PI / 2, 0),
+    lakePart(new THREE.CylinderGeometry(0.035, 0.06, 0.45, 6), bark, 0.25, 0.12, 0.2, 1, 1, 1, 0.9, 0, 0),   // branche cassée, sur le côté
+  ]);
+}
+function makeSwanGeo() {
+  // Cygne tuberculé (le cygne blanc des lacs suisses) : corps ≈ 1,5 m avec le cou, cou en S, bec orange à base noire.
+  const white = '#f3f2ec', orange = '#e8752a', black = '#1c1c1c';
+  const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0.28, 0.12, 0), new THREE.Vector3(0.42, 0.32, 0), new THREE.Vector3(0.36, 0.55, 0), new THREE.Vector3(0.46, 0.68, 0)]);
+  return mergeColored([
+    lakePart(new THREE.SphereGeometry(0.5, 16, 10), white, -0.05, 0.1, 0, 1, 0.42, 0.62),              // corps
+    lakePart(new THREE.SphereGeometry(0.3, 12, 8), white, -0.28, 0.2, 0, 1, 0.6, 0.85, 0, 0, 0.4),      // ailes repliées, un peu relevées
+    lakePart(new THREE.ConeGeometry(0.1, 0.3, 8), white, -0.55, 0.2, 0, 1, 1, 1, 0, 0, Math.PI / 2 + 0.5),   // queue
+    lakePart(new THREE.TubeGeometry(neck, 12, 0.055, 8), white, 0, 0, 0),
+    lakePart(new THREE.SphereGeometry(0.075, 10, 8), white, 0.48, 0.7, 0, 1.3, 0.9, 0.9),             // tête
+    lakePart(new THREE.ConeGeometry(0.035, 0.15, 8), orange, 0.62, 0.68, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.25),   // bec
+    lakePart(new THREE.SphereGeometry(0.03, 8, 6), black, 0.55, 0.7, 0),                                // bosse noire du bec
+  ]);
+}
+function makeDuckGeo() {
+  // Canard colvert (mâle) : tête verte, collier blanc, poitrine brune, dos gris, bec jaune. ≈ 0,6 m.
+  const green = '#1f5e3a', white = '#eeeeea', brown = '#6b3f2a', grey = '#9a9a92', yellow = '#d8b230', black = '#1a1a1a';
+  return mergeColored([
+    lakePart(new THREE.SphereGeometry(0.2, 14, 9), grey, -0.04, 0.05, 0, 1.5, 0.5, 0.7),               // corps
+    lakePart(new THREE.SphereGeometry(0.1, 10, 8), brown, 0.17, 0.07, 0, 1.1, 0.85, 1.1),              // poitrine
+    lakePart(new THREE.SphereGeometry(0.05, 8, 6), black, -0.33, 0.1, 0, 1.2, 0.7, 0.7),                // queue
+    lakePart(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 8), green, 0.2, 0.16, 0, 1, 1, 1, 0, 0, -0.3),     // cou
+    lakePart(new THREE.TorusGeometry(0.04, 0.01, 6, 12), white, 0.19, 0.13, 0, 1, 1, 1, Math.PI / 2, 0.3, 0),  // collier
+    lakePart(new THREE.SphereGeometry(0.055, 10, 8), green, 0.23, 0.24, 0, 1.2, 0.95, 0.9),            // tête
+    lakePart(new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
+  ]);
+}
+function createLakeObstacles(P) {
+  const max = (f) => Math.max(1, ...P.map(p => (p[f] || []).length));
+  const TV = CONFIG.obstacles.tailleVisible || 1;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  const inst = (geo, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  const duck = makeDuckGeo(); duck.scale(TV, TV, TV);
+  return { logs: inst(makeLogGeo(), max('bois')), swans: inst(makeSwanGeo(), max('cygnes')), ducks: inst(duck, max('canards')) };
+}
+
 function createCourseObjects() {
   const nbMax = Math.max(...Object.values(CONFIG.parcours).map(p => p.bouees.length));
   // 1c : pyramide gonflable (≈ 1,9 m de haut, 2,2 m de large), côtés un peu bombés et arêtes arrondies, comme dans les vidéos.
@@ -6776,7 +6886,11 @@ function createCourseObjects() {
   const turtles = [], rays = [];
   for (let i = 0; i < maxTortues; i++) { const t = makeTurtle(shellTex); t.scale.setScalar(TV); t.visible = false; scene.add(t); turtles.push(t); }
   for (let i = 0; i < maxRaies; i++) { const r = makeRay(spotTex); r.scale.setScalar(TV); r.visible = false; scene.add(r); rays.push(r); }
-  courseVis = { buoys, ring, arc, arcFor: -1, finish, flags, nuts, turtles, rays, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
+  // v2-21c : obstacles du lac, créés avec un hasard prêté (les courses du lagon restent exactement les mêmes).
+  const rnd = Math.random; let k = 0.75; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
+  const lake = createLakeObstacles(P);
+  Math.random = rnd;
+  courseVis = { buoys, ring, arc, arcFor: -1, finish, flags, nuts, turtles, rays, lake, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
 }
 
 // Flèche courbe autour de la bouée i : du peu avant le passage au peu après, pointe dans le sens du virage.
@@ -6833,7 +6947,12 @@ function placeCourseObjects() {
   crs.def.noix.forEach(([leg, t, lat], k) => { const p = at(leg, t, lat); list.push({ type: 'noix', cx: p.x, cz: p.z, x: p.x, z: p.z, phase: k * 1.7, k }); });
   crs.def.tortues.forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'tortue', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 2.3, k }); });
   crs.def.raies.forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'raie', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 1.1, k }); });
+  // v2-21c : obstacles du lac (k : numéro dans sa réserve de dessins).
+  (crs.def.bois || []).forEach(([leg, t, lat], k) => { const p = at(leg, t, lat); list.push({ type: 'bois', cx: p.x, cz: p.z, x: p.x, z: p.z, phase: k * 1.9, k }); });
+  (crs.def.cygnes || []).forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'cygne', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 2.1, k }); });
+  (crs.def.canards || []).forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'canard', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 1.3, k }); });
   race.obstacles = list;
+  V.lake.logs.count = (crs.def.bois || []).length; V.lake.swans.count = (crs.def.cygnes || []).length; V.lake.ducks.count = (crs.def.canards || []).length;
   V.nuts.count = crs.def.noix.length * 3;
   V.turtles.forEach((t, k) => { t.visible = k < crs.def.tortues.length; });
   V.rays.forEach((r, k) => { r.visible = k < crs.def.raies.length; });
@@ -6845,6 +6964,7 @@ function hideCourseObjects() {
   V.buoys.forEach(m => { m.visible = false; });
   V.ring.visible = V.arc.visible = V.finish.visible = false;
   V.nuts.count = 0;
+  V.lake.logs.count = V.lake.swans.count = V.lake.ducks.count = 0;   // v2-21c
   V.turtles.forEach(t => { t.visible = false; });
   V.rays.forEach(r => { r.visible = false; });
 }
@@ -6868,6 +6988,15 @@ function updateObstacles(dt) {
       }
       continue;
     }
+    if (o.type === 'bois') {   // v2-21c : le tronc dérive et tourne lentement, à moitié dans l'eau
+      o.x = o.cx + O.bois.derive * Math.sin(t * 0.21 + o.phase);
+      o.z = o.cz + O.bois.derive * Math.cos(t * 0.17 + o.phase);
+      V.v.set(o.x, waterHeight(o.x, o.z, t) - 0.11, o.z);
+      V.q.setFromAxisAngle(_up, o.phase + 0.15 * Math.sin(t * 0.13 + o.phase));
+      V.m.compose(V.v, V.q, V.s);
+      V.lake.logs.setMatrixAt(o.k, V.m);
+      continue;
+    }
     const spec = O[o.type], A = o.half, B = o.half * 0.4, w = spec.vitesse / ((A + B) / 2);
     const a = w * t + o.phase, L = o.L;
     const sa = Math.sin(a), ca = Math.cos(a);
@@ -6875,6 +7004,14 @@ function updateObstacles(dt) {
     o.z = o.cz + L.dx * A * sa + L.dz * B * ca;
     const vx = -L.dz * A * ca - L.dx * B * sa, vz = L.dx * A * ca - L.dz * B * sa;
     const heading = Math.atan2(vz, vx);
+    if (o.type === 'cygne' || o.type === 'canard') {   // v2-21c : ils nagent en se balançant un peu
+      const duck = o.type === 'canard', bob = 0.015 * Math.sin(t * (duck ? 3.1 : 1.7) + o.phase);
+      V.v.set(o.x, waterHeight(o.x, o.z, t) + bob - (duck ? 0.02 : 0.05), o.z);
+      V.q.setFromAxisAngle(_up, -heading + (duck ? 0.12 * Math.sin(t * 2.3 + o.phase) : 0));
+      V.m.compose(V.v, V.q, V.s);
+      (duck ? V.lake.ducks : V.lake.swans).setMatrixAt(o.k, V.m);
+      continue;
+    }
     const obj = o.type === 'tortue' ? V.turtles[o.k] : V.rays[o.k];
     const y = waterHeight(o.x, o.z, t);
     obj.position.set(o.x, y + (o.type === 'tortue' ? -0.06 : -0.02), o.z);
@@ -6890,6 +7027,7 @@ function updateObstacles(dt) {
     }
   }
   if (V.nuts.count) { V.nuts.instanceMatrix.needsUpdate = true; }
+  for (const m of [V.lake.logs, V.lake.swans, V.lake.ducks]) if (m.count) m.instanceMatrix.needsUpdate = true;   // v2-21c
 }
 
 // ---------- Course : départ, tours de jeu, arrivée ----------
@@ -7190,6 +7328,8 @@ function playerFinish(chrono, note = '') {
   if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Course 2 débloquée !'; }
   if (race.key === 'course2' && place <= 3 && !save.debloque.course3) { save.debloque.course3 = true; race.unlock = 'Course 3 débloquée !'; }   // v2-10
   if (race.key === 'course3' && place <= 3 && !race.champ && !(save.championnat && save.championnat.fini)) race.unlock = 'Tu as fini les 3 courses : tente la Coupe du club, dans « Carrière » !';   // v2-11
+  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }   // v2-21c
+  if (race.key === 'lac2' && place <= 3 && !save.debloque.lac3) { save.debloque.lac3 = true; race.unlock = 'Lac – course 3 débloquée !'; }
   writeSave(save);
 }
 // Classement final. Les adversaires pas encore arrivés finissent « en accéléré » (D5) : temps estimé d'après
@@ -7279,6 +7419,10 @@ const ASTUCES = [
   { id: 'noix', seul: true, quand: () => rider.state === 'vol' && obstacleAhead('noix') < 30, texte: 'Noix de coco devant ! Ctrl pour sauter par-dessus, ou passe à côté' },
   { id: 'tortue', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('tortue') < 30, texte: 'Une tortue ! Saute (Ctrl) ou contourne-la' },
   { id: 'raie', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('raie') < 30, texte: 'Une raie ! Saute (Ctrl) ou contourne-la' },
+  // v2-21c : au lac
+  { id: 'bois', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('bois') < 30, texte: 'Bois flotté devant ! Ctrl pour sauter par-dessus, ou passe à côté' },
+  { id: 'cygne', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('cygne') < 30, texte: 'Un cygne ! Saute (Ctrl) ou contourne-le' },
+  { id: 'canard', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('canard') < 30, texte: 'Un canard ! Saute (Ctrl) ou contourne-le' },
   { id: 'fleche', seul: true, quand: () => race.tracker.idx === 1 && rider.state === 'vol', texte: 'La flèche en haut de l\'écran te montre où passer' },
   { id: 'arrivee', seul: false, quand: () => race.tracker.idx === race.course.nb && !race.finished, texte: 'Dernière ligne droite : passe entre les deux mâts de l\'arrivée' },
 ];
@@ -11879,12 +12023,17 @@ const cycle = (v, d, n) => (v + d + n) % n;
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const swatch = (col) => `<span class="pastille" style="background:${col}"></span>`;
 
+// v2-21c : le lac est ouvert quand la carrière l'a ouvert (ou pour tester : CONFIG.carriere.toutOuvert).
+function lakeOpen() { return !!save.carriere.lac || !!CONFIG.carriere.toutOuvert; }
 function courseOpen(key) {
   if (key === 'entrainement') return true;
   if (key === 'course1') return !!save.debloque.course1;
   if (key === 'course2') return !!save.debloque.course2;   // 1t : top 3 de la course 1
   if (key === 'course3') return !!save.debloque.course3;   // v2-10 : top 3 de la course 2
-  if (key === 'lacEssai') return true;                      // v2-21 : l'aperçu du lac est ouvert à tous
+  // v2-21c : le lac s'ouvre dans la carrière (Coupe du club) ; puis top 3 d'une course du lac = la suivante.
+  if (key === 'lac1') return lakeOpen();
+  if (key === 'lac2') return lakeOpen() && (!!save.debloque.lac2 || !!CONFIG.carriere.toutOuvert);
+  if (key === 'lac3') return lakeOpen() && (!!save.debloque.lac3 || !!CONFIG.carriere.toutOuvert);
   return false;
 }
 function courseLabel(key) {
@@ -11892,7 +12041,7 @@ function courseLabel(key) {
   if (key === 'entrainement') return 'Entraînement' + med;
   if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
   if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
-  if (key === 'lacEssai') return 'Lac de montagne (aperçu)';   // v2-21
+  if (LAC.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-21c
   return (courseOpen('course3') ? '' : '🔒 ') + 'Course 3' + med;
 }
 function courseInfo(key) {
@@ -11909,7 +12058,14 @@ function courseInfo(key) {
     const adv = CONFIG.adversaires.map(a => `<div class="adv"><i style="background:${a.haut}"></i><b>${a.nom}</b> : ${a.caractere}</div>`).join('');
     return `Contre 4 adversaires. ${CONFIG.parcours.course1.bouees.length} bouées à garder à gauche, 3 vies.<br>Finis dans les 3 premiers pour débloquer la course 2.<br>${recTxt}${adv}`;
   }
-  if (key === 'lacEssai') return `Aperçu du lac de montagne, l'étape 2 de la carrière : eau vert-bleu, montagnes enneigées, village de chalets. Le tracé de la course 1, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment. Un bateau de ski nautique longe la ligne droite : surfe sa vague.<br>Pas de médaille ni d'étoile : les vraies courses du lac arrivent bientôt.<br>${recTxt}`;   // v2-21
+  if (LAC.includes(key)) {   // v2-21c
+    const n = LAC.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
+    if (!courseOpen(key)) return n === 1 ? `Gagne la ${CONFIG.championnat.nom} dans « Carrière » pour ouvrir le lac de montagne.` : `Finis dans les 3 premiers de la course ${n - 1} du lac pour la débloquer.`;
+    const txt = [`Le lac de montagne : eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
+      `En spirale, avec deux virages en épingle. Adversaires plus rapides, plus d'obstacles.`,
+      `La plus longue et la plus dure du lac.`][n - 1];
+    return `${txt} ${nb} bouées à garder à gauche, 3 vies.${n < 3 ? `<br>Finis dans les 3 premiers pour débloquer la course ${n + 1} du lac.` : ''}<br>${recTxt}`;
+  }
   if (key === 'course3') {   // v2-10
     if (!courseOpen('course3')) return 'Finis dans les 3 premiers de la course 2 pour la débloquer.';
     return `Cap à l'est, vers la passe du récif : les vagues à mousse y entrent plus souvent. ${CONFIG.parcours.course3.bouees.length} bouées à garder à gauche, 3 vies.<br>La plus dure : eau calme (il faut pomper), le plus d'obstacles.<br>${recTxt}`;
@@ -12054,8 +12210,8 @@ function screenHeader() {
   return '';
 }
 // ---------- v2-13 : garage (R25, R26) ----------
-function starsOf(medals = save.medailles) { return COURSES.reduce((n, k) => n + (CONFIG.garage.etoiles[medals[k]] || 0), 0); }
-const starsMax = () => COURSES.length * CONFIG.garage.etoiles.or;
+function starsOf(medals = save.medailles) { return TOUTES.reduce((n, k) => n + (CONFIG.garage.etoiles[medals[k]] || 0), 0); }
+const starsMax = () => TOUTES.length * CONFIG.garage.etoiles.or;
 function itemOpen(item, stars = starsOf()) { return !CONFIG.garage.actif || !item || !item.etoiles || stars >= item.etoiles; }
 // Tout ce qui s'ouvre avec des étoiles, du moins cher au plus cher.
 function garageItems() {
@@ -12087,7 +12243,7 @@ function garageHeader() {
   const n = starsOf(), E = CONFIG.garage.etoiles, star = (k) => `<b class="etoiles">${k} ★</b>`;
   let html = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>
     <p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas : un objet s'ouvre quand tu en as assez.</p>`;
-  html += '<table class="resultats">' + COURSES.map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
+  html += '<table class="resultats">' + TOUTES.filter(k => !LAC.includes(k) || lakeOpen()).map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
   html += '<table class="resultats garage">' + garageItems().map(it => {
     const open = n >= it.etoiles, sw = it.couleurs ? it.couleurs.map(swatch).join('') + ' ' : '';
     return `<tr class="${open ? 'ouvert' : ''}"><td>${open ? '✔' : '🔒'}</td><td>${sw}${it.nom}</td><td>${open ? 'ouvert' : `${it.etoiles} ★ <small>(encore ${it.etoiles - n})</small>`}</td></tr>`;
@@ -12588,7 +12744,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false }, records: {}, medailles: {}, championnat: null, carriere: { lac: false, port: false }, tour: 8, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac2: false, lac3: false }, records: {}, medailles: {}, championnat: null, carriere: { lac: false, port: false }, tour: 8, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -12597,10 +12753,10 @@ function fillSave(data) {
   const s = Object.assign(d, data);
   s.test = Object.assign(newSave().test, data.test || {});
   s.joueur = Object.assign(newSave().joueur, data.joueur || {});
-  s.debloque = Object.assign({ course1: false, course2: false, course3: false }, data.debloque || {});
+  s.debloque = Object.assign({ course1: false, course2: false, course3: false, lac2: false, lac3: false }, data.debloque || {});
   s.records = Object.assign({}, data.records || {});
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
-  for (const [k, m] of Object.entries(data.medailles || {})) if (COURSES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
+  for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   s.championnat = champCheck(data.championnat);
   s.carriere = { lac: !!(data.carriere && data.carriere.lac), port: !!(data.carriere && data.carriere.port) };   // v2-12   // v2-11 : championnat en cours (abîmé ou inconnu : on l'oublie)
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus

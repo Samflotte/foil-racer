@@ -84,7 +84,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 | Arrivée | Le premier à passer la ligne gagne. Podium des 3 premiers avec les temps |
 | Adversaires | Peuvent eux aussi tomber et rater une bouée, mais n'ont pas de vies : ils finissent toujours la course (décidé par Sam le 25.11.2026) |
 
-Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous l'eau : petits poissons tropicaux (décor seulement).
+Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous l'eau : petits poissons tropicaux (décor seulement). Au lac (v2-21c, choix de Sam du 09.12.2026) : bois flotté qui dérive, cygnes et canards qui nagent.
 
 ## 6. Progression, personnage, son, écrans
 
