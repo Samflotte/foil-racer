@@ -4771,7 +4771,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-22d La carrière dans le nouvel ordre – 09.12.2026',
+  version: 'V2 v2-20b Le geste et le sillage des films – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5200,8 +5200,10 @@ const CONFIG = {
     // nez qui monte quand on plie (genou avant vers le ventre), nez qui plonge quand on se redresse (on pousse).
     // Vidéo Sup Passion 4:02 : schéma « juste » ≈ ± 4-5°, schéma « faux » ≈ ± 14° ; plan réel 5:11-5:17 : jusqu'à ± 8-10°.
     // 1n (Sam : « la planche reste toujours horizontale ») : amplitude du plan réel (V1 5:13, ± 8-10°) au lieu du schéma.
-    tangagePompe: 0.14,       // radians (≈ 8°) ; 1m : 0,08 ; 1l : 0,02
-    pilonnementPompe: 0.09,   // m : la planche descend quand on pousse, remonte quand on plie (1p : 0,05 → 0,09, dessin seulement)
+    // v2-20a (film 1 de Sam du 09.12.2026, jeune pumper de face et de profil, image par image à 5 images/s) : la planche
+    // pique et lève le nez nettement (≈ ± 10°) et monte et descend de plusieurs centimètres à chaque coup. Dessin seulement.
+    tangagePompe: 0.18,       // radians (≈ 10°) ; v2-20a : 0,14 → 0,18 (reste sous le « dauphin », 0,20) ; 1m : 0,08 ; 1l : 0,02
+    pilonnementPompe: 0.13,   // m : la planche descend quand on pousse, remonte quand on plie (v2-20a : 0,09 → 0,13 ; 1p : 0,05 → 0,09, dessin seulement)
     roulisPompe: 0.09,        // radians (≈ 5°) : côté orteils qui s'enfonce quand les genoux avancent (bien visible de derrière)
     // Petites corrections permanentes des pieds en glisse (la planche n'est jamais immobile) : deux oscillations lentes.
     correctionTangage: 0.025, // radians (≈ 1,4°)
@@ -5263,7 +5265,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -5419,15 +5421,18 @@ const CONFIG = {
     // pliés presque à angle droit, fesses en arrière, buste penché vers l'avant ; à la montée, jambes presque tendues, corps
     // grand ; les bras restent bas : écartés et coudes pliés au repli (mains à hauteur des genoux), le long du corps à la montée.
     // La planche monte et descend nettement. Dessin seulement : le vol ne change pas.
-    flexionPompe: 0.68,       // flexion au repli (1p : 0,32 → 0,68, genoux presque à angle droit ; 2a2 : 0,60 → 0,32)
+    // v2-20a (film 1 de Sam du 09.12.2026, image par image à 5 images/s) : au repli, accroupi bien plus bas (fesses
+    // presque au niveau des genoux), buste très penché, mains écartées à hauteur des genoux ; à la montée, jambes tendues et
+    // les deux bras qui montent sur les côtés, coudes à hauteur d'épaules et mains vers le haut, comme pour « tirer » le corps.
+    flexionPompe: 0.78,       // flexion au repli (v2-20a : 0,68 → 0,78 ; 1p : 0,32 → 0,68, genoux presque à angle droit ; 2a2 : 0,60 → 0,32)
     // 1e (vidéo 2 de Sam, Coupe du monde) : ≈ 2 coups par seconde, geste court et sec. Dessin seulement : le vol ne change pas.
     dureeCoupSeul: 0.55,      // s : durée du geste pour un coup isolé (avant 0,9 ; vidéo 2 : ≈ 0,5 s par coup)
-    partFlexion: 0.55,        // part du cycle passée à replier (le début du cycle est la montée)
+    partFlexion: 0.50,        // part du cycle passée à replier (le début du cycle est la montée ; v2-20a : 0,55 → 0,50, montée plus visible)
     attaqueMontee: 0.25,      // part de la montée passée à arriver en haut (plus petit = coup plus sec ; 1e : 0,35 → 0,25)
-    extension: 0.36,          // on se grandit pendant la montée (1p : 0,32 → 0,36, jambes tendues ; 2a2 : 0,22 → 0,32)
+    extension: 0.40,          // on se grandit pendant la montée (v2-20a : 0,36 → 0,40 ; 1p : 0,32 → 0,36, jambes tendues ; 2a2 : 0,22 → 0,32)
     avanceCorps: 0.07,        // m : pendant la montée, les hanches avancent vers le nez de la planche (« vers l'avant »)
     penchBuste: 0.30,         // radians : buste penché en avant depuis les hanches, dos droit (1e : 0,42 → 0,30, buste plus droit comme en course)
-    penchBustePompe: 0.40,    // radians ajoutés au repli (1p : 0,16 → 0,40, buste vers l'avant ≈ 40° au total ; 2a2 : 0,28 → 0,16)
+    penchBustePompe: 0.50,    // radians ajoutés au repli (v2-20a : 0,40 → 0,50 ; 1p : 0,16 → 0,40, buste vers l'avant ≈ 40° au total ; 2a2 : 0,28 → 0,16)
     redressBuste: 0.18,       // radians : le buste se redresse pendant la montée
     talonArriere: 0.35,       // radians : le talon arrière se lève en se redressant
     balancierBras: 1.0,       // ampleur du mouvement des bras (0 = bras immobiles)
@@ -5435,11 +5440,12 @@ const CONFIG = {
     // 1 = écartés le long de la planche, bras avant vers le nez, bras arrière vers l'arrière), pli du coude (radians).
     // 1e (vidéo 2 de Sam) : en course, bras grands ouverts « comme des ailes » tout le temps, qui battent avec la pompe.
     brasGlisse: { elevation: 0.70, ouverture: 0.80, coude: 0.45 },     // glisse : bras un peu écartés, mains sous la taille (1p ; 1e : 0,95 / 0,90 / 0,30)
-    brasFlexion: { elevation: 0.85, ouverture: 0.75, coude: 0.85 },    // repli : bras écartés, coudes pliés, mains vers les genoux (1p ; 1e : 0,75 / 0,70 / 0,35)
-    brasExtension: { elevation: 0.45, ouverture: 0.85, coude: 0.25 },  // montée : bras bas le long du corps, un peu écartés (1p ; 1e : 1,30 / 1,00 / 0,20)
+    brasFlexion: { elevation: 0.70, ouverture: 0.85, coude: 0.55 },    // repli : bras écartés vers le bas, mains à hauteur des genoux (v2-20a ; 1p : 0,85 / 0,75 / 0,85)
+    brasExtension: { elevation: 1.40, ouverture: 0.95, coude: 1.10 },  // montée : coudes à hauteur d'épaules, mains vers le haut (v2-20a ; 1p : 0,45 / 0,85 / 0,25)
     brasAvantPlusHaut: 0.15,  // radians : le bras avant monte un peu plus haut (4:47)
     ecartBras: 0.30,          // les mains s'écartent du corps (équilibre) (1e : 0,22 → 0,30)
-    avanceBras: 0.10,         // s : les bras partent un peu avant les jambes (ce sont eux qui lancent la montée)
+    avanceBras: 0.03,         // s : les bras partent un peu avant les jambes (v2-20a : 0,10 → 0,03, sinon le haut du geste des bras tombait avant l'appui)
+    tenueBras: 0.5,           // v2-20a (film 1) : les bras restent en haut plus longtemps que les jambes (1 = comme les jambes, 0,5 = tenus plus longtemps)
     brasEquilibre: 0.06,      // m : les mains bougent un peu pour compenser les petites corrections de la planche
     rotationTronc: 0.10,      // radians : le tronc tourne un peu avec le mouvement
     teteVersNez: 1.15,        // 1b : radians, tête tournée de la poitrine vers le nez de la planche (visage peint)
@@ -5753,6 +5759,17 @@ const CONFIG = {
       periode: 9,                    // s : un aller-retour du wakeboarder
       son: 68,                       // Hz : moteur dans la coque, plus grave et plus rond que les hors-bord
       skieur: { planche: '#1fa3d8', gilet: '#ff7a1a' },
+    },
+    // v2-20b (film 2 de Sam du 09.12.2026, bateau suivi par des pumpers, vu de derrière et d'en haut) : juste derrière le bateau,
+    // une large bande d'eau blanche brassée par l'hélice, qui s'élargit et reste visible loin derrière ; les vagues du V ont des
+    // crêtes blanches sur plusieurs dizaines de mètres. Dessin seulement : les vagues (hauteur, vitesse, place) ne changent pas.
+    ecume: {
+      largeur: 1.6,           // m : demi-largeur de la bande blanche juste derrière la coque (avant v2-20b : 1,1)
+      elargit: 0.06,          // m gagnés par mètre derrière le bateau (avant : 0,05) → ≈ 5,6 m de large à 20 m derrière
+      longueur: 55,           // m : la bande blanche s'efface sur cette distance (avant : 38)
+      cretes: 40,             // m : les crêtes blanches des vagues du V s'effacent sur cette distance (avant : 16)
+      seuilCretes: 0.6,       // part haute de la vague qui blanchit (avant : 0,75 ; plus petit = crête blanche plus large)
+      densite: 1.4,           // la bande est toute blanche près du bateau, puis se troue en s'éloignant (avant : 1)
     },
     annonce: 'Bateau ! Attrape son sillage : quand une vague te pousse, arrête de pomper',
     annonceCommun: 'Gros bateau ! Sa vague arrive pour tout le monde : attrape-la, puis arrête de pomper',
@@ -8919,6 +8936,7 @@ function makeWaterGeometry(rings, spokes) {
   return g;
 }
 
+const glNum = v => Number(v).toFixed(4);   // v2-20b : un réglage de CONFIG écrit dans un shader
 const WAVE_GLSL = /* glsl */`
   uniform float uTime;
   uniform float uSteep;
@@ -8942,9 +8960,9 @@ const WAVE_GLSL = /* glsl */`
     vec2 r = p - uWakeQ[i].xy - uWakeU[i].xy * ab;
     float al = dot(r, uWakeU[i].xy), sd = dot(r, uWakeU[i].zw);
     if (al >= 0.0) return 0.0;
-    float xb = -al, lat = abs(sd), tw = 1.1 + 0.05 * xb;
-    if (lat < tw && xb < 160.0)
-      trail = max(trail, exp(-xb / 38.0) * (1.0 - smoothstep(0.35, 1.0, lat / tw)) * smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, al + ab) * uWakeS[i].y);
+    float xb = -al, lat = abs(sd), tw = ${glNum(CONFIG.bateau.ecume.largeur)} + ${glNum(CONFIG.bateau.ecume.elargit)} * xb;
+    if (lat < tw && xb < 220.0)
+      trail = max(trail, min(1.0, ${glNum(CONFIG.bateau.ecume.densite)} * exp(-xb / ${glNum(CONFIG.bateau.ecume.longueur)}) * (1.0 - smoothstep(0.35, 1.0, lat / tw))) * smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, al + ab) * uWakeS[i].y);
     float e = xb * 0.33331 - lat * 0.94281;
     float sp = uWakeP.z, W = uWakeP.w;
     if (e < -0.4 * sp || e > W) return 0.0;
@@ -8954,7 +8972,7 @@ const WAVE_GLSL = /* glsl */`
     vec2 kv = uWakeP.x * (0.81650 * uWakeU[i].xy + sg * 0.57735 * uWakeU[i].zw);
     float ph = dot(kv, r), sn = sin(ph);
     grad += A * cos(ph) * kv;
-    crest = max(crest, smoothstep(0.75, 1.0, sn) * env * exp(-xb / 16.0) * 0.8);
+    crest = max(crest, smoothstep(${glNum(CONFIG.bateau.ecume.seuilCretes)}, 1.0, sn) * env * exp(-xb / ${glNum(CONFIG.bateau.ecume.cretes)}) * 0.8);
     return A * sn;
   }
   float wakeH(vec2 p, inout vec2 grad, inout float crest, inout float trail) {
@@ -9381,7 +9399,7 @@ const WATER_FRAGMENT = /* glsl */`
     // 1k : écume du sillage (bande derrière le bateau, crêtes des premières vagues).
     if (wakeCrest + wakeTrail > 0.01) {
       float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6 + texture2D(uDetail, vParam * 0.71).a * 0.4;
-      float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.45 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
+      float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.55 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wfoam * 0.85);   // écume bien blanche
     }
 
@@ -10563,7 +10581,7 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
 
   // Bras (2a2) : ils montent et s'écartent le long de la planche pendant la montée, redescendent devant les genoux au repli.
   const S = G.balancierBras, A0 = G.brasGlisse, AF = G.brasFlexion, AE = G.brasExtension;
-  const fl = Math.min(1, armFlex), ex = Math.min(1, armExt);
+  const fl = Math.min(1, armFlex), ex = Math.pow(Math.max(0, Math.min(1, armExt)), G.tenueBras);
   const mixA = k => THREE.MathUtils.lerp(A0[k] + S * ((AF[k] - A0[k]) * fl + (AE[k] - A0[k]) * ex), G.brasVirage[k], turnArms);
   const elev = mixA('elevation'), open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude'));
   for (const arm of P.arms) {
@@ -14036,6 +14054,160 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  const PLAN = [['course1', ['base', 'sansPoissons', 'corauxSimples', 'sansCaustiques', 'fondSimple', 'sansReflet', 'finesse85', 'finesse75']],
+                ['lac1', ['base', 'sansCaustiques', 'fondSimple', 'finesse85']],
+                ['port1', ['base', 'sansVille', 'sansReflet', 'finesse85']]];   // v2-22a : le port
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const gain = r.v !== 'base' && base && base.moy && r.moy ? ` (− ${(base.moy - r.moy).toFixed(1)})` : '';
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

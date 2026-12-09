@@ -289,7 +289,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-22d La carrière dans le nouvel ordre – 09.12.2026',
+  version: 'V2 v2-20b Le geste et le sillage des films – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -718,8 +718,10 @@ const CONFIG = {
     // nez qui monte quand on plie (genou avant vers le ventre), nez qui plonge quand on se redresse (on pousse).
     // Vidéo Sup Passion 4:02 : schéma « juste » ≈ ± 4-5°, schéma « faux » ≈ ± 14° ; plan réel 5:11-5:17 : jusqu'à ± 8-10°.
     // 1n (Sam : « la planche reste toujours horizontale ») : amplitude du plan réel (V1 5:13, ± 8-10°) au lieu du schéma.
-    tangagePompe: 0.14,       // radians (≈ 8°) ; 1m : 0,08 ; 1l : 0,02
-    pilonnementPompe: 0.09,   // m : la planche descend quand on pousse, remonte quand on plie (1p : 0,05 → 0,09, dessin seulement)
+    // v2-20a (film 1 de Sam du 09.12.2026, jeune pumper de face et de profil, image par image à 5 images/s) : la planche
+    // pique et lève le nez nettement (≈ ± 10°) et monte et descend de plusieurs centimètres à chaque coup. Dessin seulement.
+    tangagePompe: 0.18,       // radians (≈ 10°) ; v2-20a : 0,14 → 0,18 (reste sous le « dauphin », 0,20) ; 1m : 0,08 ; 1l : 0,02
+    pilonnementPompe: 0.13,   // m : la planche descend quand on pousse, remonte quand on plie (v2-20a : 0,09 → 0,13 ; 1p : 0,05 → 0,09, dessin seulement)
     roulisPompe: 0.09,        // radians (≈ 5°) : côté orteils qui s'enfonce quand les genoux avancent (bien visible de derrière)
     // Petites corrections permanentes des pieds en glisse (la planche n'est jamais immobile) : deux oscillations lentes.
     correctionTangage: 0.025, // radians (≈ 1,4°)
@@ -937,15 +939,18 @@ const CONFIG = {
     // pliés presque à angle droit, fesses en arrière, buste penché vers l'avant ; à la montée, jambes presque tendues, corps
     // grand ; les bras restent bas : écartés et coudes pliés au repli (mains à hauteur des genoux), le long du corps à la montée.
     // La planche monte et descend nettement. Dessin seulement : le vol ne change pas.
-    flexionPompe: 0.68,       // flexion au repli (1p : 0,32 → 0,68, genoux presque à angle droit ; 2a2 : 0,60 → 0,32)
+    // v2-20a (film 1 de Sam du 09.12.2026, image par image à 5 images/s) : au repli, accroupi bien plus bas (fesses
+    // presque au niveau des genoux), buste très penché, mains écartées à hauteur des genoux ; à la montée, jambes tendues et
+    // les deux bras qui montent sur les côtés, coudes à hauteur d'épaules et mains vers le haut, comme pour « tirer » le corps.
+    flexionPompe: 0.78,       // flexion au repli (v2-20a : 0,68 → 0,78 ; 1p : 0,32 → 0,68, genoux presque à angle droit ; 2a2 : 0,60 → 0,32)
     // 1e (vidéo 2 de Sam, Coupe du monde) : ≈ 2 coups par seconde, geste court et sec. Dessin seulement : le vol ne change pas.
     dureeCoupSeul: 0.55,      // s : durée du geste pour un coup isolé (avant 0,9 ; vidéo 2 : ≈ 0,5 s par coup)
-    partFlexion: 0.55,        // part du cycle passée à replier (le début du cycle est la montée)
+    partFlexion: 0.50,        // part du cycle passée à replier (le début du cycle est la montée ; v2-20a : 0,55 → 0,50, montée plus visible)
     attaqueMontee: 0.25,      // part de la montée passée à arriver en haut (plus petit = coup plus sec ; 1e : 0,35 → 0,25)
-    extension: 0.36,          // on se grandit pendant la montée (1p : 0,32 → 0,36, jambes tendues ; 2a2 : 0,22 → 0,32)
+    extension: 0.40,          // on se grandit pendant la montée (v2-20a : 0,36 → 0,40 ; 1p : 0,32 → 0,36, jambes tendues ; 2a2 : 0,22 → 0,32)
     avanceCorps: 0.07,        // m : pendant la montée, les hanches avancent vers le nez de la planche (« vers l'avant »)
     penchBuste: 0.30,         // radians : buste penché en avant depuis les hanches, dos droit (1e : 0,42 → 0,30, buste plus droit comme en course)
-    penchBustePompe: 0.40,    // radians ajoutés au repli (1p : 0,16 → 0,40, buste vers l'avant ≈ 40° au total ; 2a2 : 0,28 → 0,16)
+    penchBustePompe: 0.50,    // radians ajoutés au repli (v2-20a : 0,40 → 0,50 ; 1p : 0,16 → 0,40, buste vers l'avant ≈ 40° au total ; 2a2 : 0,28 → 0,16)
     redressBuste: 0.18,       // radians : le buste se redresse pendant la montée
     talonArriere: 0.35,       // radians : le talon arrière se lève en se redressant
     balancierBras: 1.0,       // ampleur du mouvement des bras (0 = bras immobiles)
@@ -953,11 +958,12 @@ const CONFIG = {
     // 1 = écartés le long de la planche, bras avant vers le nez, bras arrière vers l'arrière), pli du coude (radians).
     // 1e (vidéo 2 de Sam) : en course, bras grands ouverts « comme des ailes » tout le temps, qui battent avec la pompe.
     brasGlisse: { elevation: 0.70, ouverture: 0.80, coude: 0.45 },     // glisse : bras un peu écartés, mains sous la taille (1p ; 1e : 0,95 / 0,90 / 0,30)
-    brasFlexion: { elevation: 0.85, ouverture: 0.75, coude: 0.85 },    // repli : bras écartés, coudes pliés, mains vers les genoux (1p ; 1e : 0,75 / 0,70 / 0,35)
-    brasExtension: { elevation: 0.45, ouverture: 0.85, coude: 0.25 },  // montée : bras bas le long du corps, un peu écartés (1p ; 1e : 1,30 / 1,00 / 0,20)
+    brasFlexion: { elevation: 0.70, ouverture: 0.85, coude: 0.55 },    // repli : bras écartés vers le bas, mains à hauteur des genoux (v2-20a ; 1p : 0,85 / 0,75 / 0,85)
+    brasExtension: { elevation: 1.40, ouverture: 0.95, coude: 1.10 },  // montée : coudes à hauteur d'épaules, mains vers le haut (v2-20a ; 1p : 0,45 / 0,85 / 0,25)
     brasAvantPlusHaut: 0.15,  // radians : le bras avant monte un peu plus haut (4:47)
     ecartBras: 0.30,          // les mains s'écartent du corps (équilibre) (1e : 0,22 → 0,30)
-    avanceBras: 0.10,         // s : les bras partent un peu avant les jambes (ce sont eux qui lancent la montée)
+    avanceBras: 0.03,         // s : les bras partent un peu avant les jambes (v2-20a : 0,10 → 0,03, sinon le haut du geste des bras tombait avant l'appui)
+    tenueBras: 0.5,           // v2-20a (film 1) : les bras restent en haut plus longtemps que les jambes (1 = comme les jambes, 0,5 = tenus plus longtemps)
     brasEquilibre: 0.06,      // m : les mains bougent un peu pour compenser les petites corrections de la planche
     rotationTronc: 0.10,      // radians : le tronc tourne un peu avec le mouvement
     teteVersNez: 1.15,        // 1b : radians, tête tournée de la poitrine vers le nez de la planche (visage peint)
@@ -1271,6 +1277,17 @@ const CONFIG = {
       periode: 9,                    // s : un aller-retour du wakeboarder
       son: 68,                       // Hz : moteur dans la coque, plus grave et plus rond que les hors-bord
       skieur: { planche: '#1fa3d8', gilet: '#ff7a1a' },
+    },
+    // v2-20b (film 2 de Sam du 09.12.2026, bateau suivi par des pumpers, vu de derrière et d'en haut) : juste derrière le bateau,
+    // une large bande d'eau blanche brassée par l'hélice, qui s'élargit et reste visible loin derrière ; les vagues du V ont des
+    // crêtes blanches sur plusieurs dizaines de mètres. Dessin seulement : les vagues (hauteur, vitesse, place) ne changent pas.
+    ecume: {
+      largeur: 1.6,           // m : demi-largeur de la bande blanche juste derrière la coque (avant v2-20b : 1,1)
+      elargit: 0.06,          // m gagnés par mètre derrière le bateau (avant : 0,05) → ≈ 5,6 m de large à 20 m derrière
+      longueur: 55,           // m : la bande blanche s'efface sur cette distance (avant : 38)
+      cretes: 40,             // m : les crêtes blanches des vagues du V s'effacent sur cette distance (avant : 16)
+      seuilCretes: 0.6,       // part haute de la vague qui blanchit (avant : 0,75 ; plus petit = crête blanche plus large)
+      densite: 1.4,           // la bande est toute blanche près du bateau, puis se troue en s'éloignant (avant : 1)
     },
     annonce: 'Bateau ! Attrape son sillage : quand une vague te pousse, arrête de pomper',
     annonceCommun: 'Gros bateau ! Sa vague arrive pour tout le monde : attrape-la, puis arrête de pomper',
@@ -4437,6 +4454,7 @@ function makeWaterGeometry(rings, spokes) {
   return g;
 }
 
+const glNum = v => Number(v).toFixed(4);   // v2-20b : un réglage de CONFIG écrit dans un shader
 const WAVE_GLSL = /* glsl */`
   uniform float uTime;
   uniform float uSteep;
@@ -4460,9 +4478,9 @@ const WAVE_GLSL = /* glsl */`
     vec2 r = p - uWakeQ[i].xy - uWakeU[i].xy * ab;
     float al = dot(r, uWakeU[i].xy), sd = dot(r, uWakeU[i].zw);
     if (al >= 0.0) return 0.0;
-    float xb = -al, lat = abs(sd), tw = 1.1 + 0.05 * xb;
-    if (lat < tw && xb < 160.0)
-      trail = max(trail, exp(-xb / 38.0) * (1.0 - smoothstep(0.35, 1.0, lat / tw)) * smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, al + ab) * uWakeS[i].y);
+    float xb = -al, lat = abs(sd), tw = ${glNum(CONFIG.bateau.ecume.largeur)} + ${glNum(CONFIG.bateau.ecume.elargit)} * xb;
+    if (lat < tw && xb < 220.0)
+      trail = max(trail, min(1.0, ${glNum(CONFIG.bateau.ecume.densite)} * exp(-xb / ${glNum(CONFIG.bateau.ecume.longueur)}) * (1.0 - smoothstep(0.35, 1.0, lat / tw))) * smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, al + ab) * uWakeS[i].y);
     float e = xb * 0.33331 - lat * 0.94281;
     float sp = uWakeP.z, W = uWakeP.w;
     if (e < -0.4 * sp || e > W) return 0.0;
@@ -4472,7 +4490,7 @@ const WAVE_GLSL = /* glsl */`
     vec2 kv = uWakeP.x * (0.81650 * uWakeU[i].xy + sg * 0.57735 * uWakeU[i].zw);
     float ph = dot(kv, r), sn = sin(ph);
     grad += A * cos(ph) * kv;
-    crest = max(crest, smoothstep(0.75, 1.0, sn) * env * exp(-xb / 16.0) * 0.8);
+    crest = max(crest, smoothstep(${glNum(CONFIG.bateau.ecume.seuilCretes)}, 1.0, sn) * env * exp(-xb / ${glNum(CONFIG.bateau.ecume.cretes)}) * 0.8);
     return A * sn;
   }
   float wakeH(vec2 p, inout vec2 grad, inout float crest, inout float trail) {
@@ -4899,7 +4917,7 @@ const WATER_FRAGMENT = /* glsl */`
     // 1k : écume du sillage (bande derrière le bateau, crêtes des premières vagues).
     if (wakeCrest + wakeTrail > 0.01) {
       float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6 + texture2D(uDetail, vParam * 0.71).a * 0.4;
-      float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.45 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
+      float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.55 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wfoam * 0.85);   // écume bien blanche
     }
 
@@ -6081,7 +6099,7 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
 
   // Bras (2a2) : ils montent et s'écartent le long de la planche pendant la montée, redescendent devant les genoux au repli.
   const S = G.balancierBras, A0 = G.brasGlisse, AF = G.brasFlexion, AE = G.brasExtension;
-  const fl = Math.min(1, armFlex), ex = Math.min(1, armExt);
+  const fl = Math.min(1, armFlex), ex = Math.pow(Math.max(0, Math.min(1, armExt)), G.tenueBras);
   const mixA = k => THREE.MathUtils.lerp(A0[k] + S * ((AF[k] - A0[k]) * fl + (AE[k] - A0[k]) * ex), G.brasVirage[k], turnArms);
   const elev = mixA('elevation'), open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude'));
   for (const arm of P.arms) {

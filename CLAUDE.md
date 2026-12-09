@@ -58,7 +58,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – Tous ces seuils (écart entre deux coups d'une salve, nombre de coups, poussée, freinage) sont des réglages de `CONFIG`.
 
-– Sources réelles (`recherche/ANALYSE-POMPAGE.md`, validé par Sam le 29.11.2026) : juste après le départ, on glisse d'abord ; rester haut sur le mât freine moins. Le personnage plie et se redresse à chaque coup (buste penché en avant, dos droit, grande flexion des genoux, bras presque tendus en balancier, talon arrière qui se lève, regard loin devant). Toute nouvelle règle de pompage ou de geste doit citer sa source réelle.
+– Sources réelles (`recherche/ANALYSE-POMPAGE.md`, validé par Sam le 29.11.2026) : juste après le départ, on glisse d'abord ; rester haut sur le mât freine moins. Le personnage plie et se redresse à chaque coup (buste penché en avant, dos droit, grande flexion des genoux, bras presque tendus en balancier, talon arrière qui se lève, regard loin devant ; v2-20a, film 1 de Sam du 09.12.2026 : bras qui montent coudes à hauteur d'épaules à la montée, accroupi plus bas au repli, planche qui pique et lève le nez ≈ ± 10°). Toute nouvelle règle de pompage ou de geste doit citer sa source réelle.
 
 – **Hauteur du foil (décidé par Sam le 29.11.2026, simplifiée le même jour)** : une jauge montre la hauteur de vol. Avec assez de vitesse, la planche se place d'elle-même à une bonne hauteur ; trop lente, elle descend. ↓ (pied avant) la fait descendre, ↑ (pied arrière) la fait monter. Trop haut, l'aile sort de l'eau et on tombe. Trop bas, la planche touche l'eau et freine.
 
