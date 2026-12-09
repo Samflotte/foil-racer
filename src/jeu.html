@@ -284,7 +284,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-21g Lagon plus léger – 09.12.2026',
+  version: 'V2 v2-21h Pump un peu plus doux – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -614,12 +614,13 @@ const CONFIG = {
     // ci-dessus (et ceux de chaque aile) sont multipliés par ce nombre. 1,5 : de la vitesse max à la chute sans pomper, 9 s au lieu
     // de 13 s. Calcul de vraies ailes (formules du simulateur lsegessemann.github.io/foilphysics : aile, stabilisateur, mât et
     // pumper) : ≈ 0,6 m/s² à 17 km/h, soit 1,8 ; 1,5 garde un peu de marge pour le jeu.
-    multiplicateurFreinage: 1.5,
+    // v2-21h (Sam, 09.12.2026 : « la gestion du pump et de l'énergie est un tout petit peu trop difficile ») : 1,5 → 1,4.
+    multiplicateurFreinage: 1.4,
     // v2-21f : avec ce frein, il faut pomper ≈ 20 à 30 % de coups en plus, et on ne se repose presque plus entre les salves.
     // Avec la même fatigue qu'avant, on n'a plus de jambes vers 60-80 s en course 3 (eau calme, robot à sec à chaque essai ;
     // 0,77 et 0,55 ne suffisent pas). Chaque coup de pompe coûte donc ce nombre de fois « energieParCoup » : 0,4 → une jauge
     // pleine ≈ 110 coups, on peut pomper toute une course, mais tout juste. Le coup trop rapide fatigue toujours autant.
-    economieEnergie: 0.4,
+    economieEnergie: 0.35,   // v2-21h : 0,4 → 0,35 (Sam : un tout petit peu trop difficile)
 
     // Hauteur du foil (revue le 29.11.2026 à la demande de Sam : plus facile, on tombait trop souvent).
     // Avec assez de vitesse, la planche se place d'elle-même à une bonne hauteur. Trop lent : elle descend.
@@ -709,7 +710,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
-    temps: { entrainement: [46, 51, 57], course1: [68, 76, 86], course2: [76, 85, 95], course3: [82, 92, 103], lac1: [73, 82, 92], lac2: [79, 89, 100], lac3: [82, 92, 103] },   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [76, 85, 95], course3: [82, 92, 103], lac1: [72, 81, 91], lac2: [79, 89, 100], lac3: [82, 92, 103] },   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
   },
   // v2-17 (idée 23, R28) : public sur la passerelle de départ de l'hôtel et sur la place du podium, et 6 drapeaux aux couleurs
   // des coureurs (sans logo). Les spectateurs sont simplifiés (comme les tortues et les raies) et dessinés tous d'un coup.
