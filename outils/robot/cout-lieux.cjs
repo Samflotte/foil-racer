@@ -1,11 +1,11 @@
 // v2-22a : coût du dessin (rendu logiciel = comparaison relative seulement) au lagon, au lac et au port : le coureur placé au
 // milieu du parcours, 4 directions, N images chacune ; temps moyen par image et appels de dessin (rendu + reflet).
-// Utilisation : node cout-lieux.cjs /chemin/ABSOLU/index.html [course1,lac1,portEssai] [N]
+// Utilisation : node cout-lieux.cjs /chemin/ABSOLU/index.html [course1,lac1,port1] [N]
 const { open } = require('./harness.cjs');
 (async () => {
-  const [file, keys = 'course1,lac1,portEssai', N = '6'] = process.argv.slice(2);
+  const [file, keys = 'course1,lac1,port1', N = '6'] = process.argv.slice(2);
   const { browser, page } = await open(file, 960, 540, 1);
-  const POS = { course1: [100, 10], lac1: [90, -60], portEssai: [90, -60] };
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };
   for (const key of keys.split(',')) {
     const r = await page.evaluate(([key, pos, N]) => {
       save.joueur.pseudo = 'Maël'; game.meteoLibre = {}; showScreen('choix'); startRace(key, { rejouer: true });

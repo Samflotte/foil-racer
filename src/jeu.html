@@ -284,7 +284,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-22b Port d\'Annecy (le lieu) – 09.12.2026',
+  version: 'V2 v2-22c Les courses d\'Annecy – 09.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -364,7 +364,7 @@ const CONFIG = {
   // du ciel ; lampe = couleur et force de la lumière des objets ; brume = couleur du lointain. Dessin seulement : le vol ne change pas.
   lumiere: {
     actif: true,
-    parCourse: { course3: 'coucher' },   // les autres courses : 'jour'
+    parCourse: { course3: 'coucher', port3: 'coucher' },   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
@@ -390,7 +390,7 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme', portEssai: 'clapot' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme', port1: 'clapot', port2: 'clapot', port3: 'calme' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
@@ -747,7 +747,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
-    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [76, 85, 95], course3: [82, 92, 103], lac1: [72, 81, 91], lac2: [79, 89, 100], lac3: [82, 92, 103] },   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [76, 85, 95], course3: [82, 92, 103], lac1: [72, 81, 91], lac2: [79, 89, 100], lac3: [82, 92, 103], port1: [72, 81, 90], port2: [75, 84, 94], port3: [82, 92, 102] },   // v2-22c : Annecy = temps du robot (or), + 12 % (argent), + 25 % (bronze)   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
   },
   // v2-17 (idée 23, R28) : public sur la passerelle de départ de l'hôtel et sur la place du podium, et 6 drapeaux aux couleurs
   // des coureurs (sans logo). Les spectateurs sont simplifiés (comme les tortues et les raies) et dessinés tous d'un coup.
@@ -1122,14 +1122,46 @@ const CONFIG = {
       cygnes: [[1, 0.4, 8], [1, 0.7, 10], [2, 0.5, 8], [3, 0.4, 6], [4, 0.5, 8], [5, 0.4, 7], [6, 0.7, 9], [7, 0.4, 8], [8, 0.6, 8]],
       canards: [[1, 0.6, 13], [2, 0.5, 9], [3, 0.4, 13], [3, 0.7, 11], [4, 0.6, 13], [5, 0.6, 12], [6, 0.4, 12], [7, 0.4, 12], [8, 0.4, 10], [8, 0.7, 9]],
     },
-    // v2-22 : aperçu du port d'Annecy (le lieu, le clapot, les 2 bateaux), seulement dans le fichier de test : le tracé de la course 1 du lac,
-    // contre les 4 rivaux, sans obstacles ni médailles. Les vraies courses du port arrivent dans la v2-22c.
-    portEssai: {
-      nom: 'Port (aperçu)', lieu: 'port', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.94, mousse: false,   // comme la course 1 du lac
-      bouees: [[42, -8], [130, -24], [152, -56], [132, -90], [84, -98], [42, -82], [24, -52], [34, -30]],
-      arrivee: [62, -26],
+    // v2-22c : les 3 courses du port d'Annecy (Sam, 09.12.2026 : cygnes, mouettes, bouées d'amarrage, grèbe huppé qui plonge
+    // et ressort plus loin). Même départ et même podium qu'au lagon et au lac. Les tracés tournent vers le sud-ouest (le lac
+    // tourne vers le sud-est). Adversaires comme au lac : le port sera « + 3 % » par rapport au lac quand le lac deviendra la
+    // Coupe du club (v2-22d). amarrages et mouettes : [tronçon, position 0 à 1, décalage sur le côté (m)] ; cygnes et grèbes :
+    // [tronçon, position, demi-trajet (m)].
+    port1: {
+      nom: 'Annecy – course 1', lieu: 'port', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 0.955, mousse: false,   // robot : 0,94 → écart − 1,1 s (lac 1 : + 0,3 s)
+      // Le tour du port, vers le sud-ouest. ≈ 400 m.
+      bouees: [[42, -8], [84, -32], [80, -80], [32, -108], [-24, -104], [-60, -72], [-56, -36], [-20, -28]],
+      arrivee: [8, -24],
       noix: [], tortues: [], raies: [],
+      amarrages: [[1, 0.5, 1.5], [2, 0.4, -1], [3, 0.6, 1.5], [4, 0.3, -1.5], [5, 0.5, 1], [6, 0.4, -1], [6, 0.75, 1], [7, 0.6, 1.5]],
+      mouettes: [[0, 0.7, -1], [2, 0.7, 1], [3, 0.3, -1], [4, 0.7, 1], [5, 0.8, -1.5], [7, 0.3, 0]],
+      cygnes: [[1, 0.75, 7], [3, 0.5, 9], [4, 0.5, 8], [6, 0.6, 9], [7, 0.5, 8]],
+      grebes: [[2, 0.55, 6], [4, 0.85, 7], [5, 0.3, 6], [6, 0.3, 7]],
+    },
+    port2: {
+      nom: 'Annecy – course 2', lieu: 'port', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 1.014, mousse: false,
+      // En spirale, avec un virage en épingle (bouée 7) qui rentre dans la boucle. ≈ 428 m.
+      bouees: [[42, -8], [88, -26], [104, -70], [62, -110], [0, -110], [-44, -79], [-35, -44], [18, -62]],
+      arrivee: [40, -70],
+      noix: [], tortues: [], raies: [],
+      amarrages: [[1, 0.4, 1], [1, 0.75, -1.5], [2, 0.3, 0], [2, 0.55, 1.5], [3, 0.5, -1], [4, 0.4, 1.5], [4, 0.7, -1], [5, 0.6, 1], [6, 0.5, -1.5], [7, 0.4, 1]],
+      mouettes: [[0, 0.7, 1], [1, 0.6, 0], [2, 0.5, -1.5], [3, 0.3, 1], [4, 0.55, 0], [5, 0.3, -1], [6, 0.8, 1], [7, 0.7, -1]],
+      cygnes: [[1, 0.55, 8], [2, 0.6, 9], [3, 0.7, 8], [5, 0.5, 9], [6, 0.4, 8], [7, 0.55, 9]],
+      grebes: [[2, 0.4, 6], [3, 0.4, 7], [4, 0.3, 6], [5, 0.8, 7], [6, 0.65, 6], [7, 0.25, 7]],
+    },
+    port3: {
+      nom: 'Annecy – course 3', lieu: 'port', adversaires: true, viesIllimitees: false,
+      vitesseAdversaires: 0.99, mousse: false,   // robot : 1,0 → écart + 6 s, 0,98 → + 1,6 s (lac 3 : + 4,5 s)
+      // La plus longue, au coucher du soleil (Sam, 09.12.2026) : loin vers le sud-ouest, retour le long du ponton. ≈ 464 m.
+      bouees: [[42, -8], [81, -30], [89, -81], [47, -128], [-21, -136], [-81, -110], [-98, -64], [-55, -38]],
+      arrivee: [-26, -34],
+      noix: [], tortues: [], raies: [],
+      amarrages: [[1, 0.35, 1.5], [1, 0.7, -1], [2, 0.3, -1.5], [2, 0.65, 1], [3, 0.4, 0], [3, 0.75, 1.5], [4, 0.35, -1], [4, 0.7, 1.5], [5, 0.4, 1], [5, 0.75, -1.5], [6, 0.5, 1], [7, 0.6, -1]],
+      mouettes: [[0, 0.7, -1], [1, 0.55, 0], [2, 0.8, -1], [3, 0.55, -1.5], [4, 0.5, 0], [5, 0.6, 1.5], [6, 0.3, -1], [6, 0.75, 0], [7, 0.35, 1]],
+      cygnes: [[1, 0.8, 8], [2, 0.5, 9], [3, 0.3, 8], [4, 0.6, 9], [5, 0.3, 8], [6, 0.6, 9], [7, 0.7, 8]],
+      grebes: [[2, 0.2, 6], [3, 0.6, 7], [4, 0.25, 6], [4, 0.8, 7], [5, 0.55, 6], [6, 0.4, 7], [7, 0.45, 6], [8, 0.4, 6]],
     },
   },
   // Obstacles (V3 : comme la fiche, en petit nombre). rayon : distance de contact (m) ; vitesse en m/s.
@@ -1142,6 +1174,14 @@ const CONFIG = {
     bois: { nom: 'un tronc de bois flotté', rayon: 0.8, derive: 0.25 },   // contact au milieu du tronc (0,95 : le robot tombait 5 fois sur 18 courses)
     cygne: { nom: 'un cygne', rayon: 0.95, vitesse: 0.6 },
     canard: { nom: 'un canard', rayon: 0.65, vitesse: 0.9 },
+    // v2-22c : au port d'Annecy (Sam, 09.12.2026). Bouée d'amarrage blanche (≈ 0,6 m) fixe ; mouette rieuse posée sur l'eau
+    // (≈ 0,4 m, dessinée 1,4 fois plus grande) qui dérive ; grèbe huppé (≈ 0,5 m, dessiné 1,4 fois plus grand) qui nage, plonge
+    // (« sous l'eau » s : on passe au-dessus sans le toucher) et ressort quelques mètres plus loin (il nage plus vite sous l'eau).
+    // Un vrai grèbe reste sous l'eau plus longtemps (à vérifier : souvent une vingtaine de secondes) ; ici plus court pour qu'on
+    // le voie plonger et ressortir pendant la course.
+    amarrage: { nom: 'une bouée d\'amarrage', rayon: 0.5 },   // la boule dessinée fait 0,42 m de rayon
+    mouette: { nom: 'une mouette', rayon: 0.55, derive: 0.35 },
+    grebe: { nom: 'un grèbe huppé', rayon: 0.6, vitesse: 0.35, vitesseSousLeau: 1.5, surface: 6, sousLeau: 3 },
     hauteurSautPasse: 0.18,   // m : en saut (Ctrl), au-dessus de cette hauteur on passe par-dessus
     tailleVisible: 1.4,       // 1g (Sam : plus visibles) : noix, tortues et raies dessinées 1,4 fois plus grandes (contact inchangé)
   },
@@ -1191,8 +1231,13 @@ const CONFIG = {
       lac3: [ { longe: 2, debut: 0.2, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
       // v2-22b (R32) : au port, 2 bateaux de passage dans la même course : le canot vernis le long de la ligne droite bouée 1 → 2,
       // puis le bateau de promenade le long du tronçon bouée 5 → 6. Mêmes vagues que les autres (vitesse, hauteur, nombre).
-      portEssai: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
-                   { longe: 5, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+      // v2-22c : une course 1 : le canot le long du tronçon bouée 1 → 2, puis le bateau de promenade le long du tronçon 4 → 5.
+      port1: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+      port2: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+      port3: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
     },
     // v2-22b (R32) : les 2 bateaux du port, inventés (aucune marque ni logo). Mesures en m ; francBord : hauteur du pont
     // au-dessus de l'eau ; son : Hz du moteur. Canot automobile en bois vernis (6-8 m, classique des lacs suisses et savoyards) ;
@@ -2131,8 +2176,11 @@ const DEG = Math.PI / 180;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
 const LAC = ['lac1', 'lac2', 'lac3'];   // v2-21c : les courses du lac de montagne
-const TOUTES = [...COURSES, ...LAC];   // v2-21c : toutes les courses (médailles, étoiles, sauvegarde)
-const LIBRE = [...TOUTES, ...(CONFIG.carriere.toutOuvert ? ['portEssai'] : [])];   // course libre : les courses du lagon, puis celles du lac ; l'aperçu du port (en travaux, v2-22) seulement dans le fichier de test
+const PORT = ['port1', 'port2', 'port3'];   // v2-22c : les courses du port d'Annecy
+const TOUTES = [...COURSES, ...LAC, ...PORT];   // v2-21c : toutes les courses (médailles, étoiles, sauvegarde)
+// Course libre : les courses du lagon, puis celles du lac, puis celles d'Annecy. v2-22c : Annecy seulement dans le fichier de
+// test, tant que la carrière ne l'ouvre pas (v2-22d).
+const LIBRE = TOUTES.filter(k => !PORT.includes(k) || CONFIG.carriere.toutOuvert);
 
 // Temps de course : 2:31,4
 function fmtTime(t) {
@@ -2430,13 +2478,55 @@ function makeDuckGeo() {
     lakePart(new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
   ]);
 }
+// v2-22c : obstacles du port d'Annecy (Sam, 09.12.2026). Formes inventées, simplifiées comme les autres animaux.
+function makeMooringGeo() {
+  // Bouée d'amarrage : boule blanche en plastique (≈ 0,6 m), à moitié dans l'eau, bande bleue, anneau d'amarrage en haut.
+  const white = '#f2f2ee', blue = '#2a63a8', grey = '#5c6066';
+  return mergeColored([
+    lakePart(new THREE.SphereGeometry(0.3, 18, 12), white, 0, 0.1, 0),
+    lakePart(new THREE.TorusGeometry(0.29, 0.03, 6, 24), blue, 0, 0.1, 0, 1, 1, 1, Math.PI / 2, 0, 0),
+    lakePart(new THREE.CylinderGeometry(0.03, 0.04, 0.08, 8), grey, 0, 0.42, 0),
+    lakePart(new THREE.TorusGeometry(0.06, 0.014, 6, 14), grey, 0, 0.5, 0),
+  ]);
+}
+function makeGullGeo() {
+  // Mouette rieuse posée sur l'eau (plumage d'été) : corps blanc, ailes gris clair à bouts noirs, tête brun chocolat, bec rouge. ≈ 0,4 m.
+  const white = '#f4f4f1', grey = '#b9bec4', black = '#1d1d1d', hood = '#3b2a22', red = '#b3242a';
+  return mergeColored([
+    lakePart(new THREE.SphereGeometry(0.16, 14, 9), white, 0, 0.04, 0, 1.4, 0.55, 0.6),                // corps
+    lakePart(new THREE.SphereGeometry(0.13, 12, 8), grey, -0.04, 0.09, 0, 1.5, 0.45, 0.75),            // ailes repliées
+    lakePart(new THREE.ConeGeometry(0.045, 0.17, 8), black, -0.25, 0.1, 0, 1, 1, 0.6, 0, 0, Math.PI / 2),   // bouts des ailes, vers l'arrière
+    lakePart(new THREE.SphereGeometry(0.06, 10, 8), white, 0.13, 0.11, 0),                             // cou
+    lakePart(new THREE.SphereGeometry(0.055, 10, 8), hood, 0.17, 0.16, 0, 1.15, 1, 0.95),              // tête (capuchon)
+    lakePart(new THREE.ConeGeometry(0.013, 0.065, 6), red, 0.245, 0.15, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.15),   // bec
+  ]);
+}
+function makeGrebeGeo() {
+  // Grèbe huppé : posé bas sur l'eau, dos brun, flancs roux, long cou blanc, collerette orange bordée de noir, huppe noire
+  // en deux pointes, bec rose en poignard. ≈ 0,5 m.
+  const back = '#4a3a2c', flank = '#9a5a36', white = '#efe9df', ruff = '#c8642a', black = '#18130f', bill = '#d49a98';
+  return mergeColored([
+    lakePart(new THREE.SphereGeometry(0.17, 14, 9), back, -0.02, 0.02, 0, 1.5, 0.45, 0.6),             // corps
+    lakePart(new THREE.SphereGeometry(0.15, 12, 8), flank, 0.0, -0.005, 0, 1.4, 0.4, 0.7),             // flancs roux
+    lakePart(new THREE.CylinderGeometry(0.03, 0.045, 0.2, 8), white, 0.17, 0.13, 0, 1, 1, 1, 0, 0, -0.2),   // cou
+    lakePart(new THREE.SphereGeometry(0.05, 10, 8), ruff, 0.19, 0.22, 0, 0.7, 0.8, 1.4),               // collerette orange
+    lakePart(new THREE.SphereGeometry(0.052, 10, 8), black, 0.19, 0.215, 0, 0.6, 0.85, 1.5),           // bord noir de la collerette
+    lakePart(new THREE.SphereGeometry(0.042, 10, 8), white, 0.205, 0.255, 0),                          // tête (joues blanches)
+    lakePart(new THREE.SphereGeometry(0.04, 8, 6), black, 0.195, 0.28, 0, 1.1, 0.6, 0.85),             // calotte
+    lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, 0.018, 1, 1, 1, 0.3, 0, 0.35),     // huppe (2 pointes)
+    lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, -0.018, 1, 1, 1, -0.3, 0, 0.35),
+    lakePart(new THREE.ConeGeometry(0.011, 0.075, 6), bill, 0.27, 0.25, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.1),   // bec
+  ]);
+}
 function createLakeObstacles(P) {
   const max = (f) => Math.max(1, ...P.map(p => (p[f] || []).length));
   const TV = CONFIG.obstacles.tailleVisible || 1;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const inst = (geo, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   const duck = makeDuckGeo(); duck.scale(TV, TV, TV);
-  return { logs: inst(makeLogGeo(), max('bois')), swans: inst(makeSwanGeo(), max('cygnes')), ducks: inst(duck, max('canards')) };
+  const big = (geo) => { geo.scale(TV, TV, TV); return geo; };   // v2-22c : dessinés 1,4 fois plus grands, comme les canards
+  return { logs: inst(makeLogGeo(), max('bois')), swans: inst(makeSwanGeo(), max('cygnes')), ducks: inst(duck, max('canards')),
+    moorings: inst(big(makeMooringGeo()), max('amarrages')), gulls: inst(big(makeGullGeo()), max('mouettes')), grebes: inst(big(makeGrebeGeo()), max('grebes')) };
 }
 
 function createCourseObjects() {
@@ -2508,7 +2598,7 @@ function createCourseObjects() {
   const rnd = Math.random; let k = 0.75; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
   const lake = createLakeObstacles(P);
   Math.random = rnd;
-  courseVis = { buoys, ring, arc, arcFor: -1, finish, flags, nuts, turtles, rays, lake, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1) };
+  courseVis = { buoys, ring, arc, arcFor: -1, finish, flags, nuts, turtles, rays, lake, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), e: new THREE.Euler() };
 }
 
 // Flèche courbe autour de la bouée i : du peu avant le passage au peu après, pointe dans le sens du virage.
@@ -2569,7 +2659,12 @@ function placeCourseObjects() {
   (crs.def.bois || []).forEach(([leg, t, lat], k) => { const p = at(leg, t, lat); list.push({ type: 'bois', cx: p.x, cz: p.z, x: p.x, z: p.z, phase: k * 1.9, k }); });
   (crs.def.cygnes || []).forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'cygne', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 2.1, k }); });
   (crs.def.canards || []).forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'canard', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 1.3, k }); });
+  // v2-22c : obstacles du port d'Annecy.
+  (crs.def.amarrages || []).forEach(([leg, t, lat], k) => { const p = at(leg, t, lat); list.push({ type: 'amarrage', cx: p.x, cz: p.z, x: p.x, z: p.z, phase: k * 1.6, k }); });
+  (crs.def.mouettes || []).forEach(([leg, t, lat], k) => { const p = at(leg, t, lat); list.push({ type: 'mouette', cx: p.x, cz: p.z, x: p.x, z: p.z, phase: k * 2.7, k }); });
+  (crs.def.grebes || []).forEach(([leg, t, half], k) => { const p = at(leg, t, 0); list.push({ type: 'grebe', cx: p.x, cz: p.z, x: p.x, z: p.z, L: p.L, half, phase: k * 2.9, k, under: false }); });
   race.obstacles = list;
+  for (const [m, f] of [[V.lake.moorings, 'amarrages'], [V.lake.gulls, 'mouettes'], [V.lake.grebes, 'grebes']]) { m.count = (crs.def[f] || []).length; m.visible = m.count > 0; }
   V.lake.logs.count = (crs.def.bois || []).length; V.lake.swans.count = (crs.def.cygnes || []).length; V.lake.ducks.count = (crs.def.canards || []).length;
   V.nuts.count = crs.def.noix.length * 3;
   V.turtles.forEach((t, k) => { t.visible = k < crs.def.tortues.length; });
@@ -2583,6 +2678,7 @@ function hideCourseObjects() {
   V.ring.visible = V.arc.visible = V.finish.visible = false;
   V.nuts.count = 0;
   V.lake.logs.count = V.lake.swans.count = V.lake.ducks.count = 0;   // v2-21c
+  for (const m of [V.lake.moorings, V.lake.gulls, V.lake.grebes]) { m.count = 0; m.visible = false; }   // v2-22c
   V.turtles.forEach(t => { t.visible = false; });
   V.rays.forEach(r => { r.visible = false; });
 }
@@ -2615,13 +2711,50 @@ function updateObstacles(dt) {
       V.lake.logs.setMatrixAt(o.k, V.m);
       continue;
     }
+    if (o.type === 'amarrage') {   // v2-22c : la bouée d'amarrage ne bouge pas, elle monte et descend avec l'eau
+      V.v.set(o.x, waterHeight(o.x, o.z, t) - 0.04 + 0.01 * Math.sin(t * 1.9 + o.phase), o.z);
+      V.q.setFromAxisAngle(_up, o.phase);
+      V.m.compose(V.v, V.q, V.s);
+      V.lake.moorings.setMatrixAt(o.k, V.m);
+      continue;
+    }
+    if (o.type === 'mouette') {   // v2-22c : posée sur l'eau, elle dérive et tourne un peu
+      o.x = o.cx + O.mouette.derive * Math.sin(t * 0.29 + o.phase);
+      o.z = o.cz + O.mouette.derive * Math.cos(t * 0.23 + o.phase);
+      V.v.set(o.x, waterHeight(o.x, o.z, t) - 0.03, o.z);
+      V.q.setFromAxisAngle(_up, o.phase + 0.5 * Math.sin(t * 0.11 + o.phase));
+      V.m.compose(V.v, V.q, V.s);
+      V.lake.gulls.setMatrixAt(o.k, V.m);
+      continue;
+    }
+    // v2-22c : le grèbe nage doucement (« surface » s), plonge, nage vite sous l'eau (« sousLeau » s) et ressort plus loin.
+    // dist : chemin parcouru sur son ovale ; down : 0 en surface, 1 sous l'eau (il s'enfonce en 0,4 s et ressort en 0,35 s).
+    let dist = null, down = 0;
+    if (o.type === 'grebe') {
+      const S = O.grebe, P = S.surface + S.sousLeau, tt = t + o.phase * 1.7, n = Math.floor(tt / P), c = tt - n * P;
+      dist = n * (S.surface * S.vitesse + S.sousLeau * S.vitesseSousLeau) + (c < S.surface ? c * S.vitesse : S.surface * S.vitesse + (c - S.surface) * S.vitesseSousLeau);
+      down = c < S.surface ? Math.max(0, (c - (S.surface - 0.4)) / 0.4) : Math.min(1, (P - c) / 0.35);
+      const under = down > 0.5;
+      if (dt > 0 && under !== o.under) foamAt2(o.x, o.z, 0.5);   // petit remous quand il plonge et quand il ressort (hasard visuel à part)
+      o.under = under;
+    }
     const spec = O[o.type], A = o.half, B = o.half * 0.4, w = spec.vitesse / ((A + B) / 2);
-    const a = w * t + o.phase, L = o.L;
+    const a = (dist !== null ? dist / ((A + B) / 2) : w * t) + o.phase, L = o.L;
     const sa = Math.sin(a), ca = Math.cos(a);
     o.x = o.cx - L.dz * A * sa + L.dx * B * ca;
     o.z = o.cz + L.dx * A * sa + L.dz * B * ca;
     const vx = -L.dz * A * ca - L.dx * B * sa, vz = L.dx * A * ca - L.dz * B * sa;
     const heading = Math.atan2(vz, vx);
+    if (o.type === 'grebe') {
+      V.v.set(o.x, waterHeight(o.x, o.z, t) - 0.03 - 0.6 * down, o.z);
+      V.e.set(0, -heading, -0.9 * down, 'YXZ');   // il pique du nez en plongeant
+      V.q.setFromEuler(V.e);
+      V.s.setScalar(down >= 1 ? 0 : 1);           // tout à fait sous l'eau : caché
+      V.m.compose(V.v, V.q, V.s);
+      V.s.setScalar(1);
+      V.lake.grebes.setMatrixAt(o.k, V.m);
+      continue;
+    }
     if (o.type === 'cygne' || o.type === 'canard') {   // v2-21c : ils nagent en se balançant un peu
       const duck = o.type === 'canard', bob = 0.015 * Math.sin(t * (duck ? 3.1 : 1.7) + o.phase);
       V.v.set(o.x, waterHeight(o.x, o.z, t) + bob - (duck ? 0.02 : 0.05), o.z);
@@ -2645,7 +2778,7 @@ function updateObstacles(dt) {
     }
   }
   if (V.nuts.count) { V.nuts.instanceMatrix.needsUpdate = true; }
-  for (const m of [V.lake.logs, V.lake.swans, V.lake.ducks]) if (m.count) m.instanceMatrix.needsUpdate = true;   // v2-21c
+  for (const m of [V.lake.logs, V.lake.swans, V.lake.ducks, V.lake.moorings, V.lake.gulls, V.lake.grebes]) if (m.count) m.instanceMatrix.needsUpdate = true;   // v2-21c ; v2-22c
 }
 
 // ---------- Course : départ, tours de jeu, arrivée ----------
@@ -2949,6 +3082,8 @@ function playerFinish(chrono, note = '') {
   if (race.key === 'lac3' && place <= 3 && !race.champ && !(save.championnatLac && save.championnatLac.fini)) race.unlock = 'Tu as fini les 3 courses du lac : tente le Championnat d\'Europe, dans « Carrière » !';   // v2-21d
   if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }   // v2-21c
   if (race.key === 'lac2' && place <= 3 && !save.debloque.lac3) { save.debloque.lac3 = true; race.unlock = 'Lac – course 3 débloquée !'; }
+  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }   // v2-22c
+  if (race.key === 'port2' && place <= 3 && !save.debloque.port3) { save.debloque.port3 = true; race.unlock = 'Annecy – course 3 débloquée !'; }
   writeSave(save);
 }
 // Classement final. Les adversaires pas encore arrivés finissent « en accéléré » (D5) : temps estimé d'après
@@ -3042,7 +3177,7 @@ function obstacleAhead(type) {
   let best = Infinity;
   const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading);
   for (const o of race.obstacles) {
-    if (o.type !== type) continue;
+    if (o.type !== type || o.under) continue;
     const dx = o.x - rider.x, dz = o.z - rider.z, along = dx * fx + dz * fz;
     if (along > 0 && Math.abs(-dx * fz + dz * fx) < 8) best = Math.min(best, along);
   }
@@ -3060,6 +3195,10 @@ const ASTUCES = [
   { id: 'bois', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('bois') < 30, texte: 'Bois flotté devant ! Ctrl pour sauter par-dessus, ou passe à côté' },
   { id: 'cygne', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('cygne') < 30, texte: 'Un cygne ! Saute (Ctrl) ou contourne-le' },
   { id: 'canard', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('canard') < 30, texte: 'Un canard ! Saute (Ctrl) ou contourne-le' },
+  // v2-22c : au port d'Annecy
+  { id: 'amarrage', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('amarrage') < 30, texte: 'Une bouée d\'amarrage ! Elle ne bouge pas : saute (Ctrl) ou passe à côté' },
+  { id: 'mouette', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('mouette') < 30, texte: 'Une mouette sur l\'eau ! Saute (Ctrl) ou contourne-la' },
+  { id: 'grebe', seul: false, quand: () => rider.state === 'vol' && obstacleAhead('grebe') < 30, texte: 'Un grèbe huppé ! Il plonge et ressort plus loin : saute (Ctrl) ou contourne-le' },
   { id: 'fleche', seul: true, quand: () => race.tracker.idx === 1 && rider.state === 'vol', texte: 'La flèche en haut de l\'écran te montre où passer' },
   { id: 'arrivee', seul: false, quand: () => race.tracker.idx === race.course.nb && !race.finished, texte: 'Dernière ligne droite : passe entre les deux mâts de l\'arrivée' },
 ];
@@ -3105,7 +3244,7 @@ function updateRace(dt) {
     const mx = rider.x - Math.cos(rider.heading) * 0.08, mz = rider.z - Math.sin(rider.heading) * 0.08;
     for (const o of race.obstacles) {
       const spec = CONFIG.obstacles[o.type], d = Math.hypot(mx - o.x, mz - o.z);
-      if (d >= spec.rayon) { o.over = false; continue; }
+      if (d >= spec.rayon || o.under) { o.over = false; continue; }   // v2-22c : un grèbe sous l'eau ne se touche pas
       if (rider.jumpY >= CONFIG.obstacles.hauteurSautPasse) { if (!o.over) { o.over = true; toast('Bien sauté !', 1.2); } continue; }
       if (o.over) continue;                            // on retombe juste après l'avoir sauté : ça compte quand même comme passé
       if (rider.protect <= 0) { fall(`Tu as heurté ${spec.nom}`); break; }
@@ -3327,6 +3466,7 @@ function aiUpdate(o, dt, chrono) {
       // Saut par-dessus un obstacle juste devant.
       if (o.jumpY === 0) {
         for (const ob of race.obstacles) {
+          if (ob.under) continue;   // v2-22c : grèbe sous l'eau
           const dx = ob.x - o.x, dz = ob.z - o.z, along = dx * fx + dz * fz;
           if (along > 0 && along < 2.3 && Math.abs(-dx * fz + dz * fx) < 1.6) { o.jumpVel = Math.sqrt(2 * GRAVITY * g.hauteurSaut * 0.7); o.jumpY = 0.001; break; }
         }
@@ -4210,7 +4350,7 @@ function applyLight(id) {
   w.uSunColor.value.setRGB(...L.soleil).multiplyScalar(L.forceSoleil);
   w.uAmbient.value.setRGB(...L.ambiance).multiplyScalar(L.forceAmbiance);
   w.uLight16.value.set(L.eau, L.eclat[0], L.eclat[1]);
-  if (scene.fog) scene.fog.color.setRGB(...L.brume);
+  updateFog();   // v2-22c
   renderer.toneMappingExposure = L.exposition;
   // Refaire la lumière du ciel crée des objets three.js, qui tirent leur nom au hasard : hasard à part, sinon la course
   // (obstacles, adversaires) changerait (même précaution qu'en v2-14).
@@ -7754,8 +7894,15 @@ function applyPlace(id) {
   u.uCoral.value = lagon ? CONFIG.lagon.corail.part : 0;
   u.uFoam.value = lagon ? CONFIG.lagon.ecume.force : 0;
   u.uFishK.value.w = lagon ? CONFIG.poissons.distanceMax : 0;   // pas de poissons tropicaux au lac ni au port
-  const B = lagon ? CONFIG.decor.brume : K.brume;
-  if (scene.fog) { scene.fog.color.setRGB(...B.couleur); scene.fog.density = B.densite; }
+  updateFog();   // v2-22c
+}
+// v2-22c : la brume vient du lieu, sauf au coucher du soleil (brume dorée de la lumière), quel que soit l'ordre des appels
+// (avant, une course au coucher juste après le lac ou le port gardait la brume de jour du lieu).
+function updateFog() {
+  if (!scene.fog) return;
+  const B = placeId === 'lagon' ? CONFIG.decor.brume : placeId === 'port' ? CONFIG.port.brume : CONFIG.lac.brume;
+  scene.fog.color.setRGB(...(lightId === 'jour' ? B.couleur : (CONFIG.lumiere.types[lightId] || CONFIG.lumiere.types.jour).brume));
+  scene.fog.density = B.densite;
 }
 
 function createDecor() {
@@ -8104,6 +8251,7 @@ const swatch = (col) => `<span class="pastille" style="background:${col}"></span
 
 // v2-21c : le lac est ouvert quand la carrière l'a ouvert (ou pour tester : CONFIG.carriere.toutOuvert).
 function lakeOpen() { return stageOpen('lac'); }
+function portOpen() { return !!CONFIG.carriere.toutOuvert; }   // v2-22c : Annecy seulement pour tester ; la carrière l'ouvrira en v2-22d
 function courseOpen(key) {
   if (key === 'entrainement') return true;
   if (key === 'course1') return !!save.debloque.course1;
@@ -8113,7 +8261,9 @@ function courseOpen(key) {
   if (key === 'lac1') return lakeOpen();
   if (key === 'lac2') return lakeOpen() && (!!save.debloque.lac2 || !!CONFIG.carriere.toutOuvert);
   if (key === 'lac3') return lakeOpen() && (!!save.debloque.lac3 || !!CONFIG.carriere.toutOuvert);
-  if (key === 'portEssai') return true;   // v2-22a : l'aperçu du port est ouvert à tous
+  if (key === 'port1') return portOpen();   // v2-22c : puis top 3 d'une course d'Annecy = la suivante
+  if (key === 'port2') return portOpen() && (!!save.debloque.port2 || !!CONFIG.carriere.toutOuvert);
+  if (key === 'port3') return portOpen() && (!!save.debloque.port3 || !!CONFIG.carriere.toutOuvert);
   return false;
 }
 function courseLabel(key) {
@@ -8122,7 +8272,7 @@ function courseLabel(key) {
   if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Course 1' + med;
   if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Course 2' + med;
   if (LAC.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-21c
-  if (key === 'portEssai') return 'Port d\'Annecy (aperçu)';   // v2-22
+  if (PORT.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-22c
   return (courseOpen('course3') ? '' : '🔒 ') + 'Course 3' + med;
 }
 function courseInfo(key) {
@@ -8133,7 +8283,14 @@ function courseInfo(key) {
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
   recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightOf(key) === 'coucher' ? ', au coucher du soleil' : ''}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
-  if (key === 'portEssai') return `Aperçu du port d'Annecy : eau turquoise, vieille ville, pontons de bois, voiliers, montagnes à falaises. Clapot et 2 bateaux de passage. Le tracé de la course 1 du lac, contre les 4 rivaux, 3 vies, <b>sans obstacles</b> pour le moment.<br>Pas de médaille ni d'étoile : les vraies courses du port arrivent bientôt.<br>${recTxt}`;   // v2-22a
+  if (PORT.includes(key)) {   // v2-22c
+    const n = PORT.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
+    if (!courseOpen(key)) return n === 1 ? 'Le port d\'Annecy s\'ouvrira dans la carrière.' : `Finis dans les 3 premiers de la course ${n - 1} d'Annecy pour la débloquer.`;
+    const txt = [`Le port d'Annecy : clapot, bouées d'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.`,
+      `En spirale, avec un virage en épingle. Adversaires plus rapides, plus d'obstacles.`,
+      `La plus longue et la plus dure d'Annecy, au coucher du soleil.`][n - 1];
+    return `${txt} ${nb} bouées à garder à gauche, 3 vies.${n < 3 ? `<br>Finis dans les 3 premiers pour débloquer la course ${n + 1} d'Annecy.` : ''}<br>${recTxt}`;
+  }
   if (key === 'entrainement') return `Seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1.<br>${recTxt}`;
   if (key === 'course1') {
     if (!courseOpen(key)) return 'Termine l\'entraînement pour débloquer la course 1.';
@@ -8325,7 +8482,7 @@ function garageHeader() {
   const n = starsOf(), E = CONFIG.garage.etoiles, star = (k) => `<b class="etoiles">${k} ★</b>`;
   let html = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>
     <p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas : un objet s'ouvre quand tu en as assez.</p>`;
-  html += '<table class="resultats">' + TOUTES.filter(k => !LAC.includes(k) || lakeOpen()).map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
+  html += '<table class="resultats">' + TOUTES.filter(k => (!LAC.includes(k) || lakeOpen()) && (!PORT.includes(k) || portOpen())).map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
   html += '<table class="resultats garage">' + garageItems().map(it => {
     const open = n >= it.etoiles, sw = it.couleurs ? it.couleurs.map(swatch).join('') + ' ' : '';
     return `<tr class="${open ? 'ouvert' : ''}"><td>${open ? '✔' : '🔒'}</td><td>${sw}${it.nom}</td><td>${open ? 'ouvert' : `${it.etoiles} ★ <small>(encore ${it.etoiles - n})</small>`}</td></tr>`;
@@ -8835,7 +8992,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac2: false, lac3: false }, records: {}, medailles: {}, championnat: null, championnatLac: null, carriere: { lac: false, port: false, meilleur: {} }, tour: 8, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, championnat: null, championnatLac: null, carriere: { lac: false, port: false, meilleur: {} }, tour: 8, muet: false };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -8844,7 +9001,7 @@ function fillSave(data) {
   const s = Object.assign(d, data);
   s.test = Object.assign(newSave().test, data.test || {});
   s.joueur = Object.assign(newSave().joueur, data.joueur || {});
-  s.debloque = Object.assign({ course1: false, course2: false, course3: false, lac2: false, lac3: false }, data.debloque || {});
+  s.debloque = Object.assign({ course1: false, course2: false, course3: false, lac2: false, lac3: false, port2: false, port3: false }, data.debloque || {});
   s.records = Object.assign({}, data.records || {});
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;

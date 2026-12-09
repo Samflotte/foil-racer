@@ -1,8 +1,8 @@
 // v2-22a : le port du Léman vu par la caméra du jeu (au départ) et de vues fixes, sans l'affichage (image de la 3D seule).
-// Utilisation : node port.cjs /chemin/ABSOLU/index.html /chemin/images [portEssai] [vue1,vue2…]
+// Utilisation : node port.cjs /chemin/ABSOLU/index.html /chemin/images [port1] [vue1,vue2…]
 const { open } = require('./harness.cjs');
 (async () => {
-  const [file, out, key = 'portEssai', only = ''] = process.argv.slice(2);
+  const [file, out, key = 'port1', only = ''] = process.argv.slice(2);
   require('fs').mkdirSync(out, { recursive: true });
   const { browser, page } = await open(file, 1280, 720, 1);
   const E = (f, a) => page.evaluate(f, a);
