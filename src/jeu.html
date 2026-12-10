@@ -290,7 +290,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-28 Plus de nuances au soleil de Bora Bora – 10.12.2026',
+  version: 'V2 v2-29 Seulement des sons naturels – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1411,6 +1411,9 @@ const CONFIG = {
   // v2-27 (demande de Sam du 10.12.2026) : plus de musique, à la place des bruitages : ponton, pompes, vagues, oiseaux, bateaux, chutes.
   son: {
     volumeGeneral: 1.0, volumeBruitages: 0.6,
+    // v2-29 (Sam, 10.12.2026 : « enlève tous les bips sonores, ne garde que des sons naturels ») : false = plus aucun bip
+    // (compte à rebours, signal de départ, bouée passée ou ratée, menus, fanfare, klaxon du bateau, « toc » de l'aide au rythme).
+    bips: false,
     vagues: 0.05,               // ressac de fond (bruit grave qui ondule), avant la v2-27 : partout pareil
     // Ambiance de l'eau par lieu : ressac = rouleaux au loin sur le récif (grave), clapot = petits « flocs » de l'eau tout près.
     // Les deux suivent la météo : ressac × houle, clapot × rides (CONFIG.meteo.types).
@@ -9115,9 +9118,11 @@ const sons = {
   },
   plop: (dest) => { tone(300, 0.09, 'sine', 0.4, 0, 900, dest); noise(0.12, 800, 1.0, 0.3, 0, 'bandpass', dest); },
 };
+// v2-29 : les sons « bips » (pas des bruits de la nature) ne jouent que si CONFIG.son.bips est vrai.
+for (const n of ['bip', 'depart', 'bouee', 'rate', 'clic', 'valide', 'fanfare', 'klaxon']) { const f = sons[n]; sons[n] = (...a) => { if (CONFIG.son.bips) f(...a); }; }
 
 function playTick() {
-  if (!audioOk()) return;
+  if (!audioOk() || !CONFIG.son.bips) return;   // v2-29 : le « toc » est un bip
   const t = audio.currentTime;
   const osc = audio.createOscillator(), gain = audio.createGain();
   osc.type = 'triangle';                              // petit « toc » de bois, bien audible

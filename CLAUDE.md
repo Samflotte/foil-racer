@@ -54,7 +54,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – Si on arrête de pomper, la planche ralentit petit à petit, descend, touche l'eau et on tombe : on perd une vie, comme pour un obstacle (§ 5). **v2-21f (demande de Sam du 09.12.2026, « sinon trop facile »)** : frein × 1,5 (`multiplicateurFreinage`), de la vitesse max à la chute ≈ 14 s au lieu de 19 s (aile Course) ; chaque coup de pompe fatigue × 0,4 (`economieEnergie`), sinon on n'a plus de jambes en course 3. Source : formules du simulateur lsegessemann.github.io/foilphysics (un foil complet avec son pumper freine plutôt × 1,8). **v2-21h (Sam, 09.12.2026 : « un tout petit peu trop difficile »)** : frein × 1,4 (≈ 14,3 s de vol sans pomper) et fatigue × 0,35.
 
-– Aide au rythme, très discrète (décidé par Sam le 29.11.2026) : 3 petits points qui s'allument à chaque coup de la salve, une barre de réserve de glisse (la vitesse), et quand il faut relancer, les points clignotent avec un petit « toc ».
+– Aide au rythme, très discrète (décidé par Sam le 29.11.2026) : 3 petits points qui s'allument à chaque coup de la salve, une barre de réserve de glisse (la vitesse), et quand il faut relancer, les points clignotent (le petit « toc » est coupé depuis la v2-29).
 
 – Tous ces seuils (écart entre deux coups d'une salve, nombre de coups, poussée, freinage) sont des réglages de `CONFIG`.
 
@@ -96,7 +96,7 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 – Personnage : le joueur tape son pseudo, choisit garçon ou fille, la tenue (combinaison ou maillot de bain) et la planche. Casque et cheveux tirés au hasard. 3 ou 4 choix soignés par élément.
 
-– Son : **pas de musique** (Sam, 10.12.2026, v2-27). Bruitages : ponton (pas, appel, planche qui claque), pompes, vagues (ressac selon le lieu, clapot, souffle sur la vague, coup du sillage), oiseaux là où il y en a (lac, Annecy), bateaux (moteur, étrave, Doppler), chutes (toi et adversaires proches), signal de départ, bouées, applaudissements. Les bruits des autres viennent de leur place (`spot`). Réglages dans `CONFIG.son`.
+– Son : **pas de musique** (Sam, 10.12.2026, v2-27). Bruitages : ponton (pas, appel, planche qui claque), pompes, vagues (ressac selon le lieu, clapot, souffle sur la vague, coup du sillage), oiseaux là où il y en a (lac, Annecy), bateaux (moteur, étrave, Doppler), chutes (toi et adversaires proches), applaudissements. **v2-29 (Sam, 10.12.2026 : « enlève tous les bips, ne garde que des sons naturels »)** : plus de bips (compte à rebours, départ, bouées, menus, fanfare, klaxon, « toc » du rythme), `CONFIG.son.bips = false`. Chutes, oiseaux et applaudissements gardés en attendant sa réponse. Les bruits des autres viennent de leur place (`spot`). Réglages dans `CONFIG.son`.
 
 – Écrans : accueil, création du personnage, choix de la course, course, podium.
 
