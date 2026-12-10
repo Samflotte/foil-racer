@@ -170,6 +170,8 @@
   .ligne-menu.off { opacity: .45; }
   .ligne-menu b { font-weight: 700; display: flex; align-items: center; gap: 6px; }
   .ligne-menu b i { font-style: normal; color: #7ff3e6; padding: 0 6px; font-size: 24px; }
+  .ligne-menu .touche { border: 1px solid rgba(255,255,255,0.55); border-radius: 6px; padding: 1px 10px; min-width: 22px; text-align: center; }   /* v2-33 */
+  .ligne-menu .attente { color: #ffd66b; font-weight: 600; }
   .barre-volume { color: #7ff3e6; letter-spacing: -1px; }   /* v2-31 : barre de volume des Options */
   .barre-volume em { font-style: normal; color: rgba(255, 255, 255, 0.22); }
   .ligne-menu .texte { min-width: 180px; justify-content: flex-end; border-bottom: 2px solid rgba(255,255,255,.4); }
@@ -228,16 +230,7 @@
 
 <div id="infos" class="hud carte" hidden></div>
 
-<div id="commandes" class="hud carte" hidden>
-  <b>Espace</b> pomper : 2-3 coups, puis glisser<br>
-  <b>← →</b> tourner<br>
-  <b>↓ ↑</b> pied avant, pied arrière<br>
-  <b>← → + ↑</b> virage serré<br>
-  <b>Ctrl</b> sauter<br>
-  <b>Entrée</b> partir du ponton<br>
-  <b>C</b> caméra de côté / derrière<br>
-  <b>Échap, P</b> pause · <b style="min-width:0">M</b> son
-</div>
+<div id="commandes" class="hud carte" hidden></div>
 
 <!-- v2-24b : les noms des coureurs avant le reste du tableau de bord : ils passent derrière le classement, la barre du haut et la flèche au lieu de les cacher -->
 <div id="etiquettes" class="hud" hidden></div>
@@ -4774,7 +4767,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-32 Difficulté dans les Options – 10.12.2026',
+  version: 'V2 v2-33 Touches modifiables – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5292,7 +5285,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -5932,11 +5925,28 @@ const CONFIG = {
       grebe: { intervalle: [5, 10] },      // « kek-kek-kek », et un « plop » quand il plonge ou ressort
     },
   },
+  // v2-33 (Sam, 10.12.2026) : les 6 touches de la glisse se changent dans Options → Touches.
+  // « code » = touche d'origine. Une touche déjà prise par une autre action est échangée avec elle.
+  // Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas.
+  touches: {
+    actions: [
+      { id: 'pomper', nom: 'Pomper', code: 'Space' },
+      { id: 'gauche', nom: 'Tourner à gauche', code: 'ArrowLeft' },
+      { id: 'droite', nom: 'Tourner à droite', code: 'ArrowRight' },
+      { id: 'arriere', nom: 'Pied arrière (monter, virage serré)', code: 'ArrowUp' },
+      { id: 'avant', nom: 'Pied avant (descendre)', code: 'ArrowDown' },
+      { id: 'sauter', nom: 'Sauter', code: 'ControlLeft' },
+    ],
+    // Touches qu'on ne peut pas donner à une action (elles servent déjà, ou le navigateur les garde).
+    reservees: ['Enter', 'Escape', 'KeyP', 'KeyM', 'KeyI', 'KeyC', 'Tab', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'ContextMenu', 'CapsLock', 'NumLock',
+                'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
+  },
 };
 
 /* =====================================================================
    2. CLAVIER
    Touches suivies : Espace, flèches, Entrée, Échap, P, Ctrl (gauche ou droite), A, N, C, M (son), I (panneau de test).
+   v2-33 : les 6 touches de la glisse peuvent être changées (Options → Touches, CONFIG.touches).
    Un appui maintenu ne compte qu'une fois (sinon Espace enfoncé pomperait tout seul).
    ===================================================================== */
 const KEYS = [
@@ -5970,17 +5980,36 @@ function isTracked(code) {
   return KEYS.some(k => k.code === code);
 }
 
+// v2-33 : touches choisies par le joueur (Options → Touches). Pendant la course, la touche choisie « devient »
+// la touche d'origine de son action : le reste du jeu ne voit que Espace, les flèches et Ctrl, comme avant.
+// Dans les menus (et la pause), les touches gardent leur rôle habituel.
+const ACTION_CODES = new Set(CONFIG.touches.actions.map(a => a.code));
+let keyRemap = null;                  // touche appuyée → touche d'origine de l'action (construit après la sauvegarde)
+keyboard.down = new Map();            // touche appuyée → code ajouté à « held » (pour bien le retirer au relâcher)
+function remapCode(code) {
+  if (!keyRemap || game.screen !== 'course' || paused) return code;
+  if (keyRemap.has(code)) return keyRemap.get(code);
+  if (ACTION_CODES.has(code)) return null;      // touche d'origine donnée à personne : elle ne fait rien en course
+  return code;
+}
+
 window.addEventListener('keydown', (e) => {
-  const code = normalizeCode(e.code);
+  const raw = normalizeCode(e.code);
+  if (game.capture) { e.preventDefault(); if (!e.repeat) captureKey(raw, e.key); return; }   // v2-33 : on attend la nouvelle touche
+  const code = remapCode(raw);
+  if (code === null) { e.preventDefault(); return; }
   if (!isTracked(code)) return;
   e.preventDefault();                 // la page ne défile pas avec Espace ou les flèches
   if (e.repeat) { keyboard.repeatsIgnored++; return; }
   keyboard.held.add(code);
+  keyboard.down.set(raw, code);
   keyboard.presses[code]++;
   keyboard.queue.push(code);
 });
 window.addEventListener('keyup', (e) => {
-  const code = normalizeCode(e.code);
+  const raw = normalizeCode(e.code);
+  const code = keyboard.down.has(raw) ? keyboard.down.get(raw) : raw;
+  keyboard.down.delete(raw);
   if (!isTracked(code)) return;
   e.preventDefault();
   keyboard.held.delete(code);
@@ -5988,6 +6017,7 @@ window.addEventListener('keyup', (e) => {
 // Si la fenêtre perd la main, on relâche tout : évite une touche « coincée ».
 window.addEventListener('blur', () => {
   keyboard.held.clear();
+  keyboard.down.clear();
   if (typeof bench !== 'undefined') bench.interrupted();
   if (game.screen === 'course' && race && !paused && !race.finished && !race.lost) setPaused(true);   // A9 : pause si on quitte la fenêtre
 });
@@ -6541,7 +6571,7 @@ function updateRider(dt) {
     rider.energy = Math.min(1, rider.energy + CONFIG.eauProfonde.rechargeEau * dt);
     if (simTime >= rider.blockEnd) {
       rider.state = 'eauProfonde'; rider.stateTime = 0; rider.lastPumpTime = simTime - 10; rider.burst = 0; rider.rhythm = 'aucun';
-      showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)');
+      showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)'));
     }
     return;
   }
@@ -6564,7 +6594,7 @@ function updateRider(dt) {
       rider.energy = Math.min(1, rider.energy + E.rechargeEau * dt);
       if (rider.stateTime >= E.dureeRemontee) {
         rider.state = 'eauProfonde'; rider.stateTime = 0; rider.lastPumpTime = simTime - 10; rider.burst = 0; rider.rhythm = 'aucun';
-        showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)');
+        showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)'));
       }
       return;
     }
@@ -6573,7 +6603,7 @@ function updateRider(dt) {
       rider.rhythm = 'aucun';
     }
     if (rider.energy < g.seuilJambesLourdes && rider.dockMsg !== 'lourd') { rider.dockMsg = 'lourd'; showMessage('Jambes lourdes', 'Arrête de pomper quelques secondes pour souffler'); }
-    else if (rider.energy > 0.4 && rider.dockMsg === 'lourd') { rider.dockMsg = ''; showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)'); }
+    else if (rider.energy > 0.4 && rider.dockMsg === 'lourd') { rider.dockMsg = ''; showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)')); }
     const input = (keyboard.held.has('ArrowRight') ? 1 : 0) - (keyboard.held.has('ArrowLeft') ? 1 : 0);
     rider.turn += (input - rider.turn) * Math.min(1, dt * g.reactiviteVirage);
     rider.heading += rider.turn * 0.6 * dt;                  // on tourne lentement, planche dans l'eau
@@ -7845,7 +7875,7 @@ function updateRace(dt) {
   if (!toastUntil) {
     for (const a of ASTUCES) {
       if (race.hints[a.id] || (a.seul && race.key !== 'entrainement')) continue;
-      if (a.quand()) { race.hints[a.id] = true; toast(a.texte, 5); break; }
+      if (a.quand()) { race.hints[a.id] = true; toast(keysIn(a.texte), 5); break; }
     }
   }
   updateRaceHud(chrono);
@@ -8694,6 +8724,7 @@ function setRaceHud(on) {
   document.getElementById('tableau').hidden = !on;
   document.getElementById('hauteur').hidden = !on;
   document.getElementById('commandes').hidden = !(on && race && race.key === 'entrainement');
+  if (on) renderCommandsHelp();   // v2-33 : avec les touches choisies
   hud.etiquettes.hidden = !on;
   if (!on) hud.phrases.hidden = true;   // v2-09
   if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; for (const m of [...fxVs, ...fxFoams]) { m.visible = false; m.userData.t0 = -99; } }
@@ -12650,7 +12681,7 @@ function updateHud() {
   let ht = 'Bien';
   if (rider.state !== 'vol') ht = '–';
   else if (rider.height <= g.hauteurTouche) ht = 'Ça touche !';
-  else if (rider.height >= g.hauteurHaute) ht = 'Trop haut ↓';
+  else if (rider.height >= g.hauteurHaute) ht = `Trop haut ${keyName('avant')}`;
   setText('hauteur-texte', ht);
   // Vague.
   const wave = rider.state !== 'vol' ? '' : rider.foamState === 'porte' ? (rider.resting ? 'Tu surfes la vague à mousse : tes jambes se reposent' : 'Vague à mousse ! Arrête de pomper, elle te porte')
@@ -12832,7 +12863,7 @@ function shortGpu(name) {
 
 function setPaused(p) {
   paused = p;
-  game.row = 0; game.sub = '';   // v2-31 : on ne reste pas dans les Options en reprenant
+  game.row = 0; game.sub = ''; game.capture = null;   // v2-31 : on ne reste pas dans les Options en reprenant
   renderScreen();
 }
 
@@ -12923,6 +12954,7 @@ const LEVEL_INFO = {
 function screenRows() {
   const s = game.screen, j = save.joueur, Ch = CONFIG.choixPerso;
   if (game.sub === 'options') return optionsRows();   // v2-31 : depuis l'accueil ou la pause
+  if (game.sub === 'touches') return touchesRows();   // v2-33
   if (s === 'accueil' && game.sub === 'effacer') return [
     { label: 'Non, tout garder', action: () => { game.sub = ''; game.row = 0; } },
     { label: 'Oui, tout effacer', action: eraseSave },
@@ -13020,12 +13052,64 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
+    { id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } },   // v2-33
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
   ];
+}
+// ---------- v2-33 : touches modifiables (Options → Touches) ----------
+const KEY_NAMES = { Space: 'Espace', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ControlLeft: 'Ctrl', ShiftLeft: 'Maj', ShiftRight: 'Maj droite',
+  Backspace: 'Retour arrière', Delete: 'Suppr', Insert: 'Inser', Home: 'Début', End: 'Fin', PageUp: 'Page haut', PageDown: 'Page bas' };
+function keyLabel(code, key) {
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (/^Numpad/.test(code)) return 'Pavé ' + code.slice(6).replace('Add', '+').replace('Subtract', '−').replace('Multiply', '×').replace('Divide', '/').replace('Decimal', ',');
+  if (key && key.length === 1 && key !== ' ') return key.toUpperCase();
+  return code.replace(/^Key|^Digit/, '');
+}
+function defaultKeys() { const t = {}; for (const a of CONFIG.touches.actions) t[a.id] = { code: a.code, nom: keyLabel(a.code) }; return t; }
+function keyName(id) { const t = save && save.touches && save.touches[id]; return t ? t.nom : keyLabel(CONFIG.touches.actions.find(a => a.id === id).code); }
+// Remplace dans un texte les touches d'origine par les touches choisies (astuces, messages).
+function keysIn(t) { return t.replace(/\bEspace\b/g, keyName('pomper')).replace(/\bCtrl\b/g, keyName('sauter')); }
+function rebuildKeyRemap() {
+  keyRemap = new Map();
+  for (const a of CONFIG.touches.actions) keyRemap.set(save.touches[a.id].code, a.code);
+  if (keyRemap.has('ControlLeft')) keyRemap.set('ControlRight', keyRemap.get('ControlLeft'));
+  renderCommandsHelp();
+}
+function renderCommandsHelp() {
+  const el = document.getElementById('commandes'), K = keyName;
+  el.innerHTML = `<b>${K('pomper')}</b> pomper : 2-3 coups, puis glisser<br>
+  <b>${K('gauche')} ${K('droite')}</b> tourner<br>
+  <b>${K('avant')} ${K('arriere')}</b> pied avant, pied arrière<br>
+  <b>${K('gauche')} ${K('droite')} + ${K('arriere')}</b> virage serré<br>
+  <b>${K('sauter')}</b> sauter<br>
+  <b>Entrée</b> partir du ponton<br>
+  <b>C</b> caméra de côté / derrière<br>
+  <b>Échap, P</b> pause · <b style="min-width:0">M</b> son`;
+}
+function touchesRows() {
+  const rows = CONFIG.touches.actions.map(a => ({ id: 'touche-' + a.id, label: a.nom, valeur: game.capture === a.id ? '<span class="attente">appuie sur une touche…</span>' : `<span class="touche">${esc(keyName(a.id))}</span>`,
+    action: () => { game.capture = a.id; game.keyMsg = ''; } }));
+  rows.push({ label: 'Touches d\'origine', action: () => { save.touches = defaultKeys(); writeSave(save); rebuildKeyRemap(); game.keyMsg = 'Touches d\'origine remises.'; } });
+  rows.push({ label: 'Retour', principal: true, action: () => { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'touches'); game.keyMsg = ''; } });
+  return rows;
+}
+// La touche appuyée après « Entrée » sur une action. Échap annule. Une touche déjà prise est échangée avec l'autre action.
+function captureKey(code, key) {
+  const id = game.capture;
+  game.capture = null;
+  const A = CONFIG.touches.actions, a = A.find(x => x.id === id);
+  if (!a || code === 'Escape') { game.keyMsg = 'Rien de changé.'; renderScreen(); return; }
+  if (CONFIG.touches.reservees.includes(code)) { game.keyMsg = `La touche ${esc(keyLabel(code, key))} est réservée (menus, pause, son…) : choisis-en une autre.`; sons.rate(); renderScreen(); return; }
+  const T = save.touches, old = T[id], other = A.find(x => x.id !== id && T[x.id].code === code);
+  T[id] = { code, nom: keyLabel(code, key) };
+  if (other) { T[other.id] = old; game.keyMsg = `${a.nom} : ${esc(T[id].nom)}. ${other.nom} prend ${esc(old.nom)} (échange).`; }
+  else game.keyMsg = `${a.nom} : ${esc(T[id].nom)}.`;
+  writeSave(save); rebuildKeyRemap(); sons.valide(); renderScreen();
 }
 function screenHeader() {
   const s = game.screen, j = save.joueur;
   if (game.sub === 'options') return `<h2>⚙️ Options</h2>`;   // v2-31
+  if (game.sub === 'touches') return `<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
@@ -13220,6 +13304,7 @@ function screenFooter() {
     const later = game.screen === 'course' && race && save.niveau !== levelKey ? '<br><b>Il comptera à la prochaine course</b> (ou tout de suite avec « Recommencer la course »).' : '';
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
   }
+  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
@@ -13258,7 +13343,7 @@ function screenFooter() {
   }
   if (s === 'accueil' && !game.sub) {
     const lock = rows[game.row] && rows[game.row].id === 'carriere' && rows[game.row].off ? '<div class="info petit">Termine l\'entraînement (dans « Course libre ») pour ouvrir la carrière.</div>' : '';
-    return lock + `<div class="info petit">Espace : pomper · ← → : tourner (avec ↑ : virage serré) · ↓ ↑ : descendre, monter · Ctrl : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
+    return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
   if (s === 'course' && paused) return `<div class="info petit">Échap ou P : reprendre · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>`;
@@ -13315,6 +13400,7 @@ function showScreen(name) {
 }
 function goBack() {
   const s = game.screen;
+  if (game.sub === 'touches') { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'touches'); game.keyMsg = ''; return; }   // v2-33
   if (game.sub === 'options') { game.sub = ''; game.row = 0; return; }   // v2-31 : retour à l'accueil ou à la pause
   if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
@@ -13841,7 +13927,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys() };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -13871,6 +13957,16 @@ function fillSave(data) {
   // v2-31 : volumes de l'écran Options, entre 0 et 10
   s.options = {};
   for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
+  // v2-33 : touches choisies ; si une touche manque, est réservée ou sert deux fois, on remet les touches d'origine
+  s.touches = {};
+  const TD = data.touches || {}, used = new Set();
+  let keysOk = true;
+  for (const a of CONFIG.touches.actions) {
+    const t = TD[a.id];
+    if (!t || typeof t.code !== 'string' || !t.code || CONFIG.touches.reservees.includes(t.code) || used.has(t.code)) { keysOk = false; break; }
+    used.add(t.code); s.touches[a.id] = { code: t.code, nom: String(t.nom || keyLabel(t.code)).slice(0, 16) };
+  }
+  if (!keysOk) s.touches = defaultKeys();
   s.tour = 8;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8
   const Ch = CONFIG.choixPerso, j = s.joueur;   // valeurs hors limites (réglages changés entre deux versions) : on corrige
   j.peau = j.peau % Ch.peaux.length; j.tenue = j.tenue % Ch.tenues.length; j.planche = j.planche % Ch.planches.length;
@@ -13894,6 +13990,7 @@ function loadGameSave() {
   if (!save.test.premiere) save.test.premiere = now;
   save.test.derniere = now;
   enforceGarage();   // v2-13
+  rebuildKeyRemap();   // v2-33
   if (CONFIG.ailes[save.aile]) applyWing(save.aile);
   if (CONFIG.difficultes[save.niveau]) applyLevel(save.niveau);
   snd.muted = !!save.muet;
@@ -14371,6 +14468,172 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
+  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

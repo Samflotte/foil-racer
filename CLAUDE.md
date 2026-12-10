@@ -48,6 +48,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 | ↓ | Appuyer sur le pied avant : fait redescendre le foil (décidé par Sam le 29.11.2026). La vitesse, elle, le fait monter |
 | Échap | Pause : reprendre, recommencer, quitter |
 
+– **Touches modifiables (v2-33, Sam du 10.12.2026)** : Options → Touches change les 6 touches de la glisse (pomper, gauche, droite, pied arrière, pied avant, sauter). Une touche déjà prise est échangée ; « Touches d'origine » remet tout. Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas (`CONFIG.touches`, `save.touches`). En course, la touche choisie devient la touche d'origine (`remapCode`) : le reste du code ne change pas.
+
 ## 4. Règles de glisse
 
 – **Pompage en salves (décidé par Sam le 29.11.2026, remplace la « cadence idéale continue » du 25.11.2026)** : 2 ou 3 coups rapides, puis on laisse glisser, puis 2 ou 3 coups rapides, comme dans les tutos. Pomper fait accélérer, pas monter. Plus on va vite, plus on glisse longtemps. Un coup isolé rapporte un peu moins qu'une salve ; au-delà de 4 coups d'affilée (« Laisse glisser ») ou en tapant trop vite (« Trop vite », la planche fait le « dauphin »), les coups rapportent peu et fatiguent.

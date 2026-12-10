@@ -170,6 +170,8 @@
   .ligne-menu.off { opacity: .45; }
   .ligne-menu b { font-weight: 700; display: flex; align-items: center; gap: 6px; }
   .ligne-menu b i { font-style: normal; color: #7ff3e6; padding: 0 6px; font-size: 24px; }
+  .ligne-menu .touche { border: 1px solid rgba(255,255,255,0.55); border-radius: 6px; padding: 1px 10px; min-width: 22px; text-align: center; }   /* v2-33 */
+  .ligne-menu .attente { color: #ffd66b; font-weight: 600; }
   .barre-volume { color: #7ff3e6; letter-spacing: -1px; }   /* v2-31 : barre de volume des Options */
   .barre-volume em { font-style: normal; color: rgba(255, 255, 255, 0.22); }
   .ligne-menu .texte { min-width: 180px; justify-content: flex-end; border-bottom: 2px solid rgba(255,255,255,.4); }
@@ -228,16 +230,7 @@
 
 <div id="infos" class="hud carte" hidden></div>
 
-<div id="commandes" class="hud carte" hidden>
-  <b>Espace</b> pomper : 2-3 coups, puis glisser<br>
-  <b>← →</b> tourner<br>
-  <b>↓ ↑</b> pied avant, pied arrière<br>
-  <b>← → + ↑</b> virage serré<br>
-  <b>Ctrl</b> sauter<br>
-  <b>Entrée</b> partir du ponton<br>
-  <b>C</b> caméra de côté / derrière<br>
-  <b>Échap, P</b> pause · <b style="min-width:0">M</b> son
-</div>
+<div id="commandes" class="hud carte" hidden></div>
 
 <!-- v2-24b : les noms des coureurs avant le reste du tableau de bord : ils passent derrière le classement, la barre du haut et la flèche au lieu de les cacher -->
 <div id="etiquettes" class="hud" hidden></div>
@@ -292,7 +285,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-32 Difficulté dans les Options – 10.12.2026',
+  version: 'V2 v2-33 Touches modifiables – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1450,11 +1443,28 @@ const CONFIG = {
       grebe: { intervalle: [5, 10] },      // « kek-kek-kek », et un « plop » quand il plonge ou ressort
     },
   },
+  // v2-33 (Sam, 10.12.2026) : les 6 touches de la glisse se changent dans Options → Touches.
+  // « code » = touche d'origine. Une touche déjà prise par une autre action est échangée avec elle.
+  // Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas.
+  touches: {
+    actions: [
+      { id: 'pomper', nom: 'Pomper', code: 'Space' },
+      { id: 'gauche', nom: 'Tourner à gauche', code: 'ArrowLeft' },
+      { id: 'droite', nom: 'Tourner à droite', code: 'ArrowRight' },
+      { id: 'arriere', nom: 'Pied arrière (monter, virage serré)', code: 'ArrowUp' },
+      { id: 'avant', nom: 'Pied avant (descendre)', code: 'ArrowDown' },
+      { id: 'sauter', nom: 'Sauter', code: 'ControlLeft' },
+    ],
+    // Touches qu'on ne peut pas donner à une action (elles servent déjà, ou le navigateur les garde).
+    reservees: ['Enter', 'Escape', 'KeyP', 'KeyM', 'KeyI', 'KeyC', 'Tab', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'ContextMenu', 'CapsLock', 'NumLock',
+                'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
+  },
 };
 
 /* =====================================================================
    2. CLAVIER
    Touches suivies : Espace, flèches, Entrée, Échap, P, Ctrl (gauche ou droite), A, N, C, M (son), I (panneau de test).
+   v2-33 : les 6 touches de la glisse peuvent être changées (Options → Touches, CONFIG.touches).
    Un appui maintenu ne compte qu'une fois (sinon Espace enfoncé pomperait tout seul).
    ===================================================================== */
 const KEYS = [
@@ -1488,17 +1498,36 @@ function isTracked(code) {
   return KEYS.some(k => k.code === code);
 }
 
+// v2-33 : touches choisies par le joueur (Options → Touches). Pendant la course, la touche choisie « devient »
+// la touche d'origine de son action : le reste du jeu ne voit que Espace, les flèches et Ctrl, comme avant.
+// Dans les menus (et la pause), les touches gardent leur rôle habituel.
+const ACTION_CODES = new Set(CONFIG.touches.actions.map(a => a.code));
+let keyRemap = null;                  // touche appuyée → touche d'origine de l'action (construit après la sauvegarde)
+keyboard.down = new Map();            // touche appuyée → code ajouté à « held » (pour bien le retirer au relâcher)
+function remapCode(code) {
+  if (!keyRemap || game.screen !== 'course' || paused) return code;
+  if (keyRemap.has(code)) return keyRemap.get(code);
+  if (ACTION_CODES.has(code)) return null;      // touche d'origine donnée à personne : elle ne fait rien en course
+  return code;
+}
+
 window.addEventListener('keydown', (e) => {
-  const code = normalizeCode(e.code);
+  const raw = normalizeCode(e.code);
+  if (game.capture) { e.preventDefault(); if (!e.repeat) captureKey(raw, e.key); return; }   // v2-33 : on attend la nouvelle touche
+  const code = remapCode(raw);
+  if (code === null) { e.preventDefault(); return; }
   if (!isTracked(code)) return;
   e.preventDefault();                 // la page ne défile pas avec Espace ou les flèches
   if (e.repeat) { keyboard.repeatsIgnored++; return; }
   keyboard.held.add(code);
+  keyboard.down.set(raw, code);
   keyboard.presses[code]++;
   keyboard.queue.push(code);
 });
 window.addEventListener('keyup', (e) => {
-  const code = normalizeCode(e.code);
+  const raw = normalizeCode(e.code);
+  const code = keyboard.down.has(raw) ? keyboard.down.get(raw) : raw;
+  keyboard.down.delete(raw);
   if (!isTracked(code)) return;
   e.preventDefault();
   keyboard.held.delete(code);
@@ -1506,6 +1535,7 @@ window.addEventListener('keyup', (e) => {
 // Si la fenêtre perd la main, on relâche tout : évite une touche « coincée ».
 window.addEventListener('blur', () => {
   keyboard.held.clear();
+  keyboard.down.clear();
   if (typeof bench !== 'undefined') bench.interrupted();
   if (game.screen === 'course' && race && !paused && !race.finished && !race.lost) setPaused(true);   // A9 : pause si on quitte la fenêtre
 });
@@ -2059,7 +2089,7 @@ function updateRider(dt) {
     rider.energy = Math.min(1, rider.energy + CONFIG.eauProfonde.rechargeEau * dt);
     if (simTime >= rider.blockEnd) {
       rider.state = 'eauProfonde'; rider.stateTime = 0; rider.lastPumpTime = simTime - 10; rider.burst = 0; rider.rhythm = 'aucun';
-      showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)');
+      showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)'));
     }
     return;
   }
@@ -2082,7 +2112,7 @@ function updateRider(dt) {
       rider.energy = Math.min(1, rider.energy + E.rechargeEau * dt);
       if (rider.stateTime >= E.dureeRemontee) {
         rider.state = 'eauProfonde'; rider.stateTime = 0; rider.lastPumpTime = simTime - 10; rider.burst = 0; rider.rhythm = 'aucun';
-        showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)');
+        showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)'));
       }
       return;
     }
@@ -2091,7 +2121,7 @@ function updateRider(dt) {
       rider.rhythm = 'aucun';
     }
     if (rider.energy < g.seuilJambesLourdes && rider.dockMsg !== 'lourd') { rider.dockMsg = 'lourd'; showMessage('Jambes lourdes', 'Arrête de pomper quelques secondes pour souffler'); }
-    else if (rider.energy > 0.4 && rider.dockMsg === 'lourd') { rider.dockMsg = ''; showMessage('Départ en eau profonde', 'Tape Espace vite et régulièrement (≈ 2 coups par seconde)'); }
+    else if (rider.energy > 0.4 && rider.dockMsg === 'lourd') { rider.dockMsg = ''; showMessage('Départ en eau profonde', keysIn('Tape Espace vite et régulièrement (≈ 2 coups par seconde)')); }
     const input = (keyboard.held.has('ArrowRight') ? 1 : 0) - (keyboard.held.has('ArrowLeft') ? 1 : 0);
     rider.turn += (input - rider.turn) * Math.min(1, dt * g.reactiviteVirage);
     rider.heading += rider.turn * 0.6 * dt;                  // on tourne lentement, planche dans l'eau
@@ -3363,7 +3393,7 @@ function updateRace(dt) {
   if (!toastUntil) {
     for (const a of ASTUCES) {
       if (race.hints[a.id] || (a.seul && race.key !== 'entrainement')) continue;
-      if (a.quand()) { race.hints[a.id] = true; toast(a.texte, 5); break; }
+      if (a.quand()) { race.hints[a.id] = true; toast(keysIn(a.texte), 5); break; }
     }
   }
   updateRaceHud(chrono);
@@ -4212,6 +4242,7 @@ function setRaceHud(on) {
   document.getElementById('tableau').hidden = !on;
   document.getElementById('hauteur').hidden = !on;
   document.getElementById('commandes').hidden = !(on && race && race.key === 'entrainement');
+  if (on) renderCommandsHelp();   // v2-33 : avec les touches choisies
   hud.etiquettes.hidden = !on;
   if (!on) hud.phrases.hidden = true;   // v2-09
   if (!on) { hud.astuce.classList.remove('visible'); toastUntil = 0; hud.vague.classList.remove('visible'); hud.last.wave = ''; draftHud(false); if (draftLines) draftLines.visible = false; for (const m of [...fxVs, ...fxFoams]) { m.visible = false; m.userData.t0 = -99; } }
@@ -8168,7 +8199,7 @@ function updateHud() {
   let ht = 'Bien';
   if (rider.state !== 'vol') ht = '–';
   else if (rider.height <= g.hauteurTouche) ht = 'Ça touche !';
-  else if (rider.height >= g.hauteurHaute) ht = 'Trop haut ↓';
+  else if (rider.height >= g.hauteurHaute) ht = `Trop haut ${keyName('avant')}`;
   setText('hauteur-texte', ht);
   // Vague.
   const wave = rider.state !== 'vol' ? '' : rider.foamState === 'porte' ? (rider.resting ? 'Tu surfes la vague à mousse : tes jambes se reposent' : 'Vague à mousse ! Arrête de pomper, elle te porte')
@@ -8350,7 +8381,7 @@ function shortGpu(name) {
 
 function setPaused(p) {
   paused = p;
-  game.row = 0; game.sub = '';   // v2-31 : on ne reste pas dans les Options en reprenant
+  game.row = 0; game.sub = ''; game.capture = null;   // v2-31 : on ne reste pas dans les Options en reprenant
   renderScreen();
 }
 
@@ -8441,6 +8472,7 @@ const LEVEL_INFO = {
 function screenRows() {
   const s = game.screen, j = save.joueur, Ch = CONFIG.choixPerso;
   if (game.sub === 'options') return optionsRows();   // v2-31 : depuis l'accueil ou la pause
+  if (game.sub === 'touches') return touchesRows();   // v2-33
   if (s === 'accueil' && game.sub === 'effacer') return [
     { label: 'Non, tout garder', action: () => { game.sub = ''; game.row = 0; } },
     { label: 'Oui, tout effacer', action: eraseSave },
@@ -8538,12 +8570,64 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
+    { id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } },   // v2-33
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
   ];
+}
+// ---------- v2-33 : touches modifiables (Options → Touches) ----------
+const KEY_NAMES = { Space: 'Espace', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ControlLeft: 'Ctrl', ShiftLeft: 'Maj', ShiftRight: 'Maj droite',
+  Backspace: 'Retour arrière', Delete: 'Suppr', Insert: 'Inser', Home: 'Début', End: 'Fin', PageUp: 'Page haut', PageDown: 'Page bas' };
+function keyLabel(code, key) {
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (/^Numpad/.test(code)) return 'Pavé ' + code.slice(6).replace('Add', '+').replace('Subtract', '−').replace('Multiply', '×').replace('Divide', '/').replace('Decimal', ',');
+  if (key && key.length === 1 && key !== ' ') return key.toUpperCase();
+  return code.replace(/^Key|^Digit/, '');
+}
+function defaultKeys() { const t = {}; for (const a of CONFIG.touches.actions) t[a.id] = { code: a.code, nom: keyLabel(a.code) }; return t; }
+function keyName(id) { const t = save && save.touches && save.touches[id]; return t ? t.nom : keyLabel(CONFIG.touches.actions.find(a => a.id === id).code); }
+// Remplace dans un texte les touches d'origine par les touches choisies (astuces, messages).
+function keysIn(t) { return t.replace(/\bEspace\b/g, keyName('pomper')).replace(/\bCtrl\b/g, keyName('sauter')); }
+function rebuildKeyRemap() {
+  keyRemap = new Map();
+  for (const a of CONFIG.touches.actions) keyRemap.set(save.touches[a.id].code, a.code);
+  if (keyRemap.has('ControlLeft')) keyRemap.set('ControlRight', keyRemap.get('ControlLeft'));
+  renderCommandsHelp();
+}
+function renderCommandsHelp() {
+  const el = document.getElementById('commandes'), K = keyName;
+  el.innerHTML = `<b>${K('pomper')}</b> pomper : 2-3 coups, puis glisser<br>
+  <b>${K('gauche')} ${K('droite')}</b> tourner<br>
+  <b>${K('avant')} ${K('arriere')}</b> pied avant, pied arrière<br>
+  <b>${K('gauche')} ${K('droite')} + ${K('arriere')}</b> virage serré<br>
+  <b>${K('sauter')}</b> sauter<br>
+  <b>Entrée</b> partir du ponton<br>
+  <b>C</b> caméra de côté / derrière<br>
+  <b>Échap, P</b> pause · <b style="min-width:0">M</b> son`;
+}
+function touchesRows() {
+  const rows = CONFIG.touches.actions.map(a => ({ id: 'touche-' + a.id, label: a.nom, valeur: game.capture === a.id ? '<span class="attente">appuie sur une touche…</span>' : `<span class="touche">${esc(keyName(a.id))}</span>`,
+    action: () => { game.capture = a.id; game.keyMsg = ''; } }));
+  rows.push({ label: 'Touches d\'origine', action: () => { save.touches = defaultKeys(); writeSave(save); rebuildKeyRemap(); game.keyMsg = 'Touches d\'origine remises.'; } });
+  rows.push({ label: 'Retour', principal: true, action: () => { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'touches'); game.keyMsg = ''; } });
+  return rows;
+}
+// La touche appuyée après « Entrée » sur une action. Échap annule. Une touche déjà prise est échangée avec l'autre action.
+function captureKey(code, key) {
+  const id = game.capture;
+  game.capture = null;
+  const A = CONFIG.touches.actions, a = A.find(x => x.id === id);
+  if (!a || code === 'Escape') { game.keyMsg = 'Rien de changé.'; renderScreen(); return; }
+  if (CONFIG.touches.reservees.includes(code)) { game.keyMsg = `La touche ${esc(keyLabel(code, key))} est réservée (menus, pause, son…) : choisis-en une autre.`; sons.rate(); renderScreen(); return; }
+  const T = save.touches, old = T[id], other = A.find(x => x.id !== id && T[x.id].code === code);
+  T[id] = { code, nom: keyLabel(code, key) };
+  if (other) { T[other.id] = old; game.keyMsg = `${a.nom} : ${esc(T[id].nom)}. ${other.nom} prend ${esc(old.nom)} (échange).`; }
+  else game.keyMsg = `${a.nom} : ${esc(T[id].nom)}.`;
+  writeSave(save); rebuildKeyRemap(); sons.valide(); renderScreen();
 }
 function screenHeader() {
   const s = game.screen, j = save.joueur;
   if (game.sub === 'options') return `<h2>⚙️ Options</h2>`;   // v2-31
+  if (game.sub === 'touches') return `<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
@@ -8738,6 +8822,7 @@ function screenFooter() {
     const later = game.screen === 'course' && race && save.niveau !== levelKey ? '<br><b>Il comptera à la prochaine course</b> (ou tout de suite avec « Recommencer la course »).' : '';
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
   }
+  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
@@ -8776,7 +8861,7 @@ function screenFooter() {
   }
   if (s === 'accueil' && !game.sub) {
     const lock = rows[game.row] && rows[game.row].id === 'carriere' && rows[game.row].off ? '<div class="info petit">Termine l\'entraînement (dans « Course libre ») pour ouvrir la carrière.</div>' : '';
-    return lock + `<div class="info petit">Espace : pomper · ← → : tourner (avec ↑ : virage serré) · ↓ ↑ : descendre, monter · Ctrl : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
+    return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
   if (s === 'course' && paused) return `<div class="info petit">Échap ou P : reprendre · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>`;
@@ -8833,6 +8918,7 @@ function showScreen(name) {
 }
 function goBack() {
   const s = game.screen;
+  if (game.sub === 'touches') { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'touches'); game.keyMsg = ''; return; }   // v2-33
   if (game.sub === 'options') { game.sub = ''; game.row = 0; return; }   // v2-31 : retour à l'accueil ou à la pause
   if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
@@ -9359,7 +9445,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys() };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -9389,6 +9475,16 @@ function fillSave(data) {
   // v2-31 : volumes de l'écran Options, entre 0 et 10
   s.options = {};
   for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
+  // v2-33 : touches choisies ; si une touche manque, est réservée ou sert deux fois, on remet les touches d'origine
+  s.touches = {};
+  const TD = data.touches || {}, used = new Set();
+  let keysOk = true;
+  for (const a of CONFIG.touches.actions) {
+    const t = TD[a.id];
+    if (!t || typeof t.code !== 'string' || !t.code || CONFIG.touches.reservees.includes(t.code) || used.has(t.code)) { keysOk = false; break; }
+    used.add(t.code); s.touches[a.id] = { code: t.code, nom: String(t.nom || keyLabel(t.code)).slice(0, 16) };
+  }
+  if (!keysOk) s.touches = defaultKeys();
   s.tour = 8;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8
   const Ch = CONFIG.choixPerso, j = s.joueur;   // valeurs hors limites (réglages changés entre deux versions) : on corrige
   j.peau = j.peau % Ch.peaux.length; j.tenue = j.tenue % Ch.tenues.length; j.planche = j.planche % Ch.planches.length;
@@ -9412,6 +9508,7 @@ function loadGameSave() {
   if (!save.test.premiere) save.test.premiere = now;
   save.test.derniere = now;
   enforceGarage();   // v2-13
+  rebuildKeyRemap();   // v2-33
   if (CONFIG.ailes[save.aile]) applyWing(save.aile);
   if (CONFIG.difficultes[save.niveau]) applyLevel(save.niveau);
   snd.muted = !!save.muet;
