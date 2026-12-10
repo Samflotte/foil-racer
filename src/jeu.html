@@ -374,7 +374,10 @@ const CONFIG = {
   // le jeu les écrit en français. Boutons : Jouer (course libre), Carrière, Garage, Mon personnage, Options (« Effacer » est dans Options).
   // actif false = ancien accueil (carte à gauche sur le lagon en 3D).
   accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil' },
-  bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
+  // v2-40 (Sam, 10.12.2026 : « améliore le graphisme… des bateaux, pour qu'il soit plus joli ») : formes plus douces, sans objet en plus.
+  //   formes : arrondir les banquettes, coussins, consoles et toits (false = boîtes à angles vifs d'avant) ; arrondi : part de la plus petite mesure
+  //   passagers : buste avec épaules et cou, tête un peu ovale, au lieu d'une gélule
+  bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2, formes: true, arrondi: 0.22, passagers: true },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
   // fine (par « pas », jusqu'à « finesseMin » = 85 % de la largeur et de la hauteur) ; elle redevient nette dès que la carte
@@ -3896,6 +3899,69 @@ function aiUpdate(o, dt, chrono) {
 // course. Elle part quand le joueur approche de l'endroit visé (CONFIG.bateau.passages) : son sillage y arrive à temps.
 const boats = [null, null];   // un bateau 3D par sillage
 const skiBoats = [null, null];   // v2-21b : les bateaux de ski nautique du lac (un par sillage)
+// v2-40 : boîte aux arêtes arrondies (une seule géométrie, comme avant : le hasard des courses ne change pas).
+function roundBoxGeo(w, h, d) {
+  const B = CONFIG.bateauxRealistes;
+  if (!B.actif || !B.formes) return new THREE.BoxGeometry(w, h, d);
+  const g = new THREE.BoxGeometry(w, h, d, 5, 5, 5);
+  const r = Math.min(w, h, d) * B.arrondi, ax = w / 2 - r, ay = h / 2 - r, az = d / 2 - r;
+  const p = g.attributes.position, n = g.attributes.normal, C = THREE.MathUtils.clamp;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const qx = C(x, -ax, ax), qy = C(y, -ay, ay), qz = C(z, -az, az);
+    let dx = x - qx, dy = y - qy, dz = z - qz; const L = Math.hypot(dx, dy, dz);
+    if (L < 1e-9) continue;
+    dx /= L; dy /= L; dz /= L;
+    p.setXYZ(i, qx + dx * r, qy + dy * r, qz + dz * r); n.setXYZ(i, dx, dy, dz);
+  }
+  return g;
+}
+// v2-40 : buste d'un passager (épaules, poitrine, taille, cou), tourné autour d'un axe ; même place qu'une gélule de 0,17 m de rayon.
+function passengerTorsoGeo(len) {
+  const B = CONFIG.bateauxRealistes;
+  if (!B.actif || !B.passagers) return new THREE.CapsuleGeometry(0.17, len, 4, 10);
+  const H = len / 2 + 0.17, prof = [[0, -1], [0.14, -0.97], [0.17, -0.82], [0.165, -0.5], [0.15, -0.1], [0.175, 0.3], [0.195, 0.6], [0.2, 0.74],
+    [0.15, 0.88], [0.07, 0.94], [0.055, 1.0], [0, 1.0]];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y * H)), 12);
+  g.scale(0.78, 1, 1.12);   // plus large d'une épaule à l'autre que de la poitrine au dos
+  // Deux bras (épaule, coude, main posée devant), ajoutés à la même géométrie : des tubes calculés ici, sans objet en plus.
+  const pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], uv = [...g.attributes.uv.array], idx = [...g.index.array];
+  const NR = 8, V = (a) => new THREE.Vector3(...a);
+  for (const sz of [1, -1]) {
+    const pts = [V([0, 0.7 * H, 0.215 * sz]), V([0.01, 0.12 * H, 0.255 * sz]), V([0.24, -0.08 * H, 0.17 * sz]), V([0.27, -0.09 * H, 0.15 * sz])];
+    const rad = [0.058, 0.05, 0.042, 0.04], base = pos.length / 3;
+    for (let k = 0; k < pts.length; k++) {
+      const t = (k === 0 ? pts[1].clone().sub(pts[0]) : k === pts.length - 1 ? pts[k].clone().sub(pts[k - 1]) : pts[k + 1].clone().sub(pts[k - 1])).normalize();
+      const a1 = new THREE.Vector3(0, 0, 1).cross(t); if (a1.lengthSq() < 1e-6) a1.set(1, 0, 0); a1.normalize();
+      const a2 = t.clone().cross(a1).normalize();
+      for (let j = 0; j < NR; j++) {
+        const an = j / NR * Math.PI * 2, nx = a1.x * Math.cos(an) + a2.x * Math.sin(an), ny = a1.y * Math.cos(an) + a2.y * Math.sin(an), nz = a1.z * Math.cos(an) + a2.z * Math.sin(an);
+        pos.push(pts[k].x + nx * rad[k], pts[k].y + ny * rad[k], pts[k].z + nz * rad[k]); nor.push(nx, ny, nz); uv.push(j / NR, k / (pts.length - 1));
+      }
+    }
+    for (let k = 0; k < pts.length - 1; k++) for (let j = 0; j < NR; j++) {
+      const a = base + k * NR + j, b = base + k * NR + (j + 1) % NR, c = a + NR, d = b + NR;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+// v2-40 : tête un peu ovale, menton et nuque (une sphère remodelée, comme avant une seule géométrie).
+function passengerHeadGeo() {
+  const B = CONFIG.bateauxRealistes, g = new THREE.SphereGeometry(0.12, 16, 12);
+  if (!B.actif || !B.passagers) return g;
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const low = Math.max(0, -y / 0.12);
+    x *= 0.9 * (1 - 0.22 * low * low); z *= 0.95 * (1 - 0.18 * low * low); y *= 1.12;   // plus haute que large, mâchoire plus fine
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 function createBoatMesh() {
   const B = CONFIG.bateau, L = B.longueur, hb = B.largeur / 2;
   const group = new THREE.Group(), mats = [];
@@ -3947,7 +4013,7 @@ function createBoatMesh() {
     sh.moveTo(-s.b, s.yD); sh.lineTo(-s.b * 0.94, s.yC); sh.lineTo(0, s.yK); sh.lineTo(s.b * 0.94, s.yC); sh.lineTo(s.b, s.yD); sh.closePath();
     const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), white); m.rotation.y = -Math.PI / 2; m.position.x = s.x; group.add(m);
     const m2 = m.clone(); m2.rotation.y = Math.PI / 2; group.add(m2); }
-  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(roundBoxGeo(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
   const deck = 0.68;
   // Console centrale, pare-brise, banquettes, toit de toile sur 4 montants, deux moteurs hors-bord.
   box(0.75, 0.95, 0.85, white, 0.55, deck + 0.47, 0);
@@ -3968,9 +4034,9 @@ function createBoatMesh() {
   // Pilote debout à la console et deux passagers assis (personnages simples : on les voit de loin).
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, seated) => {
-    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, seated ? 0.35 : 0.55, 4, 10), mat(shirt, { roughness: 0.8 }));
+    const t = new THREE.Mesh(passengerTorsoGeo(seated ? 0.35 : 0.55), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + (seated ? 0.35 : 0.95), z); group.add(t);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
+    const h = new THREE.Mesh(passengerHeadGeo(), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
     if (!seated) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.5, 4, 8), mat('#2f3a46', { roughness: 0.8 })); l.position.set(x, y + 0.35, z); group.add(l); }
   };
   person(0.0, deck, 0.0, '#ffffff', false);
@@ -4029,7 +4095,7 @@ function createSkiBoatMesh() {
   { const s = st[0], sh = new THREE.Shape();                                     // tableau arrière
     sh.moveTo(-s.b, s.yD); sh.lineTo(-s.b * 0.92, s.yC); sh.lineTo(0, s.yK); sh.lineTo(s.b * 0.92, s.yC); sh.lineTo(s.b, s.yD); sh.closePath();
     const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), white); m.rotation.y = -Math.PI / 2; m.position.x = s.x; group.add(m); }
-  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(roundBoxGeo(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
   const bar = (a, b, r, m) => {                                                 // tube d'un point à un autre
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), d = vb.clone().sub(va);
     const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m);
@@ -4064,9 +4130,9 @@ function createSkiBoatMesh() {
   // Pilote assis à la console, et le « spotter » qui regarde le skieur, assis à l'arrière.
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, h) => {
-    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.35, 4, 10), mat(shirt, { roughness: 0.8 }));
+    const t = new THREE.Mesh(passengerTorsoGeo(0.35), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + 0.35, z); group.add(t);
-    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); hd.position.set(x, y + h, z); group.add(hd);
+    const hd = new THREE.Mesh(passengerHeadGeo(), skin); hd.position.set(x, y + h, z); group.add(hd);
   };
   person(0.2, deck + 0.3, 0.55, '#ffffff', 0.8);
   person(-1.85, deck + 0.22, 0.5, '#f0c419', 0.8);
@@ -4260,12 +4326,12 @@ function createPortBoatMesh(kind) {
   { const s = st[0], sh = new THREE.Shape();                                     // tableau arrière
     sh.moveTo(-s.b, s.yD); sh.lineTo(-s.b * 0.92, s.yC); sh.lineTo(0, s.yK); sh.lineTo(s.b * 0.92, s.yC); sh.lineTo(s.b, s.yD); sh.closePath();
     const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), H); m.rotation.y = -Math.PI / 2; m.position.x = s.x; group.add(m); }
-  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(roundBoxGeo(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, seated) => {
-    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, seated ? 0.35 : 0.55, 4, 10), mat(shirt, { roughness: 0.8 }));
+    const t = new THREE.Mesh(passengerTorsoGeo(seated ? 0.35 : 0.55), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + (seated ? 0.35 : 0.95), z); group.add(t);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
+    const h = new THREE.Mesh(passengerHeadGeo(), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
   };
   const glass = mat('#1a2329', { roughness: 0.05, metalness: 0.4 }), white = mat('#f3f3ef', { roughness: 0.3 });
   if (kind === 'canot') {
