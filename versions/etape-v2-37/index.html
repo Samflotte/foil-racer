@@ -4767,7 +4767,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-36 Noix tortues raies réalistes – 10.12.2026',
+  version: 'V2 v2-37 Oiseaux et bois flotté réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4797,6 +4797,9 @@ const CONFIG = {
   // Les formes existantes sont remodelées et peintes par la carte graphique : aucun objet en plus, les courses ne changent pas.
   //   fibres : bourre de la noix de coco (0 = lisse) ; ecailles : écailles de la peau des tortues ; brillance : peau et carapace mouillées (0 = mat)
   animauxRealistes: { actif: true, fibres: 0.45, ecailles: 0.6, brillance: 0.6 },
+  // v2-37 : oiseaux (cygnes, canards, mouettes, grèbes), bois flotté et bouées d'amarrage du lac et d'Annecy.
+  //   plumes : dessin des plumes (0 = uni) ; ecorce : fentes de l'écorce ; mouille : bas du corps mouillé et plus sombre au ras de l'eau
+  oiseauxRealistes: { actif: true, plumes: 0.35, ecorce: 0.7, mouille: 0.6 },
   bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
@@ -5308,7 +5311,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -7147,34 +7150,60 @@ function makeRay(spotTex) {
 
 // v2-21c : obstacles du lac (choix de Sam du 09.12.2026) : bois flotté, cygnes, canards. Chaque animal ou tronc est une
 // seule forme colorée (couleur par sommet) : un seul dessin pour tous les cygnes, un pour les canards, un pour les troncs.
+// v2-37 : sorte de surface de chaque morceau (aKind) : 0 uni, 1 plumes, 2 écorce, 3 plastique, 4 brillant (œil, bec).
 function mergeColored(meshes) {
-  const pos = [], nor = [], col = [];
+  const pos = [], nor = [], col = [], kind = [];
   for (const m of meshes) {
-    const g = mergeParts([m]), P = g.attributes.position.array, N = g.attributes.normal.array, c = m.material.color;
-    for (let i = 0; i < P.length / 3; i++) { pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); col.push(c.r, c.g, c.b); }
+    const g = mergeParts([m]), P = g.attributes.position.array, N = g.attributes.normal.array, c = m.material.color, k = m.userData.kind || 0;
+    for (let i = 0; i < P.length / 3; i++) { pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); col.push(c.r, c.g, c.b); kind.push(k); }
     g.dispose(); m.geometry.dispose();
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
   geo.computeBoundingSphere();
   return geo;
 }
 // Les formes regardent vers +x ; y = 0 à la surface de l'eau.
-function lakePart(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+function lakePart(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, kind = 0) {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
   m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+  m.userData.kind = kind;
   return m;
+}
+// v2-37 : petites aides pour des formes plus vraies (créées avec le hasard prêté, comme tous les obstacles du lac).
+const BR = () => CONFIG.oiseauxRealistes.actif;
+const K = (k) => (BR() ? k : 0);
+// Corps d'oiseau en goutte : poitrine ronde devant (+x), arrière plus fin et relevé vers la queue, dessous plat.
+function birdBody(r, nw, nh, tailUp = 0.35) {
+  const geo = new THREE.SphereGeometry(r, BR() ? 28 : 14, BR() ? 18 : 9);
+  if (BR()) deform(geo, (v) => {
+    const t = v.x / r, back = Math.max(0, -t);
+    v.z *= 1 - 0.35 * back * back;
+    v.y += tailUp * r * back * back * (v.y > 0 ? 1 : 0.6);
+    if (v.y < 0) v.y *= 0.75;
+  });
+  return geo;
+}
+// Œil : petite bille noire et brillante (rouge pour le grèbe), une de chaque côté de la tête.
+function birdEyes(x, y, z, r = 0.012, color = '#0a0a0a') {
+  if (!BR()) return [];
+  return [1, -1].map(sd => lakePart(new THREE.SphereGeometry(r, 8, 6), color, x, y, z * sd, 1, 1, 1, 0, 0, 0, 4));
 }
 function makeLogGeo() {
   // Tronc d'arbre flotté, à moitié dans l'eau : écorce grise et brune, bouts clairs (bois lavé), une branche cassée.
   const bark = '#5a4532', end = '#b59f80';
   return mergeColored([
-    lakePart(new THREE.CylinderGeometry(0.17, 0.21, 1.9, 10, 1, true), bark, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2),
-    lakePart(new THREE.CircleGeometry(0.17, 10), end, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0),
-    lakePart(new THREE.CircleGeometry(0.21, 10), end, -0.95, 0, 0, 1, 1, 1, 0, -Math.PI / 2, 0),
-    lakePart(new THREE.CylinderGeometry(0.035, 0.06, 0.45, 6), bark, 0.25, 0.12, 0.2, 1, 1, 1, 0.9, 0, 0),   // branche cassée, sur le côté
+    lakePart(BR() ? deform(new THREE.CylinderGeometry(0.17, 0.21, 1.9, 24, 12, true), (v) => {   // v2-37 : tronc tordu, bosses
+      const a = Math.atan2(v.z, v.x), k = 1 + 0.06 * Math.sin(v.y * 4.1) * Math.cos(a * 2) + 0.03 * Math.sin(a * 7 + v.y * 9);
+      v.x *= k; v.z *= k; v.x += 0.05 * Math.sin(v.y * 1.6); })
+      : new THREE.CylinderGeometry(0.17, 0.21, 1.9, 10, 1, true), bark, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2, K(2)),
+    lakePart(new THREE.CircleGeometry(0.17, BR() ? 20 : 10), end, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0),
+    lakePart(new THREE.CircleGeometry(0.21, BR() ? 20 : 10), end, -0.95, 0, 0, 1, 1, 1, 0, -Math.PI / 2, 0),
+    lakePart(new THREE.CylinderGeometry(0.035, 0.06, 0.45, BR() ? 10 : 6), bark, 0.25, 0.12, 0.2, 1, 1, 1, 0.9, 0, 0, K(2)),   // branche cassée, sur le côté
+    ...(BR() ? [lakePart(new THREE.CylinderGeometry(0.02, 0.035, 0.3, 8), bark, -0.5, 0.1, -0.17, 1, 1, 1, -1.1, 0, 0.4, 2)] : []),   // un 2e moignon
   ]);
 }
 function makeSwanGeo() {
@@ -7182,26 +7211,30 @@ function makeSwanGeo() {
   const white = '#f3f2ec', orange = '#e8752a', black = '#1c1c1c';
   const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0.28, 0.12, 0), new THREE.Vector3(0.42, 0.32, 0), new THREE.Vector3(0.36, 0.55, 0), new THREE.Vector3(0.46, 0.68, 0)]);
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.5, 16, 10), white, -0.05, 0.1, 0, 1, 0.42, 0.62),              // corps
-    lakePart(new THREE.SphereGeometry(0.3, 12, 8), white, -0.28, 0.2, 0, 1, 0.6, 0.85, 0, 0, 0.4),      // ailes repliées, un peu relevées
-    lakePart(new THREE.ConeGeometry(0.1, 0.3, 8), white, -0.55, 0.2, 0, 1, 1, 1, 0, 0, Math.PI / 2 + 0.5),   // queue
-    lakePart(new THREE.TubeGeometry(neck, 12, 0.055, 8), white, 0, 0, 0),
-    lakePart(new THREE.SphereGeometry(0.075, 10, 8), white, 0.48, 0.7, 0, 1.3, 0.9, 0.9),             // tête
-    lakePart(new THREE.ConeGeometry(0.035, 0.15, 8), orange, 0.62, 0.68, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.25),   // bec
-    lakePart(new THREE.SphereGeometry(0.03, 8, 6), black, 0.55, 0.7, 0),                                // bosse noire du bec
+    lakePart(birdBody(0.5, 0.62, 0.42, 0.45), white, -0.05, 0.1, 0, 1, 0.42, 0.62, 0, 0, 0, K(1)),              // corps
+    lakePart(new THREE.SphereGeometry(0.3, BR() ? 20 : 12, BR() ? 12 : 8), white, -0.28, 0.2, 0, 1, 0.6, 0.85, 0, 0, 0.4, K(1)),      // ailes repliées, un peu relevées
+    lakePart(new THREE.ConeGeometry(0.1, 0.3, 8), white, -0.55, 0.2, 0, 1, 1, 1, 0, 0, Math.PI / 2 + 0.5, K(1)),   // queue
+    lakePart(BR() ? deform(new THREE.TubeGeometry(neck, 24, 0.055, 12), (v) => { const k = 1 + 0.5 * Math.max(0, 0.32 - v.y) / 0.32; v.z *= k; }) : new THREE.TubeGeometry(neck, 12, 0.055, 8), white, 0, 0, 0, 1, 1, 1, 0, 0, 0, K(1)),   // cou, plus large à la base
+    lakePart(new THREE.SphereGeometry(0.075, BR() ? 16 : 10, BR() ? 12 : 8), white, 0.48, 0.7, 0, 1.3, 0.9, 0.9),             // tête
+    lakePart(new THREE.ConeGeometry(0.035, 0.15, BR() ? 12 : 8), orange, 0.62, 0.68, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.25, K(4)),   // bec
+    lakePart(new THREE.SphereGeometry(0.03, 8, 6), black, 0.55, 0.7, 0, 1, 1, 1, 0, 0, 0, K(4)),                                // bosse noire du bec
+    ...birdEyes(0.5, 0.715, 0.055, 0.011),
   ]);
 }
 function makeDuckGeo() {
   // Canard colvert (mâle) : tête verte, collier blanc, poitrine brune, dos gris, bec jaune. ≈ 0,6 m.
   const green = '#1f5e3a', white = '#eeeeea', brown = '#6b3f2a', grey = '#9a9a92', yellow = '#d8b230', black = '#1a1a1a';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.2, 14, 9), grey, -0.04, 0.05, 0, 1.5, 0.5, 0.7),               // corps
-    lakePart(new THREE.SphereGeometry(0.1, 10, 8), brown, 0.17, 0.07, 0, 1.1, 0.85, 1.1),              // poitrine
+    lakePart(birdBody(0.2, 0.7, 0.5, 0.5), grey, -0.04, 0.05, 0, 1.5, 0.5, 0.7, 0, 0, 0, K(1)),               // corps
+    lakePart(new THREE.SphereGeometry(0.1, BR() ? 16 : 10, BR() ? 12 : 8), brown, 0.17, 0.07, 0, 1.1, 0.85, 1.1, 0, 0, 0, K(1)),              // poitrine
+    ...(BR() ? [lakePart(new THREE.SphereGeometry(0.1, 16, 10), '#6e6457', -0.1, 0.13, 0, 1.6, 0.35, 0.62, 0, 0, 0.15, 1),       // ailes brunes repliées
+      lakePart(new THREE.BoxGeometry(0.06, 0.01, 0.146), '#2a3f9a', -0.05, 0.155, 0, 1, 1, 1, 0, 0, 0.15, 4)] : []),         // miroir bleu de l'aile
     lakePart(new THREE.SphereGeometry(0.05, 8, 6), black, -0.33, 0.1, 0, 1.2, 0.7, 0.7),                // queue
-    lakePart(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 8), green, 0.2, 0.16, 0, 1, 1, 1, 0, 0, -0.3),     // cou
+    lakePart(new THREE.CylinderGeometry(0.035, 0.045, 0.1, BR() ? 12 : 8), green, 0.2, 0.16, 0, 1, 1, 1, 0, 0, -0.3, K(4)),     // cou
     lakePart(new THREE.TorusGeometry(0.04, 0.01, 6, 12), white, 0.19, 0.13, 0, 1, 1, 1, Math.PI / 2, 0.3, 0),  // collier
-    lakePart(new THREE.SphereGeometry(0.055, 10, 8), green, 0.23, 0.24, 0, 1.2, 0.95, 0.9),            // tête
-    lakePart(new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
+    lakePart(new THREE.SphereGeometry(0.055, BR() ? 16 : 10, BR() ? 12 : 8), green, 0.23, 0.24, 0, 1.2, 0.95, 0.9, 0, 0, 0, K(4)),            // tête (verte, à reflets)
+    lakePart(BR() ? deform(new THREE.BoxGeometry(0.08, 0.016, 0.04, 6, 1, 3), (v) => { v.z *= 1 - 0.3 * Math.max(0, v.x / 0.04); v.y -= 0.004 * (v.x / 0.04) ** 2; }) : new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
+    ...birdEyes(0.26, 0.255, 0.042, 0.008),
   ]);
 }
 // v2-22c : obstacles du port d'Annecy (Sam, 09.12.2026). Formes inventées, simplifiées comme les autres animaux.
@@ -7209,7 +7242,7 @@ function makeMooringGeo() {
   // Bouée d'amarrage : boule blanche en plastique (≈ 0,6 m), à moitié dans l'eau, bande bleue, anneau d'amarrage en haut.
   const white = '#f2f2ee', blue = '#2a63a8', grey = '#5c6066';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.3, 18, 12), white, 0, 0.1, 0),
+    lakePart(new THREE.SphereGeometry(0.3, BR() ? 28 : 18, BR() ? 18 : 12), white, 0, 0.1, 0, 1, 1, 1, 0, 0, 0, K(3)),
     lakePart(new THREE.TorusGeometry(0.29, 0.03, 6, 24), blue, 0, 0.1, 0, 1, 1, 1, Math.PI / 2, 0, 0),
     lakePart(new THREE.CylinderGeometry(0.03, 0.04, 0.08, 8), grey, 0, 0.42, 0),
     lakePart(new THREE.TorusGeometry(0.06, 0.014, 6, 14), grey, 0, 0.5, 0),
@@ -7219,12 +7252,14 @@ function makeGullGeo() {
   // Mouette rieuse posée sur l'eau (plumage d'été) : corps blanc, ailes gris clair à bouts noirs, tête brun chocolat, bec rouge. ≈ 0,4 m.
   const white = '#f4f4f1', grey = '#b9bec4', black = '#1d1d1d', hood = '#3b2a22', red = '#b3242a';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.16, 14, 9), white, 0, 0.04, 0, 1.4, 0.55, 0.6),                // corps
-    lakePart(new THREE.SphereGeometry(0.13, 12, 8), grey, -0.04, 0.09, 0, 1.5, 0.45, 0.75),            // ailes repliées
+    lakePart(birdBody(0.16, 0.6, 0.55, 0.3), white, 0, 0.04, 0, 1.4, 0.55, 0.6, 0, 0, 0, K(1)),                // corps
+    lakePart(new THREE.SphereGeometry(0.13, BR() ? 18 : 12, BR() ? 10 : 8), grey, -0.04, 0.09, 0, 1.5, 0.45, 0.75, 0, 0, 0, K(1)),            // ailes repliées
     lakePart(new THREE.ConeGeometry(0.045, 0.17, 8), black, -0.25, 0.1, 0, 1, 1, 0.6, 0, 0, Math.PI / 2),   // bouts des ailes, vers l'arrière
     lakePart(new THREE.SphereGeometry(0.06, 10, 8), white, 0.13, 0.11, 0),                             // cou
     lakePart(new THREE.SphereGeometry(0.055, 10, 8), hood, 0.17, 0.16, 0, 1.15, 1, 0.95),              // tête (capuchon)
-    lakePart(new THREE.ConeGeometry(0.013, 0.065, 6), red, 0.245, 0.15, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.15),   // bec
+    lakePart(new THREE.ConeGeometry(0.013, 0.065, 6), red, 0.245, 0.15, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.15, K(4)),   // bec
+    ...(BR() ? [lakePart(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), white, 0.195, 0.175, 0.045, 1, 1, 1, 0, 0, 0.6), lakePart(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), white, 0.195, 0.175, -0.045, 1, 1, 1, 0, 0, 0.6)] : []),   // croissant blanc autour de l'œil
+    ...birdEyes(0.2, 0.17, 0.045, 0.008),
   ]);
 }
 function makeGrebeGeo() {
@@ -7232,7 +7267,7 @@ function makeGrebeGeo() {
   // en deux pointes, bec rose en poignard. ≈ 0,5 m.
   const back = '#4a3a2c', flank = '#9a5a36', white = '#efe9df', ruff = '#c8642a', black = '#18130f', bill = '#d49a98';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.17, 14, 9), back, -0.02, 0.02, 0, 1.5, 0.45, 0.6),             // corps
+    lakePart(birdBody(0.17, 0.6, 0.45, 0.15), back, -0.02, 0.02, 0, 1.5, 0.45, 0.6, 0, 0, 0, K(1)),             // corps
     lakePart(new THREE.SphereGeometry(0.15, 12, 8), flank, 0.0, -0.005, 0, 1.4, 0.4, 0.7),             // flancs roux
     lakePart(new THREE.CylinderGeometry(0.03, 0.045, 0.2, 8), white, 0.17, 0.13, 0, 1, 1, 1, 0, 0, -0.2),   // cou
     lakePart(new THREE.SphereGeometry(0.05, 10, 8), ruff, 0.19, 0.22, 0, 0.7, 0.8, 1.4),               // collerette orange
@@ -7241,13 +7276,47 @@ function makeGrebeGeo() {
     lakePart(new THREE.SphereGeometry(0.04, 8, 6), black, 0.195, 0.28, 0, 1.1, 0.6, 0.85),             // calotte
     lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, 0.018, 1, 1, 1, 0.3, 0, 0.35),     // huppe (2 pointes)
     lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, -0.018, 1, 1, 1, -0.3, 0, 0.35),
-    lakePart(new THREE.ConeGeometry(0.011, 0.075, 6), bill, 0.27, 0.25, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.1),   // bec
+    lakePart(new THREE.ConeGeometry(0.011, 0.075, 6), bill, 0.27, 0.25, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.1, K(4)),   // bec
+    ...birdEyes(0.235, 0.265, 0.032, 0.007, '#b01818'),   // œil rouge
   ]);
 }
 function createLakeObstacles(P) {
   const max = (f) => Math.max(1, ...P.map(p => (p[f] || []).length));
   const TV = CONFIG.obstacles.tailleVisible || 1;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  // v2-37 : plumes, écorce, plastique, yeux et becs brillants, bas mouillé au ras de l'eau (y = 0 dans chaque forme)
+  if (BR()) {
+    const OR = CONFIG.oiseauxRealistes;
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uOR = { value: new THREE.Vector3(OR.plumes, OR.ecorce, OR.mouille) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind; varying vec3 vPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind; vPos = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying float vKind; varying vec3 vPos; uniform vec3 uOR;
+        float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float kd = floor(vKind + 0.5), wetY = 1.0 - smoothstep(0.0, 0.05, vPos.y);
+          if (kd == 1.0) {                                          // plumes : écailles arrondies qui se recouvrent, vers l'arrière
+            vec2 q = vec2(-vPos.x * 32.0, vPos.z * 40.0 + vPos.y * 30.0); q.y += 0.5 * floor(q.x);
+            vec2 f = fract(q); float sc = smoothstep(0.55, 0.95, length(vec2(f.x, (f.y - 0.5) * 1.6)));
+            diffuseColor.rgb *= 1.0 - uOR.x * (0.2 * sc + 0.08 * h21(floor(q)));
+            diffuseColor.rgb *= 1.0 - 0.18 * uOR.x * smoothstep(0.02, -0.04, vPos.y);   // ventre dans l'ombre de l'eau
+          } else if (kd == 2.0) {                                   // écorce : fentes en long, bois plus clair par endroits
+            float a = atan(vPos.z, vPos.y);
+            float cr = smoothstep(0.8, 0.99, abs(sin(a * 19.0 + sin(vPos.x * 5.0 + a * 2.0) * 1.2 + sin(vPos.x * 23.0) * 0.25)));
+            diffuseColor.rgb *= 1.0 - uOR.y * 0.55 * cr;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.36, 0.28), uOR.y * 0.25 * smoothstep(0.3, 0.9, sin(vPos.x * 2.3 + a) * sin(a * 3.0 - vPos.x * 1.7)));   // bois lavé, plus clair
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.11, 0.04), uOR.z * wetY * 0.6);   // algues au ras de l'eau
+          } else if (kd == 3.0) {
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.34, 0.22), uOR.z * wetY * 0.7);   // traces vertes au ras de l'eau
+          }
+          diffuseColor.rgb *= 1.0 - 0.25 * uOR.z * wetY * step(kd, 2.5);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = kd == 4.0 ? 0.25 : kd == 3.0 ? 0.3 : kd == 2.0 ? 0.9 : kd == 1.0 ? 0.8 : roughnessFactor;
+          roughnessFactor = mix(roughnessFactor, 0.2, uOR.z * wetY);`);
+    };
+    mat.customProgramCacheKey = () => 'oiseaux-v2-37';
+  }
   const inst = (geo, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   const duck = makeDuckGeo(); duck.scale(TV, TV, TV);
   const big = (geo) => { geo.scale(TV, TV, TV); return geo; };   // v2-22c : dessinés 1,4 fois plus grands, comme les canards
@@ -14695,172 +14764,6 @@ function start() {
 }
 
 start();
-</script>
-<script>
-// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
-// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
-// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
-// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
-(() => {
-  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
-  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
-  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
-  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
-  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
-  let rr = null, mat = null, simple = null;
-  const VAR = {
-    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
-    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
-    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
-    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
-    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
-    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
-    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
-    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
-                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
-    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
-    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
-    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
-    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
-    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
-    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
-    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
-    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
-    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
-    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
-    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
-                   undo() { quality = this.q; applyReflectionQuality(); } },
-    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
-                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
-    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
-                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
-  };
-  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
-  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
-  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
-  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
-  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
-  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
-  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
-  let saved = null;
-  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
-  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
-
-  let banc = null;
-  const gl = () => renderer.getContext();
-  const ext = () => gpuTimer.ext;
-
-  function prepare(course) {
-    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
-    game.meteoLibre = {};
-    startRace(course, { rejouer: true });
-    if (race.drone) droneEnd(true);
-    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
-    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
-    for (let i = 0; i < 120; i++) update(1 / 60);
-  }
-  function hold(course, cap) {
-    const [x, z] = POS[course];
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
-    update(1 / 60);
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
-  }
-
-  function bancFrame(now) {
-    requestAnimationFrame(frame);
-    const b = banc, step = b.steps[b.i];
-    if (!step) return finish();
-    if (b.n === 0) {
-      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
-      VAR[step.v].do();
-    }
-    hold(step.course, step.cap);
-    updateFarDetails();
-    let q = null;
-    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
-    const t0 = performance.now();
-    renderReflection();
-    renderer.render(scene, camera);
-    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
-    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
-      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
-      add(step.key, performance.now() - t0);
-    }
-    poll();
-    b.n++;
-    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
-    show();
-  }
-  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
-  function poll() {
-    const g = gl();
-    if (!ext()) return;
-    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
-    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
-      const { q, key } = banc.queries.shift();
-      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
-      g.deleteQuery(q);
-    }
-  }
-  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
-  function summary() {
-    const out = [];
-    for (const [course, vars] of PLAN) for (const v of vars) {
-      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
-      const ok = per.filter(x => x !== null);
-      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
-    }
-    return out;
-  }
-  function show(final) {
-    const b = banc, total = b.steps.length;
-    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
-    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
-    if (final || b.i % 6 === 0) {
-      const s = summary();
-      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
-      for (const r of s) {
-        const base = s.find(x => x.course === r.course && x.v === 'base');
-        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
-        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
-      }
-      html += '</table>';
-    }
-    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
-    b.box.innerHTML = html;
-  }
-  function finish() {
-    if (banc.done) return;
-    poll();
-    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
-    banc.done = true;
-    show(true);
-    frame = banc.orig;
-  }
-  function start() {
-    if (banc || typeof frame !== 'function' || !renderer) return;
-    CONFIG.resolutionAuto.actif = false;
-    autoRes.scale = 1; autoRes.apply();
-    const steps = [];
-    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
-    const st = document.createElement('style');
-    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
-    box.id = 'bancgpu';
-    document.head.appendChild(st); document.body.appendChild(box);
-    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
-    frame = bancFrame;
-  }
-  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
-  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
-})();
-
 </script>
 </body>
 </html>

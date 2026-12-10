@@ -285,7 +285,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-36 Noix tortues raies réalistes – 10.12.2026',
+  version: 'V2 v2-37 Oiseaux et bois flotté réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -315,6 +315,9 @@ const CONFIG = {
   // Les formes existantes sont remodelées et peintes par la carte graphique : aucun objet en plus, les courses ne changent pas.
   //   fibres : bourre de la noix de coco (0 = lisse) ; ecailles : écailles de la peau des tortues ; brillance : peau et carapace mouillées (0 = mat)
   animauxRealistes: { actif: true, fibres: 0.45, ecailles: 0.6, brillance: 0.6 },
+  // v2-37 : oiseaux (cygnes, canards, mouettes, grèbes), bois flotté et bouées d'amarrage du lac et d'Annecy.
+  //   plumes : dessin des plumes (0 = uni) ; ecorce : fentes de l'écorce ; mouille : bas du corps mouillé et plus sombre au ras de l'eau
+  oiseauxRealistes: { actif: true, plumes: 0.35, ecorce: 0.7, mouille: 0.6 },
   bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
@@ -2665,34 +2668,60 @@ function makeRay(spotTex) {
 
 // v2-21c : obstacles du lac (choix de Sam du 09.12.2026) : bois flotté, cygnes, canards. Chaque animal ou tronc est une
 // seule forme colorée (couleur par sommet) : un seul dessin pour tous les cygnes, un pour les canards, un pour les troncs.
+// v2-37 : sorte de surface de chaque morceau (aKind) : 0 uni, 1 plumes, 2 écorce, 3 plastique, 4 brillant (œil, bec).
 function mergeColored(meshes) {
-  const pos = [], nor = [], col = [];
+  const pos = [], nor = [], col = [], kind = [];
   for (const m of meshes) {
-    const g = mergeParts([m]), P = g.attributes.position.array, N = g.attributes.normal.array, c = m.material.color;
-    for (let i = 0; i < P.length / 3; i++) { pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); col.push(c.r, c.g, c.b); }
+    const g = mergeParts([m]), P = g.attributes.position.array, N = g.attributes.normal.array, c = m.material.color, k = m.userData.kind || 0;
+    for (let i = 0; i < P.length / 3; i++) { pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); col.push(c.r, c.g, c.b); kind.push(k); }
     g.dispose(); m.geometry.dispose();
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
   geo.computeBoundingSphere();
   return geo;
 }
 // Les formes regardent vers +x ; y = 0 à la surface de l'eau.
-function lakePart(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+function lakePart(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, kind = 0) {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
   m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+  m.userData.kind = kind;
   return m;
+}
+// v2-37 : petites aides pour des formes plus vraies (créées avec le hasard prêté, comme tous les obstacles du lac).
+const BR = () => CONFIG.oiseauxRealistes.actif;
+const K = (k) => (BR() ? k : 0);
+// Corps d'oiseau en goutte : poitrine ronde devant (+x), arrière plus fin et relevé vers la queue, dessous plat.
+function birdBody(r, nw, nh, tailUp = 0.35) {
+  const geo = new THREE.SphereGeometry(r, BR() ? 28 : 14, BR() ? 18 : 9);
+  if (BR()) deform(geo, (v) => {
+    const t = v.x / r, back = Math.max(0, -t);
+    v.z *= 1 - 0.35 * back * back;
+    v.y += tailUp * r * back * back * (v.y > 0 ? 1 : 0.6);
+    if (v.y < 0) v.y *= 0.75;
+  });
+  return geo;
+}
+// Œil : petite bille noire et brillante (rouge pour le grèbe), une de chaque côté de la tête.
+function birdEyes(x, y, z, r = 0.012, color = '#0a0a0a') {
+  if (!BR()) return [];
+  return [1, -1].map(sd => lakePart(new THREE.SphereGeometry(r, 8, 6), color, x, y, z * sd, 1, 1, 1, 0, 0, 0, 4));
 }
 function makeLogGeo() {
   // Tronc d'arbre flotté, à moitié dans l'eau : écorce grise et brune, bouts clairs (bois lavé), une branche cassée.
   const bark = '#5a4532', end = '#b59f80';
   return mergeColored([
-    lakePart(new THREE.CylinderGeometry(0.17, 0.21, 1.9, 10, 1, true), bark, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2),
-    lakePart(new THREE.CircleGeometry(0.17, 10), end, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0),
-    lakePart(new THREE.CircleGeometry(0.21, 10), end, -0.95, 0, 0, 1, 1, 1, 0, -Math.PI / 2, 0),
-    lakePart(new THREE.CylinderGeometry(0.035, 0.06, 0.45, 6), bark, 0.25, 0.12, 0.2, 1, 1, 1, 0.9, 0, 0),   // branche cassée, sur le côté
+    lakePart(BR() ? deform(new THREE.CylinderGeometry(0.17, 0.21, 1.9, 24, 12, true), (v) => {   // v2-37 : tronc tordu, bosses
+      const a = Math.atan2(v.z, v.x), k = 1 + 0.06 * Math.sin(v.y * 4.1) * Math.cos(a * 2) + 0.03 * Math.sin(a * 7 + v.y * 9);
+      v.x *= k; v.z *= k; v.x += 0.05 * Math.sin(v.y * 1.6); })
+      : new THREE.CylinderGeometry(0.17, 0.21, 1.9, 10, 1, true), bark, 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2, K(2)),
+    lakePart(new THREE.CircleGeometry(0.17, BR() ? 20 : 10), end, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0),
+    lakePart(new THREE.CircleGeometry(0.21, BR() ? 20 : 10), end, -0.95, 0, 0, 1, 1, 1, 0, -Math.PI / 2, 0),
+    lakePart(new THREE.CylinderGeometry(0.035, 0.06, 0.45, BR() ? 10 : 6), bark, 0.25, 0.12, 0.2, 1, 1, 1, 0.9, 0, 0, K(2)),   // branche cassée, sur le côté
+    ...(BR() ? [lakePart(new THREE.CylinderGeometry(0.02, 0.035, 0.3, 8), bark, -0.5, 0.1, -0.17, 1, 1, 1, -1.1, 0, 0.4, 2)] : []),   // un 2e moignon
   ]);
 }
 function makeSwanGeo() {
@@ -2700,26 +2729,30 @@ function makeSwanGeo() {
   const white = '#f3f2ec', orange = '#e8752a', black = '#1c1c1c';
   const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0.28, 0.12, 0), new THREE.Vector3(0.42, 0.32, 0), new THREE.Vector3(0.36, 0.55, 0), new THREE.Vector3(0.46, 0.68, 0)]);
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.5, 16, 10), white, -0.05, 0.1, 0, 1, 0.42, 0.62),              // corps
-    lakePart(new THREE.SphereGeometry(0.3, 12, 8), white, -0.28, 0.2, 0, 1, 0.6, 0.85, 0, 0, 0.4),      // ailes repliées, un peu relevées
-    lakePart(new THREE.ConeGeometry(0.1, 0.3, 8), white, -0.55, 0.2, 0, 1, 1, 1, 0, 0, Math.PI / 2 + 0.5),   // queue
-    lakePart(new THREE.TubeGeometry(neck, 12, 0.055, 8), white, 0, 0, 0),
-    lakePart(new THREE.SphereGeometry(0.075, 10, 8), white, 0.48, 0.7, 0, 1.3, 0.9, 0.9),             // tête
-    lakePart(new THREE.ConeGeometry(0.035, 0.15, 8), orange, 0.62, 0.68, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.25),   // bec
-    lakePart(new THREE.SphereGeometry(0.03, 8, 6), black, 0.55, 0.7, 0),                                // bosse noire du bec
+    lakePart(birdBody(0.5, 0.62, 0.42, 0.45), white, -0.05, 0.1, 0, 1, 0.42, 0.62, 0, 0, 0, K(1)),              // corps
+    lakePart(new THREE.SphereGeometry(0.3, BR() ? 20 : 12, BR() ? 12 : 8), white, -0.28, 0.2, 0, 1, 0.6, 0.85, 0, 0, 0.4, K(1)),      // ailes repliées, un peu relevées
+    lakePart(new THREE.ConeGeometry(0.1, 0.3, 8), white, -0.55, 0.2, 0, 1, 1, 1, 0, 0, Math.PI / 2 + 0.5, K(1)),   // queue
+    lakePart(BR() ? deform(new THREE.TubeGeometry(neck, 24, 0.055, 12), (v) => { const k = 1 + 0.5 * Math.max(0, 0.32 - v.y) / 0.32; v.z *= k; }) : new THREE.TubeGeometry(neck, 12, 0.055, 8), white, 0, 0, 0, 1, 1, 1, 0, 0, 0, K(1)),   // cou, plus large à la base
+    lakePart(new THREE.SphereGeometry(0.075, BR() ? 16 : 10, BR() ? 12 : 8), white, 0.48, 0.7, 0, 1.3, 0.9, 0.9),             // tête
+    lakePart(new THREE.ConeGeometry(0.035, 0.15, BR() ? 12 : 8), orange, 0.62, 0.68, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.25, K(4)),   // bec
+    lakePart(new THREE.SphereGeometry(0.03, 8, 6), black, 0.55, 0.7, 0, 1, 1, 1, 0, 0, 0, K(4)),                                // bosse noire du bec
+    ...birdEyes(0.5, 0.715, 0.055, 0.011),
   ]);
 }
 function makeDuckGeo() {
   // Canard colvert (mâle) : tête verte, collier blanc, poitrine brune, dos gris, bec jaune. ≈ 0,6 m.
   const green = '#1f5e3a', white = '#eeeeea', brown = '#6b3f2a', grey = '#9a9a92', yellow = '#d8b230', black = '#1a1a1a';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.2, 14, 9), grey, -0.04, 0.05, 0, 1.5, 0.5, 0.7),               // corps
-    lakePart(new THREE.SphereGeometry(0.1, 10, 8), brown, 0.17, 0.07, 0, 1.1, 0.85, 1.1),              // poitrine
+    lakePart(birdBody(0.2, 0.7, 0.5, 0.5), grey, -0.04, 0.05, 0, 1.5, 0.5, 0.7, 0, 0, 0, K(1)),               // corps
+    lakePart(new THREE.SphereGeometry(0.1, BR() ? 16 : 10, BR() ? 12 : 8), brown, 0.17, 0.07, 0, 1.1, 0.85, 1.1, 0, 0, 0, K(1)),              // poitrine
+    ...(BR() ? [lakePart(new THREE.SphereGeometry(0.1, 16, 10), '#6e6457', -0.1, 0.13, 0, 1.6, 0.35, 0.62, 0, 0, 0.15, 1),       // ailes brunes repliées
+      lakePart(new THREE.BoxGeometry(0.06, 0.01, 0.146), '#2a3f9a', -0.05, 0.155, 0, 1, 1, 1, 0, 0, 0.15, 4)] : []),         // miroir bleu de l'aile
     lakePart(new THREE.SphereGeometry(0.05, 8, 6), black, -0.33, 0.1, 0, 1.2, 0.7, 0.7),                // queue
-    lakePart(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 8), green, 0.2, 0.16, 0, 1, 1, 1, 0, 0, -0.3),     // cou
+    lakePart(new THREE.CylinderGeometry(0.035, 0.045, 0.1, BR() ? 12 : 8), green, 0.2, 0.16, 0, 1, 1, 1, 0, 0, -0.3, K(4)),     // cou
     lakePart(new THREE.TorusGeometry(0.04, 0.01, 6, 12), white, 0.19, 0.13, 0, 1, 1, 1, Math.PI / 2, 0.3, 0),  // collier
-    lakePart(new THREE.SphereGeometry(0.055, 10, 8), green, 0.23, 0.24, 0, 1.2, 0.95, 0.9),            // tête
-    lakePart(new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
+    lakePart(new THREE.SphereGeometry(0.055, BR() ? 16 : 10, BR() ? 12 : 8), green, 0.23, 0.24, 0, 1.2, 0.95, 0.9, 0, 0, 0, K(4)),            // tête (verte, à reflets)
+    lakePart(BR() ? deform(new THREE.BoxGeometry(0.08, 0.016, 0.04, 6, 1, 3), (v) => { v.z *= 1 - 0.3 * Math.max(0, v.x / 0.04); v.y -= 0.004 * (v.x / 0.04) ** 2; }) : new THREE.BoxGeometry(0.08, 0.016, 0.04), yellow, 0.31, 0.225, 0, 1, 1, 1, 0, 0, -0.15),  // bec
+    ...birdEyes(0.26, 0.255, 0.042, 0.008),
   ]);
 }
 // v2-22c : obstacles du port d'Annecy (Sam, 09.12.2026). Formes inventées, simplifiées comme les autres animaux.
@@ -2727,7 +2760,7 @@ function makeMooringGeo() {
   // Bouée d'amarrage : boule blanche en plastique (≈ 0,6 m), à moitié dans l'eau, bande bleue, anneau d'amarrage en haut.
   const white = '#f2f2ee', blue = '#2a63a8', grey = '#5c6066';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.3, 18, 12), white, 0, 0.1, 0),
+    lakePart(new THREE.SphereGeometry(0.3, BR() ? 28 : 18, BR() ? 18 : 12), white, 0, 0.1, 0, 1, 1, 1, 0, 0, 0, K(3)),
     lakePart(new THREE.TorusGeometry(0.29, 0.03, 6, 24), blue, 0, 0.1, 0, 1, 1, 1, Math.PI / 2, 0, 0),
     lakePart(new THREE.CylinderGeometry(0.03, 0.04, 0.08, 8), grey, 0, 0.42, 0),
     lakePart(new THREE.TorusGeometry(0.06, 0.014, 6, 14), grey, 0, 0.5, 0),
@@ -2737,12 +2770,14 @@ function makeGullGeo() {
   // Mouette rieuse posée sur l'eau (plumage d'été) : corps blanc, ailes gris clair à bouts noirs, tête brun chocolat, bec rouge. ≈ 0,4 m.
   const white = '#f4f4f1', grey = '#b9bec4', black = '#1d1d1d', hood = '#3b2a22', red = '#b3242a';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.16, 14, 9), white, 0, 0.04, 0, 1.4, 0.55, 0.6),                // corps
-    lakePart(new THREE.SphereGeometry(0.13, 12, 8), grey, -0.04, 0.09, 0, 1.5, 0.45, 0.75),            // ailes repliées
+    lakePart(birdBody(0.16, 0.6, 0.55, 0.3), white, 0, 0.04, 0, 1.4, 0.55, 0.6, 0, 0, 0, K(1)),                // corps
+    lakePart(new THREE.SphereGeometry(0.13, BR() ? 18 : 12, BR() ? 10 : 8), grey, -0.04, 0.09, 0, 1.5, 0.45, 0.75, 0, 0, 0, K(1)),            // ailes repliées
     lakePart(new THREE.ConeGeometry(0.045, 0.17, 8), black, -0.25, 0.1, 0, 1, 1, 0.6, 0, 0, Math.PI / 2),   // bouts des ailes, vers l'arrière
     lakePart(new THREE.SphereGeometry(0.06, 10, 8), white, 0.13, 0.11, 0),                             // cou
     lakePart(new THREE.SphereGeometry(0.055, 10, 8), hood, 0.17, 0.16, 0, 1.15, 1, 0.95),              // tête (capuchon)
-    lakePart(new THREE.ConeGeometry(0.013, 0.065, 6), red, 0.245, 0.15, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.15),   // bec
+    lakePart(new THREE.ConeGeometry(0.013, 0.065, 6), red, 0.245, 0.15, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.15, K(4)),   // bec
+    ...(BR() ? [lakePart(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), white, 0.195, 0.175, 0.045, 1, 1, 1, 0, 0, 0.6), lakePart(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), white, 0.195, 0.175, -0.045, 1, 1, 1, 0, 0, 0.6)] : []),   // croissant blanc autour de l'œil
+    ...birdEyes(0.2, 0.17, 0.045, 0.008),
   ]);
 }
 function makeGrebeGeo() {
@@ -2750,7 +2785,7 @@ function makeGrebeGeo() {
   // en deux pointes, bec rose en poignard. ≈ 0,5 m.
   const back = '#4a3a2c', flank = '#9a5a36', white = '#efe9df', ruff = '#c8642a', black = '#18130f', bill = '#d49a98';
   return mergeColored([
-    lakePart(new THREE.SphereGeometry(0.17, 14, 9), back, -0.02, 0.02, 0, 1.5, 0.45, 0.6),             // corps
+    lakePart(birdBody(0.17, 0.6, 0.45, 0.15), back, -0.02, 0.02, 0, 1.5, 0.45, 0.6, 0, 0, 0, K(1)),             // corps
     lakePart(new THREE.SphereGeometry(0.15, 12, 8), flank, 0.0, -0.005, 0, 1.4, 0.4, 0.7),             // flancs roux
     lakePart(new THREE.CylinderGeometry(0.03, 0.045, 0.2, 8), white, 0.17, 0.13, 0, 1, 1, 1, 0, 0, -0.2),   // cou
     lakePart(new THREE.SphereGeometry(0.05, 10, 8), ruff, 0.19, 0.22, 0, 0.7, 0.8, 1.4),               // collerette orange
@@ -2759,13 +2794,47 @@ function makeGrebeGeo() {
     lakePart(new THREE.SphereGeometry(0.04, 8, 6), black, 0.195, 0.28, 0, 1.1, 0.6, 0.85),             // calotte
     lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, 0.018, 1, 1, 1, 0.3, 0, 0.35),     // huppe (2 pointes)
     lakePart(new THREE.ConeGeometry(0.014, 0.06, 6), black, 0.18, 0.31, -0.018, 1, 1, 1, -0.3, 0, 0.35),
-    lakePart(new THREE.ConeGeometry(0.011, 0.075, 6), bill, 0.27, 0.25, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.1),   // bec
+    lakePart(new THREE.ConeGeometry(0.011, 0.075, 6), bill, 0.27, 0.25, 0, 1, 1, 1, 0, 0, -Math.PI / 2 - 0.1, K(4)),   // bec
+    ...birdEyes(0.235, 0.265, 0.032, 0.007, '#b01818'),   // œil rouge
   ]);
 }
 function createLakeObstacles(P) {
   const max = (f) => Math.max(1, ...P.map(p => (p[f] || []).length));
   const TV = CONFIG.obstacles.tailleVisible || 1;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  // v2-37 : plumes, écorce, plastique, yeux et becs brillants, bas mouillé au ras de l'eau (y = 0 dans chaque forme)
+  if (BR()) {
+    const OR = CONFIG.oiseauxRealistes;
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uOR = { value: new THREE.Vector3(OR.plumes, OR.ecorce, OR.mouille) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind; varying vec3 vPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind; vPos = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying float vKind; varying vec3 vPos; uniform vec3 uOR;
+        float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float kd = floor(vKind + 0.5), wetY = 1.0 - smoothstep(0.0, 0.05, vPos.y);
+          if (kd == 1.0) {                                          // plumes : écailles arrondies qui se recouvrent, vers l'arrière
+            vec2 q = vec2(-vPos.x * 32.0, vPos.z * 40.0 + vPos.y * 30.0); q.y += 0.5 * floor(q.x);
+            vec2 f = fract(q); float sc = smoothstep(0.55, 0.95, length(vec2(f.x, (f.y - 0.5) * 1.6)));
+            diffuseColor.rgb *= 1.0 - uOR.x * (0.2 * sc + 0.08 * h21(floor(q)));
+            diffuseColor.rgb *= 1.0 - 0.18 * uOR.x * smoothstep(0.02, -0.04, vPos.y);   // ventre dans l'ombre de l'eau
+          } else if (kd == 2.0) {                                   // écorce : fentes en long, bois plus clair par endroits
+            float a = atan(vPos.z, vPos.y);
+            float cr = smoothstep(0.8, 0.99, abs(sin(a * 19.0 + sin(vPos.x * 5.0 + a * 2.0) * 1.2 + sin(vPos.x * 23.0) * 0.25)));
+            diffuseColor.rgb *= 1.0 - uOR.y * 0.55 * cr;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.36, 0.28), uOR.y * 0.25 * smoothstep(0.3, 0.9, sin(vPos.x * 2.3 + a) * sin(a * 3.0 - vPos.x * 1.7)));   // bois lavé, plus clair
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08, 0.11, 0.04), uOR.z * wetY * 0.6);   // algues au ras de l'eau
+          } else if (kd == 3.0) {
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.34, 0.22), uOR.z * wetY * 0.7);   // traces vertes au ras de l'eau
+          }
+          diffuseColor.rgb *= 1.0 - 0.25 * uOR.z * wetY * step(kd, 2.5);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = kd == 4.0 ? 0.25 : kd == 3.0 ? 0.3 : kd == 2.0 ? 0.9 : kd == 1.0 ? 0.8 : roughnessFactor;
+          roughnessFactor = mix(roughnessFactor, 0.2, uOR.z * wetY);`);
+    };
+    mat.customProgramCacheKey = () => 'oiseaux-v2-37';
+  }
   const inst = (geo, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
   const duck = makeDuckGeo(); duck.scale(TV, TV, TV);
   const big = (geo) => { geo.scale(TV, TV, TV); return geo; };   // v2-22c : dessinés 1,4 fois plus grands, comme les canards
