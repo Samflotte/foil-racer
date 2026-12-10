@@ -290,7 +290,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-24c Petits défauts corrigés – 09.12.2026',
+  version: 'V2 v2-25b Les coureurs se reflètent – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -350,7 +350,11 @@ const CONFIG = {
   niveaux: {
     // v2-14 : refletDecor = finesse de l'image du reflet (île, hôtel, cocotiers, pontons) par rapport à l'écran (0,4 = 40 % en largeur
     // et en hauteur, soit 16 % des pixels) ; refletCoureurs : les coureurs se reflètent aussi (« vrai reflet », Ultra seulement).
-    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: false, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: false },
+    // v2-25b (Sam, 10.12.2026 : « monter la qualité de l'image » ; banc d'essai de Sam du 10.12, 1920 × 1200) : « Beau » prend
+    // à « Ultra » ce qui ne coûte presque rien à la carte graphique : les coureurs se reflètent (+ 0,0 / 0,2 / 0,6 ms au
+    // lagon / lac / port) et les reflets du soleil au fond plus fins (− 0,2 / + 0,1 / + 0,1 ms). Pas les rides fines (+ 0,5 à
+    // 1,3 ms), les vagues plus rondes (+ 1,7 à 2,3 ms) ni le reflet du décor plus net (+ 0,3 à 0,9 ms, presque invisible).
+    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true },
     ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true },
   },
   // v2-14 (idée 9, belle eau 1) : l'eau reflète l'île, la montagne, les motus, les cocotiers, l'hôtel et les pontons (avant : le ciel seul).
