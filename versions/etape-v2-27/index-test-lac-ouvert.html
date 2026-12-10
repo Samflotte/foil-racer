@@ -4772,7 +4772,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-26a Le soleil descend à Bora Bora – 10.12.2026',
+  version: 'V2 v2-27 Des bruitages à la place de la musique – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5881,8 +5881,38 @@ const CONFIG = {
     casques: [null, null, '#ffffff', '#ff5a1f', '#1e88e5'],   // null = sans casque
     longueurPseudo: 12,
   },
-  // Son (V6 : musique fabriquée par le jeu). Volumes de 0 à 1.
-  son: { volumeGeneral: 1.0, volumeMusique: 0.16, volumeBruitages: 0.6, tempo: 96, vagues: 0.05 },
+  // Son, tout fabriqué par le jeu (aucun fichier). Volumes de 0 à 1.
+  // v2-27 (demande de Sam du 10.12.2026) : plus de musique, à la place des bruitages : ponton, pompes, vagues, oiseaux, bateaux, chutes.
+  son: {
+    volumeGeneral: 1.0, volumeBruitages: 0.6,
+    vagues: 0.05,               // ressac de fond (bruit grave qui ondule), avant la v2-27 : partout pareil
+    // Ambiance de l'eau par lieu : ressac = rouleaux au loin sur le récif (grave), clapot = petits « flocs » de l'eau tout près.
+    // Les deux suivent la météo : ressac × houle, clapot × rides (CONFIG.meteo.types).
+    ambiance: {
+      lagon: { ressac: 1.4, clapot: 0.9 },    // le récif de Bora Bora gronde au loin
+      lac:   { ressac: 0.3, clapot: 0.7 },    // lac : presque pas de ressac, l'eau clapote doucement
+      port:  { ressac: 0.5, clapot: 1.1 },    // port d'Annecy : le clapot contre les pontons et les coques
+    },
+    clapot: { volume: 0.05, intervalleMin: 0.25, intervalleMax: 1.1, frequenceMin: 350, frequenceMax: 1100 },
+    // Sur une vague (houle prise, sillage d'un bateau, vague à mousse) : souffle d'eau qui monte avec la vitesse.
+    surVague: { volume: 0.10, frequence: 900 },
+    // Pompe : à chaque coup, un « fouff » d'eau sous la planche + un petit coup sourd, plus fort si les jambes sont fraîches.
+    pompe: { volume: 0.20, coupSourd: 0.12 },
+    // Ponton : un pas sur le bois tous les « pas » mètres, puis l'appel du saut et la planche qui claque sur l'eau.
+    ponton: { pas: 0.55, volumePas: 0.30, volumeAppel: 0.35, claque: 0.35 },
+    // Bruits des autres coureurs (pas, plouf, atterrissage) : entendus jusqu'à « distanceMax » m de la caméra.
+    autres: { volume: 0.8, distanceMax: 60 },
+    // Bateaux : moteur + étrave ; entendus de loin (distanceMax m), plus forts tout près ; effet Doppler (le son baisse quand il s'éloigne).
+    bateau: { volume: 0.30, distanceMax: 320, pres: 30, etrave: 0.5, doppler: true },
+    // Oiseaux (seulement là où il y en a : lac et port) : un cri toutes les « intervalle » s, s'ils sont à moins de distanceMax m.
+    oiseaux: {
+      distanceMax: 80, volume: 0.4,
+      mouette: { intervalle: [3, 8] },     // « kia-kia-kiaou »
+      canard: { intervalle: [4, 9] },      // « coin-coin »
+      cygne: { intervalle: [9, 16], siffle: 10 },   // cri doux et rare ; il siffle si tu passes à moins de « siffle » m
+      grebe: { intervalle: [5, 10] },      // « kek-kek-kek », et un « plop » quand il plonge ou ressort
+    },
+  },
 };
 
 /* =====================================================================
@@ -8570,21 +8600,8 @@ function updateOneBoat(i, c, dt) {
         0.6 + Math.random() * 0.4, 0.14 + Math.random() * 0.12, 0);
     }
   }
-  // Bruit du moteur, plus fort quand le bateau est près.
-  if (audioOk()) {
-    if (!bt.sound) {
-      const osc = audio.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 52;
-      const src = audio.createBufferSource(); src.buffer = snd.noise; src.loop = true;
-      const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-      const gain = audio.createGain(); gain.gain.value = 0;
-      const ng = audio.createGain(); ng.gain.value = 0.6;
-      osc.connect(lp); src.connect(ng).connect(lp); lp.connect(gain).connect(snd.sfx); osc.start(); src.start();
-      bt.sound = { gain, osc };
-    }
-    const dr = Math.hypot(rider.x - bx, rider.z - bz), k = Math.max(0, 1 - dr / 260);
-    bt.sound.gain.gain.setTargetAtTime(paused || document.hidden ? 0 : 0.10 * k * k * c.fade, audio.currentTime, 0.2);
-    bt.sound.osc.frequency.setTargetAtTime((bt.freq || 52) + 3 * Math.sin(simTime * 0.7 + i), audio.currentTime, 0.2);
-  }
+  // Bruit du moteur, plus fort quand le bateau est près (v2-27 : de sa place, avec l'étrave et l'effet Doppler).
+  boatSound(bt, i, bx, bz, bp.dx, bp.dz, S.V, c.fade);
   // Toucher le bateau = chute (il passe toujours à plus de 25 m du parcours : il faut aller le chercher).
   const tl = c.p.taille || 1, BL = bt.longueur || B.longueur, BW = bt.largeur || B.largeur;
   const hit = (x, z) => { const rx = x - bx, rz = z - bz; return Math.abs(rx * bp.dx + rz * bp.dz) < BL * tl / 2 + 0.6 && Math.abs(rx * bnx + rz * bnz) < BW * tl / 2 + 0.4; };
@@ -13386,22 +13403,27 @@ function updateMenuScene(dt) {
 }
 
 /* =====================================================================
-   9. SON   (V1 bêta : bruitages et petite musique, tout fabriqué par le jeu ; aucun fichier son)
+   9. SON   (tout fabriqué par le jeu ; aucun fichier son)
+   v2-27 (demande de Sam du 10.12.2026) : la musique est enlevée. À la place, des bruitages : pas sur le ponton, appel du saut,
+   planche qui claque sur l'eau, pompes, vagues (ressac, clapot, souffle sur la vague), oiseaux (lac et port), bateaux, chutes.
+   Les bruits des autres (coureurs, oiseaux, bateaux) viennent de leur place : plus faibles de loin, à gauche ou à droite.
    Le son ne démarre qu'après une première touche ou un clic (règle des navigateurs). M : couper ou remettre le son.
+   Le son tire son hasard à part (aRand) : il ne change jamais le déroulement d'une course.
    ===================================================================== */
 let audio = null;
-const snd = { master: null, music: null, sfx: null, muted: false, noise: null };
+const snd = { master: null, sfx: null, muted: false, noise: null, ressac: null, ressacLfo: null };
+const aRand = mulberry32(2718);                       // hasard du son, séparé de celui du jeu
+const aBetween = (a, b) => a + (b - a) * aRand();
 function initAudio() {
   if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { audio = null; return; }
   const S = CONFIG.son;
   snd.master = audio.createGain(); snd.master.gain.value = snd.muted ? 0 : S.volumeGeneral; snd.master.connect(audio.destination);
-  snd.music = audio.createGain(); snd.music.gain.value = S.volumeMusique; snd.music.connect(snd.master);
   snd.sfx = audio.createGain(); snd.sfx.gain.value = S.volumeBruitages; snd.sfx.connect(snd.master);
   const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < d.length; i++) d[i] = aRand() * 2 - 1;
   snd.noise = buf;
-  // Ambiance : le ressac au loin (bruit très filtré dont le volume ondule lentement).
+  // Ambiance : le ressac au loin (bruit très filtré dont le volume ondule lentement). v2-27 : son volume suit le lieu et la houle.
   const src = audio.createBufferSource(); src.buffer = buf; src.loop = true;
   const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
   const gw = audio.createGain(); gw.gain.value = S.vagues;
@@ -13410,6 +13432,7 @@ function initAudio() {
   lfo.connect(lfoGain).connect(gw.gain);
   src.connect(lp).connect(gw).connect(snd.master);
   src.start(); lfo.start();
+  snd.ressac = gw; snd.ressacLfo = lfoGain;
 }
 window.addEventListener('keydown', initAudio);
 window.addEventListener('pointerdown', initAudio);
@@ -13442,49 +13465,124 @@ function noise(dur, freq, q, vol, when = 0, type = 'bandpass', dest = null) {
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f).connect(g).connect(dest || snd.sfx);
-  s.start(t, Math.random() * Math.max(0, 1.9 - dur)); s.stop(t + dur + 0.02);
+  s.start(t, aRand() * Math.max(0, 1.9 - dur)); s.stop(t + dur + 0.02);
 }
+// v2-27 : un souffle qui monte en douceur (attaque en s) et dont le filtre glisse de f0 à f1 Hz : eau qui gicle, « fouff » de la pompe.
+function swoosh(dur, f0, f1, q, vol, attack = 0.03, when = 0, type = 'bandpass', dest = null) {
+  if (!audioOk()) return;
+  const t = audio.currentTime + when, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = snd.noise;
+  f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(dest || snd.sfx);
+  s.start(t, aRand() * Math.max(0, 1.9 - dur)); s.stop(t + dur + 0.02);
+}
+// v2-27 : un cri d'animal : une voix (dent de scie) passée dans un filtre (la « bouche »), hauteur fA → fB (au quart) → fC (à la fin).
+function call(dur, fA, fB, fC, filt, q, vol, when = 0, dest = null, type = 'sawtooth') {
+  if (!audioOk()) return;
+  const t = audio.currentTime + when, o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(fA, t);
+  o.frequency.linearRampToValueAtTime(fB, t + dur * 0.25);
+  o.frequency.exponentialRampToValueAtTime(fC, t + dur);
+  f.type = 'bandpass'; f.frequency.value = filt; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur * 0.2));
+  g.gain.setValueAtTime(vol, t + dur * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g).connect(dest || snd.sfx);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+// v2-27 : un bruit qui vient d'un point (x, z) : plus faible de loin, à gauche ou à droite selon la caméra.
+// Renvoie la « prise » où brancher le bruit, ou null s'il est trop loin pour s'entendre.
+const _sndRight = new THREE.Vector3();
+function panOf(dx, dz, d) {
+  _sndRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  return THREE.MathUtils.clamp((dx * _sndRight.x + dz * _sndRight.z) / Math.max(d, 1), -1, 1) * 0.8;
+}
+function spot(x, z, maxD, vol = 1) {
+  if (!audioOk()) return null;
+  const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz);
+  const k = vol * Math.pow(Math.max(0, 1 - d / maxD), 2);
+  if (k < 0.01) return null;
+  const g = audio.createGain(); g.gain.value = k;
+  if (audio.createStereoPanner) { const p = audio.createStereoPanner(); p.pan.value = panOf(dx, dz, d); g.connect(p).connect(snd.sfx); }
+  else g.connect(snd.sfx);
+  return g;
+}
+
 const sons = {
   bip: () => tone(660, 0.16, 'square', 0.10),
   depart: () => { tone(523, 0.75, 'square', 0.07); tone(659, 0.75, 'square', 0.06); tone(784, 0.75, 'triangle', 0.10); },
-  plouf: () => { noise(0.8, 700, 0.6, 0.55); noise(0.35, 2500, 0.8, 0.25); tone(220, 0.35, 'sine', 0.25, 0, 70); },
+  // v2-27 : la chute, plus riche : le choc du corps, la gerbe, des bulles, puis les gouttes qui retombent. dest : bruit venu d'ailleurs.
+  plouf: (dest = null) => {
+    noise(0.8, 700, 0.6, 0.55, 0, 'bandpass', dest); noise(0.35, 2500, 0.8, 0.25, 0, 'bandpass', dest);
+    tone(220, 0.35, 'sine', 0.25, 0, 70, dest); tone(130, 0.3, 'sine', 0.22, 0, 50, dest);
+    for (let k = 0; k < 6; k++) { const f = aBetween(450, 1100); tone(f, aBetween(0.04, 0.08), 'sine', 0.05, aBetween(0.15, 0.7), f * 1.8, dest); }   // bulles
+    for (let k = 0; k < 10; k++) noise(0.05, aBetween(2500, 5000), 1.5, aBetween(0.03, 0.06), aBetween(0.3, 1.1), 'bandpass', dest);   // gouttes
+  },
   bouee: () => { tone(880, 0.35, 'sine', 0.22); tone(1320, 0.55, 'sine', 0.20, 0.11); },
   rate: () => { tone(170, 0.45, 'square', 0.08, 0, 110); },
   clic: () => tone(1250, 0.04, 'triangle', 0.06),
   klaxon: () => { for (const w of [0, 0.55]) { tone(330, 0.42, 'sawtooth', 0.05, w); tone(415, 0.42, 'sawtooth', 0.04, w); } },   // 1k : la navette s'annonce
   valide: () => { tone(784, 0.12, 'triangle', 0.14); tone(1046, 0.22, 'triangle', 0.14, 0.07); },
   fanfare: () => { [523, 659, 784, 1046].forEach((f, k) => tone(f, k === 3 ? 0.9 : 0.2, 'triangle', 0.18, k * 0.13)); tone(523, 0.9, 'sine', 0.12, 0.39); },
+  // Gardé avec Math.random (comme avant la v2-27) : ce tirage se fait même son coupé, le changer décalerait le hasard des adversaires.
   applaudissements: () => { for (let k = 0; k < 70; k++) noise(0.05, 1400 + Math.random() * 2200, 1.2, 0.05 + Math.random() * 0.08, Math.random() * 2.4); },
   // v2-17 : petit bruit de foule, plus discret (hasard visuel à part : la course ne change pas).
   foule: () => { for (let k = 0; k < 28; k++) noise(0.04, 1200 + fxRand() * 2000, 1.0, 0.03 + fxRand() * 0.05, fxRand() * 1.6); },
+  // ----- v2-27 : nouveaux bruitages -----
+  // Un pas sur le ponton en bois : un « toc » creux et le petit claquement de la semelle.
+  pas: (vol, dest = null) => {
+    const f = aBetween(120, 160);
+    tone(f, 0.08, 'triangle', 0.5 * vol, 0, f * 0.6, dest);
+    noise(0.07, aBetween(230, 300), 3, vol, 0, 'bandpass', dest);
+    noise(0.02, 3500, 0.7, 0.2 * vol, 0, 'highpass', dest);
+  },
+  // L'appel du saut : un pas plus fort sur le bord du ponton et le souffle de l'air.
+  appel: (vol, dest = null) => {
+    sons.pas(vol * 1.4, dest);
+    swoosh(0.35, 500, 1600, 0.8, 0.25 * vol, 0.08, 0.03, 'bandpass', dest);
+  },
+  // La planche qui claque sur l'eau (atterrissage du saut du ponton) : un coup sourd et l'eau qui gicle.
+  claque: (vol, dest = null) => {
+    tone(170, 0.2, 'sine', 0.7 * vol, 0, 65, dest);
+    noise(0.3, 1100, 0.7, 0.6 * vol, 0, 'lowpass', dest);
+    noise(0.18, 2800, 1.0, 0.25 * vol, 0.02, 'bandpass', dest);
+  },
+  // Un coup de pompe : le « fouff » de l'eau poussée sous la planche et un petit coup sourd. force : 0 à 1 (jambes fraîches = 1).
+  pompe: (force) => {
+    const P = CONFIG.son.pompe;
+    swoosh(0.3, 280, 1100, 0.9, P.volume * force, 0.07);
+    tone(95, 0.13, 'sine', P.coupSourd * force, 0, 55);
+  },
+  // Pompe trop rapide (« dauphin ») : la planche tape l'eau.
+  tape: () => { noise(0.12, 1800, 1.0, 0.09); noise(0.08, 600, 1.0, 0.06); },
+  // Coup de pompe dans l'eau (départ en eau profonde) : une gerbe.
+  rame: () => { swoosh(0.2, 1500, 700, 1.0, 0.16, 0.01); noise(0.1, 3500, 1.0, 0.05); },
+  // Le sillage d'un bateau t'attrape : une vague qui frappe la planche.
+  vague: () => { swoosh(0.45, 700, 1300, 0.7, 0.14, 0.02); noise(0.2, 2600, 1.0, 0.05, 0.05); },
+  // Le clapot : un petit « floc » d'eau, de hauteur au hasard, qui glisse un peu vers le grave.
+  floc: (vol) => {
+    const C = CONFIG.son.clapot, f = aBetween(C.frequenceMin, C.frequenceMax);
+    swoosh(aBetween(0.12, 0.35), f, f * 0.7, aBetween(1.2, 3), vol, aBetween(0.02, 0.05));
+    if (aRand() < 0.2) tone(aBetween(700, 1000), 0.05, 'sine', vol * 0.25, 0, 400);
+  },
+  // Oiseaux (dessinés d'après leurs vrais cris : mouette rieuse et goéland « kiaou », canard colvert « coin », cygne tuberculé
+  // qui souffle et siffle quand on s'approche, grèbe huppé « kek-kek » et « rrah »).
+  mouette: (dest) => { const n = 2 + Math.floor(aRand() * 3); for (let k = 0; k < n; k++) { const f = aBetween(650, 780); call(aBetween(0.25, 0.34), f, f * 1.25, f * 0.7, 1700, 1.2, 0.5, k * aBetween(0.33, 0.42), dest); } },
+  canard: (dest) => { const n = 2 + Math.floor(aRand() * 2); for (let k = 0; k < n; k++) call(0.16, 230, 250, 180, 1100, 4, 0.7, k * aBetween(0.2, 0.26), dest); },
+  cygne: (dest) => { call(0.4, 400, 430, 370, 900, 3, 0.35, 0, dest); if (aRand() < 0.5) call(0.35, 390, 420, 360, 900, 3, 0.3, 0.5, dest); },
+  siffle: (dest) => { swoosh(0.9, 3500, 4200, 0.7, 0.4, 0.15, 0, 'bandpass', dest); },
+  grebe: (dest) => {
+    if (aRand() < 0.6) { const n = 3 + Math.floor(aRand() * 4); for (let k = 0; k < n; k++) call(0.06, 900, 920, 840, 1500, 3, 0.45, k * 0.11, dest, 'square'); }
+    else call(0.3, 520, 560, 420, 1200, 2, 0.45, 0, dest);
+  },
+  plop: (dest) => { tone(300, 0.09, 'sine', 0.4, 0, 900, dest); noise(0.12, 800, 1.0, 0.3, 0, 'bandpass', dest); },
 };
-
-// Petite musique des îles : basse, accords sur les contretemps, marimba, maracas. 4 mesures qui tournent (do, sol, la mineur, fa).
-const musique = { next: 0, step: 0, loops: 0 };
-const ACCORDS = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]];
-const MELODIE = [   // [mesure, pas (16 par mesure), note MIDI]
-  [0, 0, 76], [0, 3, 79], [0, 6, 81], [0, 8, 79], [0, 11, 76], [0, 14, 74],
-  [1, 0, 74], [1, 3, 79], [1, 6, 81], [1, 10, 79], [1, 12, 74], [1, 14, 76],
-  [2, 0, 72], [2, 3, 76], [2, 6, 81], [2, 8, 84], [2, 11, 81], [2, 14, 79],
-  [3, 0, 81], [3, 3, 79], [3, 6, 77], [3, 8, 72], [3, 11, 74], [3, 14, 76],
-];
-const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-function musicUpdate(stop) {
-  if (!audioOk()) return;
-  if (stop || snd.muted) { musique.next = 0; return; }
-  const sd = 60 / CONFIG.son.tempo / 4;              // durée d'un pas (une double croche)
-  if (!musique.next || musique.next < audio.currentTime - 0.1) musique.next = audio.currentTime + 0.05;
-  while (musique.next < audio.currentTime + 0.2) {
-    const s = musique.step, bar = Math.floor(s / 16), st = s % 16, ch = ACCORDS[bar], t = musique.next - audio.currentTime, M = snd.music;
-    if (st === 0 || st === 6 || st === 8) { tone(hz(ch[0] - 12), 0.32, 'sine', 0.55, t, 0, M); tone(hz(ch[0]), 0.12, 'triangle', 0.12, t, 0, M); }
-    if (st % 4 === 2) ch.forEach(n => tone(hz(n + 12), 0.13, 'triangle', 0.09, t, 0, M));
-    noise(0.05, 7000, 1.5, st % 4 === 2 ? 0.10 : 0.045, t, 'highpass', M);
-    if (musique.loops % 2 === 0) for (const [b, p, n] of MELODIE) if (b === bar && p === st) { tone(hz(n), 0.4, 'sine', 0.22, t, 0, M); tone(hz(n) * 4, 0.08, 'sine', 0.04, t, 0, M); }
-    musique.step = (s + 1) % 64;
-    if (musique.step === 0) musique.loops++;
-    musique.next += sd;
-  }
-}
 
 function playTick() {
   if (!audioOk()) return;
@@ -13500,24 +13598,145 @@ function playTick() {
 }
 
 // Son de la glisse (2a3) : bruit filtré (vent + mât), volume et hauteur qui suivent la vitesse.
+// v2-27 : + le souffle de l'eau quand tu es sur une vague (houle prise, sillage, vague à mousse).
 let glideSound = null;
 function updateGlideSound(mute) {
-  const S = CONFIG.sonGlisse;
+  const S = CONFIG.sonGlisse, V = CONFIG.son.surVague;
   if (!audioOk() || !S.actif) return;
   if (!glideSound) {
     const src = audio.createBufferSource(); src.buffer = snd.noise; src.loop = true;
     const filter = audio.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 0.8;
     const gain = audio.createGain(); gain.gain.value = 0;
     src.connect(filter).connect(gain).connect(snd.master); src.start();
-    glideSound = { filter, gain };
+    const src2 = audio.createBufferSource(); src2.buffer = snd.noise; src2.loop = true;
+    const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = V.frequence; lp.Q.value = 0.7;
+    const wave = audio.createGain(); wave.gain.value = 0;
+    src2.connect(lp).connect(wave).connect(snd.sfx); src2.start(0.7);
+    glideSound = { filter, gain, wave };
   }
   const kmh = !mute && !document.hidden && rider.state === 'vol' ? rider.speed * 3.6 : 0;
   const k = THREE.MathUtils.clamp((kmh - S.vitesseMin) / (S.vitesseMax - S.vitesseMin), 0, 1);
   const t = audio.currentTime;
   glideSound.gain.gain.setTargetAtTime(S.volume * k * k, t, 0.08);
   glideSound.filter.frequency.setTargetAtTime(S.frequenceMin + (S.frequenceMax - S.frequenceMin) * k, t, 0.08);
+  glideSound.wave.gain.setTargetAtTime(rider.onWave && kmh > 0 ? V.volume * (0.4 + 0.6 * k) : 0, t, rider.onWave ? 0.15 : 0.4);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && glideSound) glideSound.gain.gain.value = 0; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && glideSound) { glideSound.gain.gain.value = 0; glideSound.wave.gain.value = 0; } });
+
+// v2-27 : l'ambiance de l'eau, à chaque image (menus compris) : le ressac suit le lieu et la houle, le clapot tombe au hasard.
+const ambience = { next: 0, key: '' };
+function ambienceUpdate() {
+  if (!audioOk() || !snd.ressac) return;
+  const S = CONFIG.son, A = S.ambiance[game.screen === 'course' ? placeId : 'lagon'] || S.ambiance.lagon;
+  const M = game.screen === 'course' && race && race.meteo || { houle: 0.7, rides: 0.7 };
+  const ressac = S.vagues * A.ressac * Math.max(0.3, M.houle), key = ressac.toFixed(4);
+  if (key !== ambience.key) {
+    ambience.key = key;
+    snd.ressac.gain.setTargetAtTime(ressac, audio.currentTime, 1.0);
+    snd.ressacLfo.gain.setTargetAtTime(ressac * 0.6, audio.currentTime, 1.0);
+  }
+  if (document.hidden) return;
+  const dens = A.clapot * Math.max(0.3, M.rides);
+  if (audio.currentTime >= ambience.next) {
+    if (ambience.next) sons.floc(S.clapot.volume * aBetween(0.4, 1) * Math.min(1.5, dens));
+    ambience.next = audio.currentTime + aBetween(S.clapot.intervalleMin, S.clapot.intervalleMax) / Math.max(0.2, dens);
+  }
+}
+
+// v2-27 : bruits de la course, déduits de ce qui se passe (aucune règle du jeu n'est touchée) : pas sur le ponton, appel,
+// planche qui claque, coups de pompe, sillage qui attrape, chutes des adversaires, cris des oiseaux.
+const sndWatch = { race: null, racers: new Map(), birds: new Map() };
+function soundUpdate() {
+  if (!audioOk() || !race) return;
+  if (sndWatch.race !== race) { sndWatch.race = race; sndWatch.racers.clear(); sndWatch.birds.clear(); }
+  const S = CONFIG.son, P = S.ponton;
+  for (const r of [rider, ...opponents]) {
+    const me = r === rider;
+    if (!me && !r.active) continue;
+    let w = sndWatch.racers.get(r);
+    if (!w) { w = { state: r.state, x: r.x, steps: P.pas * 0.8, pumps: r.pumps || 0, wake: false }; sndWatch.racers.set(r, w); }
+    const at = () => me ? snd.sfx : spot(r.x, r.z, S.autres.distanceMax, S.autres.volume);   // null = trop loin
+    let d;
+    if (r.state === 'course') {
+      w.steps += Math.abs(r.x - w.x);
+      if (w.steps >= P.pas) { w.steps -= P.pas; if ((d = at())) sons.pas(P.volumePas, d); }
+    } else w.steps = P.pas * 0.8;
+    if (r.state !== w.state) {
+      if (r.state === 'saut' && w.state === 'course' && (d = at())) sons.appel(P.volumeAppel, d);
+      if (r.state === 'vol' && w.state === 'saut' && (d = at())) sons.claque(P.claque, d);
+      if (r.state === 'chute' && !me && (d = at())) sons.plouf(d);   // toi : le plouf est joué par onPlayerFall
+    }
+    if (me) {
+      if ((r.pumps || 0) > w.pumps) {
+        if (r.state === 'eauProfonde') sons.rame();
+        else { sons.pompe(r.pumpPower || 1); if (r.rhythm === 'vite') sons.tape(); }
+      }
+      if (r.onWake && !w.wake && r.state === 'vol') sons.vague();
+      w.pumps = r.pumps || 0; w.wake = !!r.onWake;
+    }
+    w.state = r.state; w.x = r.x;
+  }
+  // Oiseaux : chacun crie de temps en temps quand il est à portée d'oreille. Le grèbe fait « plop » en plongeant et en ressortant.
+  const O = S.oiseaux;
+  for (const o of race.obstacles || []) {
+    const spec = O[o.type];
+    if (!spec) continue;
+    let b = sndWatch.birds.get(o);
+    if (!b) { b = { next: simTime + aBetween(0.5, spec.intervalle[1]), under: !!o.under, hissed: false }; sndWatch.birds.set(o, b); }
+    if (o.type === 'grebe' && !!o.under !== b.under) { b.under = !!o.under; const d = spot(o.x, o.z, O.distanceMax, O.volume); if (d) sons.plop(d); }
+    if (o.type === 'cygne') {
+      const near = Math.hypot(rider.x - o.x, rider.z - o.z) < spec.siffle;
+      if (near && !b.hissed) { const d = spot(o.x, o.z, O.distanceMax, O.volume); if (d) sons.siffle(d); }
+      b.hissed = near;
+    }
+    if (simTime < b.next) continue;
+    b.next = simTime + aBetween(spec.intervalle[0], spec.intervalle[1]);
+    if (o.under) continue;
+    const d = spot(o.x, o.z, O.distanceMax, O.volume);
+    if (d) sons[o.type](d);
+  }
+}
+
+// v2-27 : moteur d'un bateau qui passe : un grondement (avec ses harmoniques, pour s'entendre aussi sur un petit haut-parleur),
+// le « putt-putt » du moteur, le bruit de l'étrave tout près ; de loin il est sourd, et il baisse d'un ton en s'éloignant (Doppler).
+// x, z : position ; dx, dz : sa direction ; v : sa vitesse (m/s) ; fade : 0 à 1 (il apparaît ou disparaît).
+function boatSound(bt, i, x, z, dx, dz, v, fade) {
+  if (!audioOk()) return;
+  const B = CONFIG.son.bateau;
+  if (!bt.sound) {
+    const f0 = bt.freq || 52;
+    const o1 = audio.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f0;
+    const o2 = audio.createOscillator(); o2.type = 'square'; o2.frequency.value = f0 * 2.02;
+    const g2 = audio.createGain(); g2.gain.value = 0.35;
+    const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 1.2;
+    const engine = audio.createGain(); engine.gain.value = 0.65;
+    const lfo = audio.createOscillator(); lfo.frequency.value = f0 / 4;          // le « putt-putt »
+    const lfoG = audio.createGain(); lfoG.gain.value = 0.35;
+    const hullSrc = audio.createBufferSource(); hullSrc.buffer = snd.noise; hullSrc.loop = true;
+    const hullF = audio.createBiquadFilter(); hullF.type = 'bandpass'; hullF.frequency.value = 1000; hullF.Q.value = 0.6;
+    const hull = audio.createGain(); hull.gain.value = 0;
+    const gain = audio.createGain(); gain.gain.value = 0;
+    const pan = audio.createStereoPanner ? audio.createStereoPanner() : null;
+    o1.connect(lp); o2.connect(g2).connect(lp); lp.connect(engine).connect(gain);
+    lfo.connect(lfoG).connect(engine.gain);
+    hullSrc.connect(hullF).connect(hull).connect(gain);
+    if (pan) gain.connect(pan).connect(snd.sfx); else gain.connect(snd.sfx);
+    o1.start(); o2.start(); lfo.start(); hullSrc.start(0, aRand());
+    bt.sound = { gain, o1, o2, lfo, lp, hull, pan, f0 };
+  }
+  const s = bt.sound, t = audio.currentTime;
+  const rx = camera.position.x - x, rz = camera.position.z - z, d = Math.max(1, Math.hypot(rx, rz));
+  const near = 1 / (1 + (d / B.pres) * (d / B.pres));
+  const k = Math.pow(Math.max(0, 1 - d / B.distanceMax), 2) * (0.35 + 0.65 * near);
+  s.gain.gain.setTargetAtTime(paused || document.hidden ? 0 : B.volume * k * fade, t, 0.2);
+  s.hull.gain.setTargetAtTime(B.etrave * near, t, 0.2);
+  s.lp.frequency.setTargetAtTime(250 + 1100 * near, t, 0.2);
+  const vr = B.doppler ? v * (dx * rx + dz * rz) / d : 0;                          // vitesse vers toi (m/s)
+  const rate = 343 / (343 - THREE.MathUtils.clamp(vr, -60, 60));
+  const f = (s.f0 + 3 * Math.sin(simTime * 0.7 + i)) * rate;
+  s.o1.frequency.setTargetAtTime(f, t, 0.1); s.o2.frequency.setTargetAtTime(f * 2.02, t, 0.1); s.lfo.frequency.setTargetAtTime(f / 4, t, 0.1);
+  if (s.pan) s.pan.pan.setTargetAtTime(panOf(-rx, -rz, d), t, 0.1);
+}
 
 /* =====================================================================
    10. SAUVEGARDE
@@ -13762,9 +13981,9 @@ let camSide = false;  // touche C : caméra de côté (voir les gestes), sinon d
 let camInit = false;
 
 function update(dt) {
-  if (game.screen !== 'course') { updateMenuScene(dt); musicUpdate(false); return; }
-  if (paused) { updateGlideSound(true); musicUpdate(true); return; }
-  musicUpdate(false);
+  ambienceUpdate();   // v2-27 : le bruit de l'eau (la musique est enlevée)
+  if (game.screen !== 'course') { updateMenuScene(dt); return; }
+  if (paused) { updateGlideSound(true); return; }
   if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
   if (race && race.replay && race.replay.on) { replayUpdate(dt); return; }   // v2-19 : ralenti de l'arrivée
   simTime += dt;
@@ -13788,6 +14007,7 @@ function update(dt) {
   const { onDock, du } = animateRacer(rider, { board, parts: riderParts }, dt);
   const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading);
   if (typeof updateRace === 'function') updateRace(dt);
+  soundUpdate();   // v2-27 : pas, saut, pompes, vagues, oiseaux, chutes des autres
 
   // Caméra derrière le coureur, qui suit en douceur et recule un peu avec la vitesse.
   const c = CONFIG.camera;

@@ -41,3 +41,4 @@
 
 – v2-20 : `geste-pompe.cjs` (geste de pompe image par image, vue de face + caméra du jeu ; attention, chaque `renderNow` avance aussi la course) et `bateau-haut.cjs` (sillage vu de haut derrière le bateau, `T=16,20`).
 – v2-24 : `chevauchements.cjs` (le robot joue des courses et note les textes de l'affichage qui se chevauchent ; transitions CSS coupées, sinon tout paraît invisible en pas à pas).
+– v2-27 : `enreg-son.cjs` joue une course EN TEMPS RÉEL (sans dessin) avec le son allumé et enregistre ce que le jeu fait entendre dans un .wav (`'{"key":"port1","fall":25}'`), avec la liste des bruits joués ; `'{"catalogue":["pas","pompe","plouf"]}'` enregistre chaque bruit seul. Le robot (`bot.cjs`) coupe le son : il ne vérifie pas les bruits.

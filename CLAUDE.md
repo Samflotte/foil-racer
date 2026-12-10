@@ -96,7 +96,7 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 – Personnage : le joueur tape son pseudo, choisit garçon ou fille, la tenue (combinaison ou maillot de bain) et la planche. Casque et cheveux tirés au hasard. 3 ou 4 choix soignés par élément.
 
-– Son : musique en course, vagues, signal de départ, plouf à la chute, applaudissements à l'arrivée.
+– Son : **pas de musique** (Sam, 10.12.2026, v2-27). Bruitages : ponton (pas, appel, planche qui claque), pompes, vagues (ressac selon le lieu, clapot, souffle sur la vague, coup du sillage), oiseaux là où il y en a (lac, Annecy), bateaux (moteur, étrave, Doppler), chutes (toi et adversaires proches), signal de départ, bouées, applaudissements. Les bruits des autres viennent de leur place (`spot`). Réglages dans `CONFIG.son`.
 
 – Écrans : accueil, création du personnage, choix de la course, course, podium.
 
@@ -118,7 +118,7 @@ Validés par Sam le 25.11.2026, avec un ajustement : le travail se fait sur 2 fi
 
 – Sauvegarde dans le navigateur (`localStorage`), sous une seule clé versionnée `foilracer.v1` : pseudo, personnage, courses débloquées. Le jeu démarre proprement si la sauvegarde est absente ou illisible.
 
-– Son généré par code (Web Audio API) tant qu'aucun morceau libre de droits n'est fourni. Si Sam en fournit un, l'intégrer au fichier et noter sa licence en commentaire. Le son ne démarre qu'après une première touche (règle des navigateurs).
+– Son généré par code (Web Audio API), sans aucun fichier son. Le son tire son hasard à part (`aRand`) pour ne jamais changer une course. Le son ne démarre qu'après une première touche (règle des navigateurs).
 
 – Clavier : empêcher Espace et les flèches de faire défiler la page. Touches gérées : Espace, flèches, Entrée, Échap, P.
 
