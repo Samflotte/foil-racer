@@ -285,7 +285,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-33 Touches modifiables – 10.12.2026',
+  version: 'V2 v2-34 Personnages réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -293,6 +293,19 @@ const CONFIG = {
   // 1u (jeu fluide) : les tout petits détails des adversaires ne sont plus dessinés quand ils sont loin de la caméra
   // (on ne les voit plus à l'écran) : yeux et nom du mât au-delà de « petits » mètres, aile sous l'eau au-delà de « aile ».
   detailsLoin: { petits: 12, aile: 25 },
+
+  // v2-34 (Sam, 10.12.2026 : « améliorer le graphisme des personnages… à l'image de la mer ») : la peau et la tenue
+  // réagissent à la lumière comme en vrai. Tout est calculé par la carte graphique sur le corps qui existait déjà
+  // (aucun objet en plus) ; le coût ne compte que là où le coureur est à l'écran (presque rien quand il est loin).
+  //   mouille : film d'eau brillant sur tout le corps (0 = sec) ; mouilleJambes : en plus sur les tibias et les pieds (éclaboussures)
+  //   assombrirMouille : le tissu mouillé est plus sombre (0,8 = 20 % plus sombre)
+  //   lustreTissu : reflet doux du lycra et du short (tissu tendu) ; rougeurs : genoux, coudes, mains, pieds, joues un peu plus rouges
+  //   contreJour : quand le soleil est derrière le coureur, le bord de sa silhouette s'allume (0 = rien)
+  //   rebond : lumière renvoyée par l'eau sous le coureur (couleur de l'eau de chaque lieu), forceRebond : sa force
+  personnagesRealistes: {
+    actif: true, mouille: 0.3, mouilleJambes: 0.55, assombrirMouille: 0.82, lustreTissu: 0.55, rougeurs: 0.6, contreJour: 1.0,
+    forceRebond: 0.24, rebond: { lagon: [0.30, 0.78, 0.74], lac: [0.16, 0.40, 0.42], port: [0.26, 0.70, 0.68] },
+  },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
   // fine (par « pas », jusqu'à « finesseMin » = 85 % de la largeur et de la hauteur) ; elle redevient nette dès que la carte
@@ -4476,6 +4489,7 @@ function applyLight(id) {
   w.uLight16.value.set(L.eau, L.eclat[0], L.eclat[1]);
   updateFog();   // v2-22c
   renderer.toneMappingExposure = L.exposition;
+  updateRiderLight();   // v2-34
   // Refaire la lumière du ciel crée des objets three.js, qui tirent leur nom au hasard : hasard à part, sinon la course
   // (obstacles, adversaires) changerait (même précaution qu'en v2-14).
   const rnd = Math.random; let k = 0.25; Math.random = () => (k = (k * 9301 + 0.49297) % 1);
@@ -5855,13 +5869,62 @@ vec4 headColor(vec3 p, vec3 nn, float unused) {
   }
   return vec4(col, rgh);
 }`;
+// v2-34 : lumière renvoyée par l'eau sous les coureurs, et film d'eau ; mêmes valeurs pour tous les coureurs.
+const RIDER_LIGHT = { uBounce: { value: new THREE.Color(0, 0, 0) }, uWet: { value: new THREE.Vector3() }, uSunW: { value: new THREE.Vector3(0, 1, 0) },
+  uSunC: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
+function updateRiderLight() {
+  const P = CONFIG.personnagesRealistes;
+  if (!P.actif || !sunLight) return;
+  const c = P.rebond[placeId] || P.rebond.lagon;
+  RIDER_LIGHT.uBounce.value.setRGB(...c).multiply(sunLight.color).multiplyScalar(sunLight.intensity * P.forceRebond * Math.max(0.2, (lightDir.lengthSq() ? lightDir : sunDir).y));
+  RIDER_LIGHT.uWet.value.set(P.mouille, P.mouilleJambes, P.lustreTissu);
+  RIDER_LIGHT.uSunW.value.copy(lightDir.lengthSq() ? lightDir : sunDir).normalize();
+  RIDER_LIGHT.uSunC.value.copy(sunLight.color).multiplyScalar(sunLight.intensity);
+  RIDER_LIGHT.uRim.value = P.contreJour;
+}
+// Peau, film d'eau, tissu (v2-34) : ajouté après le calcul de la couleur de chaque point.
+const REAL_GLSL = (head) => `
+  float skinK = 1.0 - smoothstep(0.015, 0.05, distance(zc.rgb, uSkin));
+  ${head ? `
+  float wetK = uWet.x;
+  float red = exp(-pow(length(vec2(abs(vRest.x) - 0.046, vRest.y + 0.006)) / 0.022, 2.0)) * step(0.04, vRest.z)        // joues
+            + exp(-pow(length(vRest - vec3(0.0, -0.02, 0.105)) / 0.012, 2.0)) * 0.7;                                    // bout du nez`
+  : `
+  float wetK = uWet.x + uWet.y * (1.0 - smoothstep(0.18, 0.5, vRest.y));                                                // tibias et pieds plus mouillés
+  float red = exp(-pow(length(vec2(abs(vRest.x) - 0.105, vRest.y - 0.445)) / 0.05, 2.0)) * step(0.0, vRestN.z)          // genoux
+            + smoothstep(0.48, 0.56, vArm)                                                                               // mains
+            + (1.0 - smoothstep(0.0, 0.07, vRest.y))                                                                     // pieds
+            + exp(-pow((vArm - 0.27) / 0.035, 2.0)) * step(0.001, vArm) * 0.6;                                          // coudes`}
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.07, 0.90, 0.86), clamp(red, 0.0, 1.0) * skinK * uRed);
+  diffuseColor.rgb *= mix(1.0, uDark, wetK * (1.0 - skinK));                                                         // tissu mouillé plus sombre
+  roughOut = mix(roughOut, roughOut * 0.62, clamp(wetK, 0.0, 1.0));
+`;
+const REAL_LIGHT_GLSL = `
+  #ifdef USE_CLEARCOAT
+    material.clearcoat = saturate(wetK * mix(0.65, 1.0, skinK));
+  #endif
+  #ifdef USE_SHEEN
+    material.sheenColor = (1.0 - skinK) * mix(diffuseColor.rgb, vec3(1.0), 0.35) * uWet.z;
+  #endif
+  { vec3 nW = inverseTransformDirection(normal, viewMatrix);
+    float below = clamp(0.5 - 0.5 * nW.y, 0.0, 1.0);
+    totalEmissiveRadiance += diffuseColor.rgb * uBounce * below * below;   // l'eau éclaire le dessous (bras, menton, cuisses)
+    // Contre-jour : quand le soleil est derrière le coureur, ses bords s'allument (cheveux, épaules, bras), comme sur les photos.
+    vec3 vV = normalize(vViewPosition), lV = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz);
+    float fres = pow(1.0 - saturate(dot(normal, vV)), 3.0), back = saturate(dot(-vV, lV));
+    totalEmissiveRadiance += uSunC * fres * (0.2 + 0.8 * back * back) * saturate(dot(normal, lV) + 0.4) * uRim * mix(diffuseColor.rgb, vec3(1.0), 0.4); }
+`;
 function makeSkinMaterial(head) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  const P = CONFIG.personnagesRealistes;
+  // v2-34 : matière « physique » : un film d'eau brillant (clearcoat) et le lustre doux du tissu (sheen)
+  const m = P.actif ? new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.16, sheen: 1, sheenRoughness: 0.42, sheenColor: 0xffffff })
+    : new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   const U = { uSkin: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uShort: { value: new THREE.Color() },
     uHair: { value: new THREE.Color() }, uCombi: { value: 0 }, uFille: { value: 0 } };
   m.userData.u = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    if (P.actif) Object.assign(sh.uniforms, RIDER_LIGHT, { uRed: { value: P.rougeurs }, uDark: { value: P.assombrirMouille } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute float aAO; attribute float aArm; varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying float vArm;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -5869,13 +5932,15 @@ function makeSkinMaterial(head) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform vec3 uSkin; uniform vec3 uTop; uniform vec3 uShort; uniform vec3 uHair; uniform float uCombi; uniform float uFille;
       varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying float vArm;
+      ${P.actif ? 'uniform vec3 uBounce; uniform vec3 uWet; uniform float uRed; uniform float uDark; uniform vec3 uSunW; uniform vec3 uSunC; uniform float uRim;' : ''}
       ${head ? HEAD_GLSL : BODY_GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (head
         ? AA_GLSL('headColor', 'diffuseColor.rgb = zc.rgb * mix(1.0, vAO, 0.35);')
-        : AA_GLSL('zoneColor', 'diffuseColor.rgb = zc.rgb * vAO;')))
+        : AA_GLSL('zoneColor', 'diffuseColor.rgb = zc.rgb * vAO;')) + (P.actif ? REAL_GLSL(head) : ''))
       .replace('float roughnessFactor = roughness;', 'float roughnessFactor = roughOut;');
+    if (P.actif) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + REAL_LIGHT_GLSL);
   };
-  m.customProgramCacheKey = () => head ? 'visage-v1-1h' : 'corps-v1-1h';
+  m.customProgramCacheKey = () => (head ? 'visage-v1-1h' : 'corps-v1-1h') + (P.actif ? '-v2-34' : '');
   return m;
 }
 
@@ -8019,6 +8084,7 @@ function makePort() {
 function applyPlace(id) {
   if (!decor || !water || id === placeId) return;
   placeId = id;
+  updateRiderLight();   // v2-34 : l'eau du lieu éclaire le dessous des coureurs
   // v2-22 : trois lieux. Le lac et le port ont la même eau « sans corail » (LAC = 1 ou 2), chacun avec ses chiffres.
   const lagon = id === 'lagon', K = id === 'port' ? CONFIG.port : CONFIG.lac, e = CONFIG.eau, u = water.material.uniforms;
   for (const o of decor.lagonOnly) o.visible = lagon;
@@ -8108,6 +8174,7 @@ function createScene() {
   createPerfectGlow();   // v2-02
   createDraftLines();    // v2-03
   riderParts = createRider();
+  updateRiderLight();   // v2-34
   createPonton();
   createDecor();
   createCrowd();      // v2-17
