@@ -290,7 +290,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-25b Les coureurs se reflètent – 10.12.2026',
+  version: 'V2 v2-26a Le soleil descend à Bora Bora – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -374,12 +374,21 @@ const CONFIG = {
   // du ciel ; lampe = couleur et force de la lumière des objets ; brume = couleur du lointain. Dessin seulement : le vol ne change pas.
   lumiere: {
     actif: true,
-    parCourse: { course3: 'coucher', port3: 'coucher' },   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
+    // v2-26a (Sam, 10.12.2026 : « commence le coucher de soleil dès la course 1 », lu : à Bora Bora, le soleil descend de course
+    // en course) : course 1 en fin d'après-midi, course 2 soleil bas, course 3 coucher. Le lac et Annecy ne changent pas.
+    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'coucher', port3: 'coucher' },   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
                  ciel2: [0.55, 0.65, 0.85], sol2: [0.45, 0.40, 0.30], forceCiel2: 0, eau: 1, eclat: [1, 0] },
-      coucher: { nom: 'Coucher de soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
+      // v2-26a : 2 lumières entre le jour et le coucher (chaque nombre pris à 40 % et à 70 % du chemin entre les deux).
+      apresMidi: { nom: "Fin d'après-midi", dans: ", en fin d'après-midi", hauteur: 26, direction: 228, trouble: 2.56, rayleigh: 2.38, mie: 0.0038, soleil: [1, 0.798, 0.612], forceSoleil: 2.52,
+                   ambiance: [0.43, 0.53, 0.758], forceAmbiance: 0.482, lampe: [1, 0.823, 0.67], forceLampe: 2.16, exposition: 0.46, brume: [0.716, 0.688, 0.7], remplissage: 0.93,
+                   ciel2: [0.618, 0.638, 0.822], sol2: [0.49, 0.4, 0.3], forceCiel2: 1.2, eau: 0.82, eclat: [1.4, 0.2] },
+      soleilBas: { nom: 'Soleil bas', dans: ', soleil bas', hauteur: 18, direction: 245, trouble: 3.28, rayleigh: 2.29, mie: 0.0044, soleil: [1, 0.699, 0.456], forceSoleil: 2.46,
+                   ambiance: [0.49, 0.515, 0.689], forceAmbiance: 0.431, lampe: [1, 0.7315, 0.525], forceLampe: 2.13, exposition: 0.505, brume: [0.788, 0.664, 0.61], remplissage: 1.065,
+                   ciel2: [0.669, 0.629, 0.801], sol2: [0.52, 0.4, 0.3], forceCiel2: 2.1, eau: 0.685, eclat: [1.7, 0.35] },
+      coucher: { nom: 'Coucher de soleil', dans: ', au coucher du soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
                  ambiance: [0.55, 0.50, 0.62], forceAmbiance: 0.38, lampe: [1.0, 0.64, 0.38], forceLampe: 2.1, exposition: 0.55, brume: [0.86, 0.64, 0.52], remplissage: 1.2,
                  ciel2: [0.72, 0.62, 0.78], sol2: [0.55, 0.40, 0.30], forceCiel2: 3.0, eau: 0.55, eclat: [2.0, 0.5] },
     },
@@ -1788,7 +1797,7 @@ function dockMessage() {
     title = 'Partez !'; detail = 'Entrée : cours, puis Entrée pour sauter au bord du ponton';
   }
   detail += `<br>${wingText()}`;
-  if (race && race.meteo) detail += `<br>Météo : ${race.meteo.nom}${lightOf(race.key) === 'coucher' ? ', au coucher du soleil' : ''}`;   // v2-07 (le détail est dans le choix de la course) ; v2-16
+  if (race && race.meteo) detail += `<br>Météo : ${race.meteo.nom}${lightText(race.key)}`;   // v2-07 (le détail est dans le choix de la course) ; v2-16
   if (race && medalTimes(race.key)) detail += `<br>Temps à battre : ${medalLine(race.key, race.meteo ? race.meteo.id : weatherId(race.key))}`;   // v2-01
   const key = title + detail;
   if (key !== rider.dockMsg) { rider.dockMsg = key; showMessage(title, detail); }
@@ -4368,6 +4377,8 @@ function createSky() {
 // v2-16 : lumière d'une course (jour ou coucher de soleil). Change le ciel, le soleil, la lumière de l'eau et des objets,
 // la brume, puis refait l'image du ciel reflétée par l'eau (≈ une fraction de seconde, seulement quand la lumière change).
 let lightId = 'jour';
+// v2-26a : la lumière dite après la météo (« , en fin d'après-midi » ; rien le jour).
+function lightText(key) { const t = CONFIG.lumiere.types[lightOf(key)]; return t && t.dans || ''; }
 function lightOf(key) {
   const L = CONFIG.lumiere;
   return (L.actif && L.parCourse[key]) || 'jour';
@@ -8344,7 +8355,7 @@ function courseInfo(key) {
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
-  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightOf(key) === 'coucher' ? ', au coucher du soleil' : ''}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
+  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightText(key)}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
   if (PORT.includes(key)) {   // v2-22c
     const n = PORT.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
