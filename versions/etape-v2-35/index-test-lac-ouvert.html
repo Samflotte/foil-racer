@@ -4767,7 +4767,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-34 Personnages réalistes – 10.12.2026',
+  version: 'V2 v2-35 Bateaux réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4788,6 +4788,12 @@ const CONFIG = {
     actif: true, mouille: 0.3, mouilleJambes: 0.55, assombrirMouille: 0.82, lustreTissu: 0.55, rougeurs: 0.6, contreJour: 1.0,
     forceRebond: 0.24, rebond: { lagon: [0.30, 0.78, 0.74], lac: [0.16, 0.40, 0.42], port: [0.26, 0.70, 0.68] },
   },
+  // v2-35 : les bateaux « à l'image de la mer ». Calculé par la carte graphique sur les bateaux qui existaient déjà.
+  //   vernis : coque et pont brillants comme du gelcoat ou du bois verni (film brillant, 0 = mat) ; les toiles (matières mates) n'en ont pas
+  //   ligneEau : hauteur de la ligne de flottaison dans le dessin du bateau (m) ; mouille : bande mouillée, plus sombre et brillante, jusqu'à « mouille » m au-dessus
+  //   salissure : fine ligne verdâtre juste au-dessus de l'eau (0 = aucune)
+  //   reflets : la lumière du soleil renvoyée par les vagues danse sur le bas de la coque (0 = aucun) ; hauteurReflets : jusqu'à quelle hauteur (m)
+  bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
   // fine (par « pas », jusqu'à « finesseMin » = 85 % de la largeur et de la hauteur) ; elle redevient nette dès que la carte
@@ -8129,7 +8135,7 @@ const skiBoats = [null, null];   // v2-21b : les bateaux de ski nautique du lac 
 function createBoatMesh() {
   const B = CONFIG.bateau, L = B.longueur, hb = B.largeur / 2;
   const group = new THREE.Group(), mats = [];
-  const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };
+  const mat = (color, o = {}) => { const m = makeBoatMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };   // v2-35
   // Coque : stations de la poupe (t = 0) à la proue (t = 1). Carène en V, étrave qui remonte, pont qui se relève à l'avant.
   const NS = 28;
   const st = [];
@@ -8219,7 +8225,7 @@ function createBoatMesh() {
 function createSkiBoatMesh() {
   const C = CONFIG.bateau.ski, L = C.longueur, hb = C.largeur / 2;
   const group = new THREE.Group(), mats = [];
-  const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };
+  const mat = (color, o = {}) => { const m = makeBoatMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };   // v2-35
   const NS = 28, st = [];
   for (let i = 0; i <= NS; i++) {
     const t = i / NS, x = -L / 2 + t * L;
@@ -8451,7 +8457,7 @@ const portBoats = { canot: [null, null], promenade: [null, null] };
 function createPortBoatMesh(kind) {
   const C = CONFIG.bateau.port[kind], L = C.longueur, hb = C.largeur / 2;
   const group = new THREE.Group(), mats = [];
-  const mat = (color, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };
+  const mat = (color, o = {}) => { const m = makeBoatMaterial({ color, roughness: 0.45, metalness: 0, side: THREE.DoubleSide, ...o }); mats.push(m); return m; };   // v2-35
   const NS = 28, st = [], fb = C.francBord;
   for (let i = 0; i <= NS; i++) {
     const t = i / NS, x = -L / 2 + t * L, bow = Math.max(0, (t - 0.5) / 0.5);
@@ -10352,6 +10358,39 @@ vec4 headColor(vec3 p, vec3 nn, float unused) {
   return vec4(col, rgh);
 }`;
 // v2-34 : lumière renvoyée par l'eau sous les coureurs, et film d'eau ; mêmes valeurs pour tous les coureurs.
+// v2-35 : matière des bateaux (vernis, bande mouillée, ligne de salissure, reflets de l'eau qui dansent sur la coque).
+function makeBoatMaterial(o) {
+  const P = CONFIG.bateauxRealistes;
+  if (!P.actif) return new THREE.MeshStandardMaterial(o);
+  const glossy = (o.roughness ?? 1) < 0.7;   // les toiles et les coussins (mats) ne brillent pas
+  const m = new THREE.MeshPhysicalMaterial({ ...o, clearcoat: glossy ? P.vernis : 0, clearcoatRoughness: 0.08 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uBounce: RIDER_LIGHT.uBounce, uTime: water.material.uniforms.uTime, uBoat: { value: new THREE.Vector4(P.ligneEau, P.mouille, P.salissure, P.reflets) }, uBoatH: { value: P.hauteurReflets } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBoatW; varying float vBoatY;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvBoatW = (modelMatrix * vec4(transformed, 1.0)).xyz; vBoatY = transformed.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBoatW; varying float vBoatY; uniform vec3 uBounce; uniform float uTime; uniform vec4 uBoat; uniform float uBoatH;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float hW = vBoatY - uBoat.x;                                              // hauteur au-dessus de la ligne de flottaison
+        float wetB = 1.0 - smoothstep(0.0, uBoat.y, hW);
+        float dirt = smoothstep(-0.01, 0.015, hW) * (1.0 - smoothstep(0.03, 0.07, hW));
+        diffuseColor.rgb *= mix(1.0, 0.86, wetB);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.72, 0.78, 0.62), dirt * uBoat.z);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, wetB);')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat = max(material.clearcoat, wetB);
+        #endif
+        { vec3 nW = inverseTransformDirection(normal, viewMatrix);
+          vec2 q = vBoatW.xz;                                                     // le soleil renvoyé par les vagues : des taches qui ondulent
+          float c1 = sin(dot(q, vec2(6.1, 2.9)) + vBoatW.y * 9.0 + uTime * 2.6), c2 = sin(dot(q, vec2(-3.4, 6.7)) - vBoatW.y * 7.0 - uTime * 2.0);
+          float c3 = sin(dot(q, vec2(9.3, -7.1)) + vBoatW.y * 5.0 + uTime * 3.7);
+          float caus = pow(clamp(0.45 + 0.45 * c1 * c2 + 0.3 * c3 * c1, 0.0, 1.0), 4.0);
+          float side = 1.0 - abs(nW.y);
+          totalEmissiveRadiance += uBounce * uBoat.w * caus * side * (1.0 - smoothstep(0.0, uBoatH, hW)) * step(-0.02, hW); }`);
+  };
+  m.customProgramCacheKey = () => 'bateau-v2-35-' + (glossy ? 'v' : 'm');
+  return m;
+}
 const RIDER_LIGHT = { uBounce: { value: new THREE.Color(0, 0, 0) }, uWet: { value: new THREE.Vector3() }, uSunW: { value: new THREE.Vector3(0, 1, 0) },
   uSunC: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
 function updateRiderLight() {
