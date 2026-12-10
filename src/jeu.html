@@ -292,7 +292,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-31 Options et volumes – 10.12.2026',
+  version: 'V2 v2-32 Difficulté dans les Options – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -2878,6 +2878,8 @@ function updateObstacles(dt) {
 // v2-18 : opts.rejouer = vrai pour « Rejouer » et « Recommencer » (pas de drone, R29).
 function startRace(key, opts = {}) {
   initAudio();
+  // v2-32 : un niveau choisi dans la pause ne compte qu'à la course suivante (ou en recommençant) : on l'applique ici.
+  if (save && CONFIG.difficultes[save.niveau] && save.niveau !== levelKey) applyLevel(save.niveau);
   const crs = buildCourse(key), C = CONFIG.course;
   race = { key, def: crs.def, course: crs, tracker: newTracker(), lives: crs.def.viesIllimitees ? Infinity : C.vies,
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
@@ -8469,7 +8471,7 @@ function screenRows() {
   ];
   if (s === 'choix') return [
     { label: 'Course', type: 'choix', valeur: courseLabel(game.courseChoisie), change: d => { game.courseChoisie = LIBRE[cycle(LIBRE.indexOf(game.courseChoisie), d, LIBRE.length)]; } },
-    { label: 'Niveau', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
+    { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
     { label: 'Partir !', principal: true, off: !courseOpen(game.courseChoisie), action: () => showScreen('ailes') },   // v2-08 : d'abord l'écran des ailes
     { label: 'Retour', action: () => showScreen('accueil') },
   ];
@@ -8488,7 +8490,7 @@ function screenRows() {
     return [
       fini ? { label: 'Nouveau championnat', principal: true, action: () => { champNew(); game.row = 0; } }
            : { label: n ? `Continuer : course ${n + 1} sur ${champDef().courses.length}` : 'Commencer : course 1', principal: true, action: champGo },
-      { label: 'Niveau', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
+      { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
       ...(n && !fini ? [{ label: 'Recommencer à zéro', action: () => { game.sub = 'zero'; game.row = 0; } }] : []),
       { label: 'Retour', action: () => showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil') },
     ];
@@ -8532,6 +8534,10 @@ function optionsRows() {
     { label: 'Bruitages', type: 'choix', valeur: volumeBar(O.bruitages), change: set('bruitages') },
     { label: 'Ambiance', type: 'choix', valeur: volumeBar(O.ambiance), change: set('ambiance') },
     { label: 'Son', type: 'choix', valeur: snd.muted ? 'coupé' : 'allumé', change: () => setMuted(!snd.muted) },
+    // v2-32 : la difficulté, facile à changer. Dans la pause, elle compte à la course suivante (ou avec « Recommencer »).
+    { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
+      const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
+      if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
   ];
 }
@@ -8728,6 +8734,10 @@ function rivalQuotes(results) {
 }
 function screenFooter() {
   const s = game.screen;
+  if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'niveau') {   // v2-32 : ce que change le niveau
+    const later = game.screen === 'course' && race && save.niveau !== levelKey ? '<br><b>Il comptera à la prochaine course</b> (ou tout de suite avec « Recommencer la course »).' : '';
+    return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
+  }
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
@@ -8812,6 +8822,7 @@ function showScreen(name) {
   hidePodium();                     // 1m : on quitte (ou on refait) l'écran du podium : tout reprend sa place
   if (name !== 'course') {
     if (race) endRace();
+    if (CONFIG.difficultes[save.niveau] && save.niveau !== levelKey) applyLevel(save.niveau);   // v2-32 : niveau choisi dans la pause
     paused = false;
     resetDockScene();
   }
