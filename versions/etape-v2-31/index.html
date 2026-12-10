@@ -170,6 +170,8 @@
   .ligne-menu.off { opacity: .45; }
   .ligne-menu b { font-weight: 700; display: flex; align-items: center; gap: 6px; }
   .ligne-menu b i { font-style: normal; color: #7ff3e6; padding: 0 6px; font-size: 24px; }
+  .barre-volume { color: #7ff3e6; letter-spacing: -1px; }   /* v2-31 : barre de volume des Options */
+  .barre-volume em { font-style: normal; color: rgba(255, 255, 255, 0.22); }
   .ligne-menu .texte { min-width: 180px; justify-content: flex-end; border-bottom: 2px solid rgba(255,255,255,.4); }
   .ligne-menu .texte em { opacity: .45; font-weight: 400; }
   .ligne-menu .texte u { display: inline-block; width: 2px; height: 22px; background: #fff; animation: curseur 1s steps(1) infinite; }
@@ -4772,7 +4774,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-30 Lac plus léger – 10.12.2026',
+  version: 'V2 v2-31 Options et volumes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5896,6 +5898,9 @@ const CONFIG = {
   // v2-27 (demande de Sam du 10.12.2026) : plus de musique, à la place des bruitages : ponton, pompes, vagues, oiseaux, bateaux, chutes.
   son: {
     volumeGeneral: 1.0, volumeBruitages: 0.6,
+    volumeAmbiance: 1.0,        // v2-31 : vagues, clapot, vent de la glisse (avant : branchés sur le volume général)
+    // v2-31 (Sam, 10.12.2026, écran Options) : 3 réglages de 0 à 10 (× 10 %), gardés dans la sauvegarde. 10 = le son d'avant.
+    optionsDepart: { general: 10, bruitages: 10, ambiance: 10 },
     // v2-29 (Sam, 10.12.2026 : « enlève tous les bips sonores, ne garde que des sons naturels ») : false = plus aucun bip
     // (compte à rebours, signal de départ, bouée passée ou ratée, menus, fanfare, klaxon du bateau, « toc » de l'aide au rythme).
     bips: false,
@@ -12825,7 +12830,7 @@ function shortGpu(name) {
 
 function setPaused(p) {
   paused = p;
-  game.row = 0;
+  game.row = 0; game.sub = '';   // v2-31 : on ne reste pas dans les Options en reprenant
   renderScreen();
 }
 
@@ -12915,6 +12920,7 @@ const LEVEL_INFO = {
 
 function screenRows() {
   const s = game.screen, j = save.joueur, Ch = CONFIG.choixPerso;
+  if (game.sub === 'options') return optionsRows();   // v2-31 : depuis l'accueil ou la pause
   if (s === 'accueil' && game.sub === 'effacer') return [
     { label: 'Non, tout garder', action: () => { game.sub = ''; game.row = 0; } },
     { label: 'Oui, tout effacer', action: eraseSave },
@@ -12931,6 +12937,7 @@ function screenRows() {
     })(),
     ...(CONFIG.garage.actif ? [{ label: '🔧 Garage', valeur: `${starsOf()} ★`, action: () => showScreen('garage') }] : []),   // v2-13
     { label: 'Mon personnage', action: () => { game.apresPerso = 'accueil'; showScreen('perso'); } },
+    { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
   ];
   if (s === 'perso') return [
@@ -12976,6 +12983,7 @@ function screenRows() {
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
     { label: 'Recommencer la course', action: () => startRace(race.key, { rejouer: true }) },   // v2-18 : sans drone
+    { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
   ];
   if (s === 'podium' && game.resultats && game.resultats.champ) {   // v2-11 : pas de « Rejouer » dans le championnat
@@ -12996,8 +13004,22 @@ function screenRows() {
   return [];
 }
 
+// v2-31 : l'écran Options (un « sous-écran » de l'accueil ou de la pause : Retour ramène là d'où l'on vient).
+function openOptions() { game.sub = 'options'; game.row = 0; }
+function volumeBar(v) { return `<span class="barre-volume">${'▮'.repeat(v)}<em>${'▮'.repeat(10 - v)}</em></span> ${v * 10} %`; }
+function optionsRows() {
+  const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
+  return [
+    { label: 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
+    { label: 'Bruitages', type: 'choix', valeur: volumeBar(O.bruitages), change: set('bruitages') },
+    { label: 'Ambiance', type: 'choix', valeur: volumeBar(O.ambiance), change: set('ambiance') },
+    { label: 'Son', type: 'choix', valeur: snd.muted ? 'coupé' : 'allumé', change: () => setMuted(!snd.muted) },
+    { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
+  ];
+}
 function screenHeader() {
   const s = game.screen, j = save.joueur;
+  if (game.sub === 'options') return `<h2>⚙️ Options</h2>`;   // v2-31
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
@@ -13188,6 +13210,7 @@ function rivalQuotes(results) {
 }
 function screenFooter() {
   const s = game.screen;
+  if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
     return `<div class="info">${courseInfo(game.courseChoisie)}</div>
@@ -13281,6 +13304,7 @@ function showScreen(name) {
 }
 function goBack() {
   const s = game.screen;
+  if (game.sub === 'options') { game.sub = ''; game.row = 0; return; }   // v2-31 : retour à l'accueil ou à la pause
   if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
@@ -13433,7 +13457,7 @@ function updateMenuScene(dt) {
    Le son tire son hasard à part (aRand) : il ne change jamais le déroulement d'une course.
    ===================================================================== */
 let audio = null;
-const snd = { master: null, sfx: null, muted: false, noise: null, ressac: null, ressacLfo: null };
+const snd = { master: null, sfx: null, amb: null, muted: false, noise: null, ressac: null, ressacLfo: null };
 const aRand = mulberry32(2718);                       // hasard du son, séparé de celui du jeu
 const aBetween = (a, b) => a + (b - a) * aRand();
 function initAudio() {
@@ -13442,6 +13466,8 @@ function initAudio() {
   const S = CONFIG.son;
   snd.master = audio.createGain(); snd.master.gain.value = snd.muted ? 0 : S.volumeGeneral; snd.master.connect(audio.destination);
   snd.sfx = audio.createGain(); snd.sfx.gain.value = S.volumeBruitages; snd.sfx.connect(snd.master);
+  snd.amb = audio.createGain(); snd.amb.gain.value = S.volumeAmbiance; snd.amb.connect(snd.master);   // v2-31 : l'ambiance a son volume
+  applyVolumes();
   const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = aRand() * 2 - 1;
   snd.noise = buf;
@@ -13452,7 +13478,7 @@ function initAudio() {
   const lfo = audio.createOscillator(); lfo.frequency.value = 0.11;
   const lfoGain = audio.createGain(); lfoGain.gain.value = S.vagues * 0.6;
   lfo.connect(lfoGain).connect(gw.gain);
-  src.connect(lp).connect(gw).connect(snd.master);
+  src.connect(lp).connect(gw).connect(snd.amb);
   src.start(); lfo.start();
   snd.ressac = gw; snd.ressacLfo = lfoGain;
 }
@@ -13461,8 +13487,17 @@ window.addEventListener('pointerdown', initAudio);
 function audioOk() { return audio && audio.state === 'running' && snd.sfx; }
 function setMuted(m) {
   snd.muted = m;
-  if (snd.master) snd.master.gain.setTargetAtTime(m ? 0 : CONFIG.son.volumeGeneral, audio.currentTime, 0.03);
+  applyVolumes();
   if (save) { save.muet = m; writeSave(save); }
+}
+// v2-31 : les 3 volumes de l'écran Options (0 à 10) × les volumes de CONFIG.son.
+function soundOptions() { return (save && save.options) || CONFIG.son.optionsDepart; }
+function applyVolumes() {
+  if (!snd.master) return;
+  const S = CONFIG.son, O = soundOptions(), t = audio.currentTime;
+  snd.master.gain.setTargetAtTime(snd.muted ? 0 : S.volumeGeneral * O.general / 10, t, 0.03);
+  snd.sfx.gain.setTargetAtTime(S.volumeBruitages * O.bruitages / 10, t, 0.03);
+  snd.amb.gain.setTargetAtTime(S.volumeAmbiance * O.ambiance / 10, t, 0.03);
 }
 
 // Une note : fréquence (Hz), durée (s), forme, volume, départ retardé (s), fréquence d'arrivée (glissando).
@@ -13590,8 +13625,8 @@ const sons = {
   // Le clapot : un petit « floc » d'eau, de hauteur au hasard, qui glisse un peu vers le grave.
   floc: (vol) => {
     const C = CONFIG.son.clapot, f = aBetween(C.frequenceMin, C.frequenceMax);
-    swoosh(aBetween(0.12, 0.35), f, f * 0.7, aBetween(1.2, 3), vol, aBetween(0.02, 0.05));
-    if (aRand() < 0.2) tone(aBetween(700, 1000), 0.05, 'sine', vol * 0.25, 0, 400);
+    swoosh(aBetween(0.12, 0.35), f, f * 0.7, aBetween(1.2, 3), vol, aBetween(0.02, 0.05), 0, 'bandpass', snd.amb);   // v2-31 : ambiance
+    if (aRand() < 0.2) tone(aBetween(700, 1000), 0.05, 'sine', vol * 0.25, 0, 400, snd.amb);
   },
   // Oiseaux (dessinés d'après leurs vrais cris : mouette rieuse et goéland « kiaou », canard colvert « coin », cygne tuberculé
   // qui souffle et siffle quand on s'approche, grèbe huppé « kek-kek » et « rrah »).
@@ -13631,11 +13666,11 @@ function updateGlideSound(mute) {
     const src = audio.createBufferSource(); src.buffer = snd.noise; src.loop = true;
     const filter = audio.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 0.8;
     const gain = audio.createGain(); gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(snd.master); src.start();
+    src.connect(filter).connect(gain).connect(snd.amb); src.start();   // v2-31 : le vent de la glisse = ambiance
     const src2 = audio.createBufferSource(); src2.buffer = snd.noise; src2.loop = true;
     const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = V.frequence; lp.Q.value = 0.7;
     const wave = audio.createGain(); wave.gain.value = 0;
-    src2.connect(lp).connect(wave).connect(snd.sfx); src2.start(0.7);
+    src2.connect(lp).connect(wave).connect(snd.amb); src2.start(0.7);
     glideSound = { filter, gain, wave };
   }
   const kmh = !mute && !document.hidden && rider.state === 'vol' ? rider.speed * 3.6 : 0;
@@ -13795,7 +13830,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -13822,6 +13857,9 @@ function fillSave(data) {
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
+  // v2-31 : volumes de l'écran Options, entre 0 et 10
+  s.options = {};
+  for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
   s.tour = 8;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8
   const Ch = CONFIG.choixPerso, j = s.joueur;   // valeurs hors limites (réglages changés entre deux versions) : on corrige
   j.peau = j.peau % Ch.peaux.length; j.tenue = j.tenue % Ch.tenues.length; j.planche = j.planche % Ch.planches.length;

@@ -98,7 +98,7 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 – Son : **pas de musique** (Sam, 10.12.2026, v2-27). Bruitages : ponton (pas, appel, planche qui claque), pompes, vagues (ressac selon le lieu, clapot, souffle sur la vague, coup du sillage), oiseaux là où il y en a (lac, Annecy), bateaux (moteur, étrave, Doppler), chutes (toi et adversaires proches), applaudissements. **v2-29 (Sam, 10.12.2026 : « enlève tous les bips, ne garde que des sons naturels »)** : plus de bips (compte à rebours, départ, bouées, menus, fanfare, klaxon, « toc » du rythme), `CONFIG.son.bips = false`. Chutes, oiseaux et applaudissements gardés en attendant sa réponse. Les bruits des autres viennent de leur place (`spot`). Réglages dans `CONFIG.son`.
 
-– Écrans : accueil, création du personnage, choix de la course, course, podium.
+– Écrans : accueil, création du personnage, choix de la course, course, podium. **Options (v2-31 à v2-33, Sam du 10.12.2026)** : depuis l'accueil et la pause (`game.sub = 'options'`) : volumes Général, Bruitages, Ambiance (0 à 10, `save.options`), son coupé.
 
 – Affichage en course : chrono, position, vies, vitesse, aide au rythme (salves), jauge de hauteur du foil, jauge d'énergie, flèche vers la bouée suivante.
 
