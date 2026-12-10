@@ -285,7 +285,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-35 Bateaux réalistes – 10.12.2026',
+  version: 'V2 v2-36 Noix tortues raies réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -311,6 +311,10 @@ const CONFIG = {
   //   ligneEau : hauteur de la ligne de flottaison dans le dessin du bateau (m) ; mouille : bande mouillée, plus sombre et brillante, jusqu'à « mouille » m au-dessus
   //   salissure : fine ligne verdâtre juste au-dessus de l'eau (0 = aucune)
   //   reflets : la lumière du soleil renvoyée par les vagues danse sur le bas de la coque (0 = aucun) ; hauteurReflets : jusqu'à quelle hauteur (m)
+  // v2-36 : noix de coco, tortues et raies « à l'image de la mer » (formes, carapace, écailles, taches, peau mouillée).
+  // Les formes existantes sont remodelées et peintes par la carte graphique : aucun objet en plus, les courses ne changent pas.
+  //   fibres : bourre de la noix de coco (0 = lisse) ; ecailles : écailles de la peau des tortues ; brillance : peau et carapace mouillées (0 = mat)
+  animauxRealistes: { actif: true, fibres: 0.45, ecailles: 0.6, brillance: 0.6 },
   bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
@@ -2487,6 +2491,29 @@ function makeCheckerTexture() {
   for (let x = 0; x < 6; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); }
   return canvasTexture(c);
 }
+// v2-36 : peinture des animaux par la carte graphique (position dans la forme → couleur). vPos = point de la forme.
+function animalShader(m, key, pars, colorCode, roughCode = '') {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uAR = { value: new THREE.Vector3(CONFIG.animauxRealistes.fibres, CONFIG.animauxRealistes.ecailles, CONFIG.animauxRealistes.brillance) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vPos; uniform vec3 uAR;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      ${pars}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + colorCode)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + roughCode);
+  };
+  m.customProgramCacheKey = () => key;
+}
+const SKIN_SCALES_GLSL = `
+  vec3 scalesColor(vec3 p, float k, vec3 base) {      // écailles en quinconce : centre sombre, bord clair
+    vec2 q = vec2(p.x, p.z) * k; q.y += 0.5 * floor(q.x);
+    vec2 g = fract(q) - 0.5; vec2 id = floor(q);
+    float e = smoothstep(0.30, 0.48, max(abs(g.x) * 1.15, abs(g.y)));
+    vec3 c = base * (0.75 + 0.5 * h21(id));
+    return mix(c, vec3(0.55, 0.50, 0.34), e * 0.45);
+  }`;
 function makeShellTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
@@ -2506,28 +2533,94 @@ function makeShellTexture() {
 }
 function makeRaySpotsTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  const AR = CONFIG.animauxRealistes.actif, S = AR ? 256 : 128;
+  c.width = c.height = S;
   const g = c.getContext('2d');
-  g.fillStyle = '#4a5a68'; g.fillRect(0, 0, 128, 128);
   const rnd = mulberry32(5);
-  g.fillStyle = '#e8eef2';
-  for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 3 + rnd() * 4, 0, Math.PI * 2); g.fill(); }
+  if (!AR) {
+    g.fillStyle = '#4a5a68'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#e8eef2';
+    for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 3 + rnd() * 4, 0, Math.PI * 2); g.fill(); }
+    return canvasTexture(c, true);
+  }
+  // v2-36 : raie léopard (aigle de mer tacheté) : dos bleu-gris foncé, nombreuses taches blanches, quelques anneaux, grain de peau.
+  const grd = g.createLinearGradient(0, 0, S, S);
+  grd.addColorStop(0, '#4a5e70'); grd.addColorStop(0.5, '#556a7b'); grd.addColorStop(1, '#45586a');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '120,140,160'},0.06)`; g.fillRect(rnd() * S, rnd() * S, 2, 2); }
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 5.5;
+    if (rnd() < 0.18) { g.strokeStyle = '#dfe7ec'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.stroke(); }
+    else { g.fillStyle = rnd() < 0.3 ? '#c9d6de' : '#eef3f5'; g.beginPath(); g.ellipse(x, y, r, r * (0.75 + rnd() * 0.3), rnd() * 3, 0, Math.PI * 2); g.fill(); }
+  }
   return canvasTexture(c, true);
 }
 
+// v2-36 : remodèle une forme existante point par point (sans créer d'objet), puis recalcule l'ombrage.
+function deform(geo, fn) {
+  const pa = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); fn(v); pa.setXYZ(i, v.x, v.y, v.z); }
+  geo.computeVertexNormals();
+  return geo;
+}
 function makeTurtle(shellTex) {
-  const g = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 14), new THREE.MeshStandardMaterial({ map: shellTex, roughness: 0.6 }));
+  const g = new THREE.Group(), AR = CONFIG.animauxRealistes.actif;
+  // v2-36 : tortue verte. Carapace en cœur (large devant, pointue derrière), bord aplati, plastron clair dessous.
+  const shellGeo = new THREE.SphereGeometry(0.5, AR ? 40 : 24, AR ? 24 : 14);
+  if (AR) deform(shellGeo, (v) => {
+    const t = v.x / 0.5;                                   // -1 arrière → 1 avant
+    v.z *= 1 - 0.22 * Math.max(0, -t) * Math.max(0, -t);   // arrière plus étroit
+    v.x *= 1 + 0.06 * Math.max(0, -t);                     // pointe arrière
+    if (v.y < 0) v.y *= 0.35;                              // dessous plat
+    else v.y *= 0.85 + 0.15 * (1 - Math.min(1, Math.hypot(v.x / 0.5, v.z / 0.5)));   // dôme, bord fin
+  });
+  const shellMat = new THREE.MeshStandardMaterial({ map: shellTex, roughness: 0.6 });
+  if (AR) animalShader(shellMat, 'carapace-v2-36', `
+    vec3 scute(vec2 q, out float seam) {                  // q : -1..1 (x avant, y côté)
+      float r = length(vec2(q.x * 1.02, q.y * 1.08)); vec2 c; float id;
+      if (r > 0.84) { float a = atan(q.y, q.x) / 6.2832 * 24.0; float f = fract(a); id = floor(a) + 40.0;
+        seam = max(smoothstep(0.1, 0.0, f) + smoothstep(0.9, 1.0, f), smoothstep(0.87, 0.84, r) * 1.0); c = q * 0.92; }
+      else if (abs(q.y) < 0.26) { float u = (q.x + 1.0) * 2.5; float f = fract(u); id = floor(u);
+        seam = max(smoothstep(0.08, 0.0, f) + smoothstep(0.92, 1.0, f), smoothstep(0.235, 0.26, abs(q.y))); c = vec2(-1.0 + (id + 0.5) * 0.4, 0.0); }
+      else { float u = (q.x + 1.0) * 2.0 + 0.5; float f = fract(u); id = floor(u) + 10.0 * sign(q.y);
+        seam = max(smoothstep(0.07, 0.0, f) + smoothstep(0.93, 1.0, f), smoothstep(0.8, 0.84, r)); c = vec2(-1.0 + (floor(u) - 0.5 + 0.5) * 0.5, 0.55 * sign(q.y)); }
+      vec2 d = q - c; float ang = atan(d.y, d.x);
+      float streak = 0.5 + 0.5 * sin(ang * 9.0 + h21(vec2(id, 3.0)) * 6.0) * sin(ang * 4.0 + length(d) * 20.0);
+      vec3 olive = vec3(0.16, 0.12, 0.04), amber = vec3(0.55, 0.36, 0.10), dark = vec3(0.06, 0.045, 0.02);
+      vec3 col = mix(olive, amber, streak * smoothstep(0.0, 0.25, length(d)) * (0.6 + 0.4 * h21(vec2(id, 7.0))));
+      return mix(col, dark, clamp(seam, 0.0, 1.0) * 0.85);
+    }`, `
+    { float seam; vec2 q = vec2(vPos.x, vPos.z) / 0.5;
+      vec3 sc = scute(q, seam);
+      diffuseColor.rgb = vPos.y < -0.01 ? vec3(0.62, 0.55, 0.32) : sc; }`,
+    `roughnessFactor = mix(0.55, 0.22, uAR.z);`);
+  const shell = new THREE.Mesh(shellGeo, shellMat);
   shell.scale.set(1, 0.32, 0.78);
   const skin = new THREE.MeshStandardMaterial({ color: 0x8a8a5c, roughness: 0.7 });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 10), skin);
-  head.scale.set(1.4, 0.85, 0.9); head.position.set(0.58, 0.02, 0);
+  if (AR) animalShader(skin, 'peau-tortue-v2-36', SKIN_SCALES_GLSL, `
+    diffuseColor.rgb = mix(diffuseColor.rgb, scalesColor(vPos, 150.0, vec3(0.20, 0.18, 0.10)), uAR.y);
+    { float eye = smoothstep(0.016, 0.01, length(vec3(vPos.x - 0.07, vPos.y - 0.025, abs(vPos.z) - 0.06))) * step(0.5, vPos.x * 10.0 - 0.0) * step(0.0, abs(vPos.z) - 0.04);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), eye * step(0.055, vPos.x)); }`,
+    `roughnessFactor = mix(0.7, 0.3, uAR.z);`);
+  const headGeo = new THREE.SphereGeometry(0.11, AR ? 24 : 16, AR ? 16 : 10);
+  if (AR) deform(headGeo, (v) => {                         // tête : museau court en bec, front bombé
+    const f = Math.max(0, v.x / 0.11);
+    v.x *= 1 + 0.18 * f * f; v.y -= 0.025 * f * f * (v.y > 0 ? 0.6 : 1.2); v.z *= 1 - 0.25 * f * f;
+  });
+  const head = new THREE.Mesh(headGeo, skin);
+  head.scale.set(1.4, 0.85, 0.9); head.position.set(0.58, AR ? 0.06 : 0.02, 0);   // v2-36 : la tête sort un peu de l'eau pour respirer
   g.add(shell, head);
   const fins = [];
   for (const [x, z, len] of [[0.22, 0.3, 2.6], [0.22, -0.3, 2.6], [-0.36, 0.24, 1.4], [-0.36, -0.24, 1.4]]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, -0.02, z);
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), skin);
+    const finGeo = new THREE.SphereGeometry(0.1, AR ? 18 : 12, AR ? 10 : 8), sd = Math.sign(z);
+    if (AR) deform(finGeo, (v) => {                        // nageoire : fine, pointue, courbée vers l'arrière
+      const t = (v.z * sd + 0.1) / 0.2;                    // 0 à la base, 1 au bout
+      v.x = v.x * (1 - 0.55 * t) - 0.06 * t * t * (x > 0 ? 1 : 0.4);
+      v.y *= 1 - 0.4 * t;
+    });
+    const fin = new THREE.Mesh(finGeo, skin);
     fin.scale.set(0.75, 0.16, len);
     fin.position.z = Math.sign(z) * 0.1 * len * 0.9;
     pivot.add(fin); g.add(pivot);
@@ -2537,12 +2630,16 @@ function makeTurtle(shellTex) {
   return g;
 }
 function makeRay(spotTex) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), AR = CONFIG.animauxRealistes.actif;
   const mat = new THREE.MeshStandardMaterial({ map: spotTex, roughness: 0.5, side: THREE.DoubleSide });
+  // v2-36 : dessous blanc, dessus mouillé et brillant
+  if (AR) animalShader(mat, 'raie-v2-36', '', `{ vec3 nW = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.82, 0.82), smoothstep(-0.05, -0.35, nW.y)); }`, `roughnessFactor = mix(0.5, 0.18, uAR.z);`);
   const sh = new THREE.Shape();
   sh.moveTo(0.55, 0); sh.quadraticCurveTo(0.42, 0.62, -0.08, 1.0); sh.quadraticCurveTo(-0.22, 0.45, -0.5, 0); sh.lineTo(0.55, 0);
-  const wingGeo = new THREE.ShapeGeometry(sh, 16);
+  const wingGeo = new THREE.ShapeGeometry(sh, AR ? 32 : 16);
   wingGeo.rotateX(Math.PI / 2);                      // à plat, l'aile part vers +z
+  if (AR) deform(wingGeo, (v) => { v.y += 0.05 * (1 - v.z) * (1 - Math.abs(v.x)) - 0.06 * v.z * v.z; });   // épaisse à la base, bout qui retombe
   const wings = [];
   for (const side of [1, -1]) {
     const pivot = new THREE.Group();
@@ -2551,7 +2648,12 @@ function makeRay(spotTex) {
     pivot.add(new THREE.Mesh(wingGeo, mat));
     g.add(pivot); wings.push({ pivot, side });
   }
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), mat);
+  const bodyGeo = new THREE.SphereGeometry(0.3, AR ? 28 : 16, AR ? 16 : 10);
+  if (AR) deform(bodyGeo, (v) => {                         // tête en bec de canard qui dépasse devant, dos bombé
+    const f = Math.max(0, v.x / 0.3);
+    v.z *= 1 - 0.45 * Math.pow(f, 3); v.x *= 1 + 0.12 * Math.pow(f, 4); if (v.y > 0) v.y *= 1.25 - 0.4 * f * f;
+  });
+  const body = new THREE.Mesh(bodyGeo, mat);
   body.scale.set(1.8, 0.32, 0.6);
   const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.025, 1.4, 6), mat);
   tail.rotation.z = Math.PI / 2; tail.position.x = -1.15;
@@ -2724,10 +2826,29 @@ function createCourseObjects() {
   // Obstacles : une réserve d'objets, cachés tant qu'ils ne servent pas.
   const P = Object.values(CONFIG.parcours);
   const maxNoix = Math.max(...P.map(p => p.noix.length)), maxTortues = Math.max(...P.map(p => p.tortues.length)), maxRaies = Math.max(...P.map(p => p.raies.length));
-  const nutGeo = new THREE.SphereGeometry(0.14, 14, 10);
+  const AR = CONFIG.animauxRealistes.actif;
+  const nutGeo = new THREE.SphereGeometry(0.14, AR ? 28 : 14, AR ? 18 : 10);
+  // v2-36 : noix de coco dans sa bourre : allongée, 3 arêtes, un bout pointu, un bout plat (comme les vraies qui flottent)
+  if (AR) deform(nutGeo, (v) => {
+    const t = v.x / 0.14, th = Math.atan2(v.z, v.y);
+    const ridge = 1 + 0.07 * Math.cos(3 * th) * (1 - t * t);
+    v.y *= ridge; v.z *= ridge;
+    v.x *= 1.15 + (t > 0 ? 0.18 * t * t : -0.08 * t * t);
+    if (t > 0.6) { const k = 1 - 0.5 * (t - 0.6) / 0.4; v.y *= k; v.z *= k; }
+  });
   const TV = CONFIG.obstacles.tailleVisible || 1;
   nutGeo.scale(TV, 0.88 * TV, 0.95 * TV);
-  const nuts = new THREE.InstancedMesh(nutGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), Math.max(1, maxNoix * 3));
+  const nutMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 });
+  if (AR) animalShader(nutMat, 'noix-v2-36', '', `
+    { float green = step(diffuseColor.r * 1.05, diffuseColor.g);              // jeune noix verte : lisse ; vieille : bourre brune fibreuse
+      float th = atan(vPos.z, vPos.y);
+      float fib = 0.5 + 0.5 * sin(th * 70.0 + sin(vPos.x * 40.0) * 2.0 + h21(vec2(floor(th * 22.0), 1.0)) * 6.0);
+      float grain = h21(floor(vec2(vPos.x * 220.0, th * 60.0)));
+      diffuseColor.rgb *= mix(1.0, 0.7 + 0.45 * fib * (0.7 + 0.3 * grain), uAR.x * (1.0 - 0.75 * green));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.035, 0.02), smoothstep(0.88, 1.0, vPos.x / 0.2) * 0.8);   // bout sombre (tige)
+      nutGreen = green; }`, `roughnessFactor = mix(0.85, 0.35, max(nutGreen, uAR.z * 0.5));`);
+  if (AR) { const ob = nutMat.onBeforeCompile; nutMat.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vPos;', 'varying vec3 vPos; float nutGreen = 0.0;'); }; }
+  const nuts = new THREE.InstancedMesh(nutGeo, nutMat, Math.max(1, maxNoix * 3));
   const nutCol = new THREE.Color();
   for (let i = 0; i < nuts.count; i++) nuts.setColorAt(i, nutCol.set(i % 3 === 1 ? '#6b7a2a' : i % 3 === 2 ? '#5b4426' : '#4a3520'));
   nuts.frustumCulled = false; nuts.count = 0;

@@ -4767,7 +4767,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-35 Bateaux réalistes – 10.12.2026',
+  version: 'V2 v2-36 Noix tortues raies réalistes – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4793,6 +4793,10 @@ const CONFIG = {
   //   ligneEau : hauteur de la ligne de flottaison dans le dessin du bateau (m) ; mouille : bande mouillée, plus sombre et brillante, jusqu'à « mouille » m au-dessus
   //   salissure : fine ligne verdâtre juste au-dessus de l'eau (0 = aucune)
   //   reflets : la lumière du soleil renvoyée par les vagues danse sur le bas de la coque (0 = aucun) ; hauteurReflets : jusqu'à quelle hauteur (m)
+  // v2-36 : noix de coco, tortues et raies « à l'image de la mer » (formes, carapace, écailles, taches, peau mouillée).
+  // Les formes existantes sont remodelées et peintes par la carte graphique : aucun objet en plus, les courses ne changent pas.
+  //   fibres : bourre de la noix de coco (0 = lisse) ; ecailles : écailles de la peau des tortues ; brillance : peau et carapace mouillées (0 = mat)
+  animauxRealistes: { actif: true, fibres: 0.45, ecailles: 0.6, brillance: 0.6 },
   bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
@@ -5304,7 +5308,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -6969,6 +6973,29 @@ function makeCheckerTexture() {
   for (let x = 0; x < 6; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); }
   return canvasTexture(c);
 }
+// v2-36 : peinture des animaux par la carte graphique (position dans la forme → couleur). vPos = point de la forme.
+function animalShader(m, key, pars, colorCode, roughCode = '') {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uAR = { value: new THREE.Vector3(CONFIG.animauxRealistes.fibres, CONFIG.animauxRealistes.ecailles, CONFIG.animauxRealistes.brillance) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vPos; uniform vec3 uAR;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      ${pars}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + colorCode)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + roughCode);
+  };
+  m.customProgramCacheKey = () => key;
+}
+const SKIN_SCALES_GLSL = `
+  vec3 scalesColor(vec3 p, float k, vec3 base) {      // écailles en quinconce : centre sombre, bord clair
+    vec2 q = vec2(p.x, p.z) * k; q.y += 0.5 * floor(q.x);
+    vec2 g = fract(q) - 0.5; vec2 id = floor(q);
+    float e = smoothstep(0.30, 0.48, max(abs(g.x) * 1.15, abs(g.y)));
+    vec3 c = base * (0.75 + 0.5 * h21(id));
+    return mix(c, vec3(0.55, 0.50, 0.34), e * 0.45);
+  }`;
 function makeShellTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
@@ -6988,28 +7015,94 @@ function makeShellTexture() {
 }
 function makeRaySpotsTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  const AR = CONFIG.animauxRealistes.actif, S = AR ? 256 : 128;
+  c.width = c.height = S;
   const g = c.getContext('2d');
-  g.fillStyle = '#4a5a68'; g.fillRect(0, 0, 128, 128);
   const rnd = mulberry32(5);
-  g.fillStyle = '#e8eef2';
-  for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 3 + rnd() * 4, 0, Math.PI * 2); g.fill(); }
+  if (!AR) {
+    g.fillStyle = '#4a5a68'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#e8eef2';
+    for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 3 + rnd() * 4, 0, Math.PI * 2); g.fill(); }
+    return canvasTexture(c, true);
+  }
+  // v2-36 : raie léopard (aigle de mer tacheté) : dos bleu-gris foncé, nombreuses taches blanches, quelques anneaux, grain de peau.
+  const grd = g.createLinearGradient(0, 0, S, S);
+  grd.addColorStop(0, '#4a5e70'); grd.addColorStop(0.5, '#556a7b'); grd.addColorStop(1, '#45586a');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '120,140,160'},0.06)`; g.fillRect(rnd() * S, rnd() * S, 2, 2); }
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 5.5;
+    if (rnd() < 0.18) { g.strokeStyle = '#dfe7ec'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.stroke(); }
+    else { g.fillStyle = rnd() < 0.3 ? '#c9d6de' : '#eef3f5'; g.beginPath(); g.ellipse(x, y, r, r * (0.75 + rnd() * 0.3), rnd() * 3, 0, Math.PI * 2); g.fill(); }
+  }
   return canvasTexture(c, true);
 }
 
+// v2-36 : remodèle une forme existante point par point (sans créer d'objet), puis recalcule l'ombrage.
+function deform(geo, fn) {
+  const pa = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); fn(v); pa.setXYZ(i, v.x, v.y, v.z); }
+  geo.computeVertexNormals();
+  return geo;
+}
 function makeTurtle(shellTex) {
-  const g = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 14), new THREE.MeshStandardMaterial({ map: shellTex, roughness: 0.6 }));
+  const g = new THREE.Group(), AR = CONFIG.animauxRealistes.actif;
+  // v2-36 : tortue verte. Carapace en cœur (large devant, pointue derrière), bord aplati, plastron clair dessous.
+  const shellGeo = new THREE.SphereGeometry(0.5, AR ? 40 : 24, AR ? 24 : 14);
+  if (AR) deform(shellGeo, (v) => {
+    const t = v.x / 0.5;                                   // -1 arrière → 1 avant
+    v.z *= 1 - 0.22 * Math.max(0, -t) * Math.max(0, -t);   // arrière plus étroit
+    v.x *= 1 + 0.06 * Math.max(0, -t);                     // pointe arrière
+    if (v.y < 0) v.y *= 0.35;                              // dessous plat
+    else v.y *= 0.85 + 0.15 * (1 - Math.min(1, Math.hypot(v.x / 0.5, v.z / 0.5)));   // dôme, bord fin
+  });
+  const shellMat = new THREE.MeshStandardMaterial({ map: shellTex, roughness: 0.6 });
+  if (AR) animalShader(shellMat, 'carapace-v2-36', `
+    vec3 scute(vec2 q, out float seam) {                  // q : -1..1 (x avant, y côté)
+      float r = length(vec2(q.x * 1.02, q.y * 1.08)); vec2 c; float id;
+      if (r > 0.84) { float a = atan(q.y, q.x) / 6.2832 * 24.0; float f = fract(a); id = floor(a) + 40.0;
+        seam = max(smoothstep(0.1, 0.0, f) + smoothstep(0.9, 1.0, f), smoothstep(0.87, 0.84, r) * 1.0); c = q * 0.92; }
+      else if (abs(q.y) < 0.26) { float u = (q.x + 1.0) * 2.5; float f = fract(u); id = floor(u);
+        seam = max(smoothstep(0.08, 0.0, f) + smoothstep(0.92, 1.0, f), smoothstep(0.235, 0.26, abs(q.y))); c = vec2(-1.0 + (id + 0.5) * 0.4, 0.0); }
+      else { float u = (q.x + 1.0) * 2.0 + 0.5; float f = fract(u); id = floor(u) + 10.0 * sign(q.y);
+        seam = max(smoothstep(0.07, 0.0, f) + smoothstep(0.93, 1.0, f), smoothstep(0.8, 0.84, r)); c = vec2(-1.0 + (floor(u) - 0.5 + 0.5) * 0.5, 0.55 * sign(q.y)); }
+      vec2 d = q - c; float ang = atan(d.y, d.x);
+      float streak = 0.5 + 0.5 * sin(ang * 9.0 + h21(vec2(id, 3.0)) * 6.0) * sin(ang * 4.0 + length(d) * 20.0);
+      vec3 olive = vec3(0.16, 0.12, 0.04), amber = vec3(0.55, 0.36, 0.10), dark = vec3(0.06, 0.045, 0.02);
+      vec3 col = mix(olive, amber, streak * smoothstep(0.0, 0.25, length(d)) * (0.6 + 0.4 * h21(vec2(id, 7.0))));
+      return mix(col, dark, clamp(seam, 0.0, 1.0) * 0.85);
+    }`, `
+    { float seam; vec2 q = vec2(vPos.x, vPos.z) / 0.5;
+      vec3 sc = scute(q, seam);
+      diffuseColor.rgb = vPos.y < -0.01 ? vec3(0.62, 0.55, 0.32) : sc; }`,
+    `roughnessFactor = mix(0.55, 0.22, uAR.z);`);
+  const shell = new THREE.Mesh(shellGeo, shellMat);
   shell.scale.set(1, 0.32, 0.78);
   const skin = new THREE.MeshStandardMaterial({ color: 0x8a8a5c, roughness: 0.7 });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 10), skin);
-  head.scale.set(1.4, 0.85, 0.9); head.position.set(0.58, 0.02, 0);
+  if (AR) animalShader(skin, 'peau-tortue-v2-36', SKIN_SCALES_GLSL, `
+    diffuseColor.rgb = mix(diffuseColor.rgb, scalesColor(vPos, 150.0, vec3(0.20, 0.18, 0.10)), uAR.y);
+    { float eye = smoothstep(0.016, 0.01, length(vec3(vPos.x - 0.07, vPos.y - 0.025, abs(vPos.z) - 0.06))) * step(0.5, vPos.x * 10.0 - 0.0) * step(0.0, abs(vPos.z) - 0.04);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), eye * step(0.055, vPos.x)); }`,
+    `roughnessFactor = mix(0.7, 0.3, uAR.z);`);
+  const headGeo = new THREE.SphereGeometry(0.11, AR ? 24 : 16, AR ? 16 : 10);
+  if (AR) deform(headGeo, (v) => {                         // tête : museau court en bec, front bombé
+    const f = Math.max(0, v.x / 0.11);
+    v.x *= 1 + 0.18 * f * f; v.y -= 0.025 * f * f * (v.y > 0 ? 0.6 : 1.2); v.z *= 1 - 0.25 * f * f;
+  });
+  const head = new THREE.Mesh(headGeo, skin);
+  head.scale.set(1.4, 0.85, 0.9); head.position.set(0.58, AR ? 0.06 : 0.02, 0);   // v2-36 : la tête sort un peu de l'eau pour respirer
   g.add(shell, head);
   const fins = [];
   for (const [x, z, len] of [[0.22, 0.3, 2.6], [0.22, -0.3, 2.6], [-0.36, 0.24, 1.4], [-0.36, -0.24, 1.4]]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, -0.02, z);
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), skin);
+    const finGeo = new THREE.SphereGeometry(0.1, AR ? 18 : 12, AR ? 10 : 8), sd = Math.sign(z);
+    if (AR) deform(finGeo, (v) => {                        // nageoire : fine, pointue, courbée vers l'arrière
+      const t = (v.z * sd + 0.1) / 0.2;                    // 0 à la base, 1 au bout
+      v.x = v.x * (1 - 0.55 * t) - 0.06 * t * t * (x > 0 ? 1 : 0.4);
+      v.y *= 1 - 0.4 * t;
+    });
+    const fin = new THREE.Mesh(finGeo, skin);
     fin.scale.set(0.75, 0.16, len);
     fin.position.z = Math.sign(z) * 0.1 * len * 0.9;
     pivot.add(fin); g.add(pivot);
@@ -7019,12 +7112,16 @@ function makeTurtle(shellTex) {
   return g;
 }
 function makeRay(spotTex) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), AR = CONFIG.animauxRealistes.actif;
   const mat = new THREE.MeshStandardMaterial({ map: spotTex, roughness: 0.5, side: THREE.DoubleSide });
+  // v2-36 : dessous blanc, dessus mouillé et brillant
+  if (AR) animalShader(mat, 'raie-v2-36', '', `{ vec3 nW = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.82, 0.82), smoothstep(-0.05, -0.35, nW.y)); }`, `roughnessFactor = mix(0.5, 0.18, uAR.z);`);
   const sh = new THREE.Shape();
   sh.moveTo(0.55, 0); sh.quadraticCurveTo(0.42, 0.62, -0.08, 1.0); sh.quadraticCurveTo(-0.22, 0.45, -0.5, 0); sh.lineTo(0.55, 0);
-  const wingGeo = new THREE.ShapeGeometry(sh, 16);
+  const wingGeo = new THREE.ShapeGeometry(sh, AR ? 32 : 16);
   wingGeo.rotateX(Math.PI / 2);                      // à plat, l'aile part vers +z
+  if (AR) deform(wingGeo, (v) => { v.y += 0.05 * (1 - v.z) * (1 - Math.abs(v.x)) - 0.06 * v.z * v.z; });   // épaisse à la base, bout qui retombe
   const wings = [];
   for (const side of [1, -1]) {
     const pivot = new THREE.Group();
@@ -7033,7 +7130,12 @@ function makeRay(spotTex) {
     pivot.add(new THREE.Mesh(wingGeo, mat));
     g.add(pivot); wings.push({ pivot, side });
   }
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), mat);
+  const bodyGeo = new THREE.SphereGeometry(0.3, AR ? 28 : 16, AR ? 16 : 10);
+  if (AR) deform(bodyGeo, (v) => {                         // tête en bec de canard qui dépasse devant, dos bombé
+    const f = Math.max(0, v.x / 0.3);
+    v.z *= 1 - 0.45 * Math.pow(f, 3); v.x *= 1 + 0.12 * Math.pow(f, 4); if (v.y > 0) v.y *= 1.25 - 0.4 * f * f;
+  });
+  const body = new THREE.Mesh(bodyGeo, mat);
   body.scale.set(1.8, 0.32, 0.6);
   const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.025, 1.4, 6), mat);
   tail.rotation.z = Math.PI / 2; tail.position.x = -1.15;
@@ -7206,10 +7308,29 @@ function createCourseObjects() {
   // Obstacles : une réserve d'objets, cachés tant qu'ils ne servent pas.
   const P = Object.values(CONFIG.parcours);
   const maxNoix = Math.max(...P.map(p => p.noix.length)), maxTortues = Math.max(...P.map(p => p.tortues.length)), maxRaies = Math.max(...P.map(p => p.raies.length));
-  const nutGeo = new THREE.SphereGeometry(0.14, 14, 10);
+  const AR = CONFIG.animauxRealistes.actif;
+  const nutGeo = new THREE.SphereGeometry(0.14, AR ? 28 : 14, AR ? 18 : 10);
+  // v2-36 : noix de coco dans sa bourre : allongée, 3 arêtes, un bout pointu, un bout plat (comme les vraies qui flottent)
+  if (AR) deform(nutGeo, (v) => {
+    const t = v.x / 0.14, th = Math.atan2(v.z, v.y);
+    const ridge = 1 + 0.07 * Math.cos(3 * th) * (1 - t * t);
+    v.y *= ridge; v.z *= ridge;
+    v.x *= 1.15 + (t > 0 ? 0.18 * t * t : -0.08 * t * t);
+    if (t > 0.6) { const k = 1 - 0.5 * (t - 0.6) / 0.4; v.y *= k; v.z *= k; }
+  });
   const TV = CONFIG.obstacles.tailleVisible || 1;
   nutGeo.scale(TV, 0.88 * TV, 0.95 * TV);
-  const nuts = new THREE.InstancedMesh(nutGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), Math.max(1, maxNoix * 3));
+  const nutMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 });
+  if (AR) animalShader(nutMat, 'noix-v2-36', '', `
+    { float green = step(diffuseColor.r * 1.05, diffuseColor.g);              // jeune noix verte : lisse ; vieille : bourre brune fibreuse
+      float th = atan(vPos.z, vPos.y);
+      float fib = 0.5 + 0.5 * sin(th * 70.0 + sin(vPos.x * 40.0) * 2.0 + h21(vec2(floor(th * 22.0), 1.0)) * 6.0);
+      float grain = h21(floor(vec2(vPos.x * 220.0, th * 60.0)));
+      diffuseColor.rgb *= mix(1.0, 0.7 + 0.45 * fib * (0.7 + 0.3 * grain), uAR.x * (1.0 - 0.75 * green));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.035, 0.02), smoothstep(0.88, 1.0, vPos.x / 0.2) * 0.8);   // bout sombre (tige)
+      nutGreen = green; }`, `roughnessFactor = mix(0.85, 0.35, max(nutGreen, uAR.z * 0.5));`);
+  if (AR) { const ob = nutMat.onBeforeCompile; nutMat.onBeforeCompile = (sh) => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vPos;', 'varying vec3 vPos; float nutGreen = 0.0;'); }; }
+  const nuts = new THREE.InstancedMesh(nutGeo, nutMat, Math.max(1, maxNoix * 3));
   const nutCol = new THREE.Color();
   for (let i = 0; i < nuts.count; i++) nuts.setColorAt(i, nutCol.set(i % 3 === 1 ? '#6b7a2a' : i % 3 === 2 ? '#5b4426' : '#4a3520'));
   nuts.frustumCulled = false; nuts.count = 0;
@@ -14574,6 +14695,172 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
+  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>
