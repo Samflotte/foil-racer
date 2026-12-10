@@ -21,7 +21,14 @@ if (/<\/script/i.test(three)) {
   throw new Error('three.min.js contient « </script » : il casserait la page');
 }
 
-const sortie = jeu.replace(REPERE, () => `<script>\n${three}\n</script>`);
+let sortie = jeu.replace(REPERE, () => `<script>\n${three}\n</script>`);
+
+// v2-38 : l'image de l'accueil peint (src/accueil-fond.jpg) est rangée dans le fichier, pour marcher sans internet.
+const REPERE_IMAGE = '%%IMAGE_ACCUEIL%%';
+if (sortie.includes(REPERE_IMAGE)) {
+  const image = readFileSync(join(racine, 'src', 'accueil-fond.jpg')).toString('base64');
+  sortie = sortie.replace(REPERE_IMAGE, () => `data:image/jpeg;base64,${image}`);
+}
 
 // Contrôle « hors ligne » : aucune ressource externe chargée par la page.
 const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?:/i, /@import/i];

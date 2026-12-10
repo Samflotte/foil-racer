@@ -143,6 +143,45 @@
   #ecran h2 { margin: 10px 0 12px; font-size: 26px; text-align: center; }
   #ecran p { margin: 6px 0; text-align: center; }
   #ecran .sous-titre { opacity: .85; margin-top: 2px; }
+  #ecran .logo-accueil { max-width: 100%; margin: -8px auto -4px; }   /* v2-38 */
+  #ecran .logo-accueil svg { display: block; width: 100%; height: auto; }
+  /* v2-38 : accueil peint (image de Sam en fond, boutons du jeu posés sur les boutons peints) */
+  #ecran.accueil-peint { background: #0b4f7a; }
+  #ecran.accueil-peint .carte { position: absolute; inset: 0; width: auto; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0;
+                                background: none; overflow: hidden; }
+  .scene-accueil { --w: max(100vw, calc(100vh * 1.7768)); --h: calc(var(--w) * 0.5628); position: absolute; left: 0;
+                   top: max(calc(100vh - var(--h)), calc(var(--h) * -0.045)); width: var(--w); height: var(--h);
+                   background-size: 100% 100%; container-type: inline-size; }
+  .sous-titre-peint { position: absolute; left: 14.05%; top: 29.4%; transform: rotate(-2.95deg); transform-origin: left center; white-space: nowrap;
+                      font: italic 800 1.8cqw/1 'Segoe UI', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff;
+                      text-shadow: 0 .15cqw .4cqw rgba(0, 30, 60, .55); }
+  #ecran .bouton-peint { position: absolute; display: flex; justify-content: flex-start; align-items: center; gap: 2.2cqw; padding: 0 0 0 3cqw; cursor: pointer;
+                  border: 0; border-radius: 0; opacity: 1;
+                  clip-path: polygon(4.5% 0, 100% 0, 95.5% 100%, 0 100%); background: #3ee0e8;
+                  font: italic 800 1.65cqw 'Segoe UI', Arial, sans-serif; text-transform: uppercase; color: #fff; letter-spacing: .03em; white-space: nowrap; }
+  #ecran .bouton-peint::before { content: ''; position: absolute; inset: .17cqw; z-index: -1; clip-path: inherit;
+                          background: linear-gradient(180deg, #13466b, #0a2c48 70%, #08243c); }
+  #ecran .bouton-peint { isolation: isolate; }
+  #ecran .bouton-peint svg { width: 2.4cqw; height: 2.4cqw; flex: none; fill: currentColor; }
+  #ecran .bouton-peint.premier { font-size: 2.2cqw; }
+  #ecran .bouton-peint.premier svg { width: 2.8cqw; height: 2.8cqw; }
+  #ecran .bouton-peint.sel { color: #082c44; }
+  #ecran .bouton-peint.sel::before { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); }
+  #ecran .bouton-peint.off { color: rgba(255,255,255,.55); opacity: 1; }
+  #ecran .bouton-peint:hover { background: #3ee0e8; }
+  #ecran .bouton-peint.sel.off { color: rgba(8,44,68,.6); }
+  #ecran .bouton-peint:hover:not(.sel)::before { background: linear-gradient(180deg, #1b5a85, #0e3a5c); }
+  .badge-etoiles { position: fixed; top: 4vh; right: 2.4vw; display: flex; align-items: center; gap: 14px; padding: 10px 34px 10px 28px;
+                   clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); background: rgba(8, 36, 60, .88);
+                   font: italic 800 clamp(15px, 1.35vw, 26px) 'Segoe UI', Arial, sans-serif; color: #fff; text-transform: uppercase; }
+  .badge-etoiles .etoile { color: #ffd23f; font-size: 1.9em; font-style: normal; line-height: 1; }
+  .badge-etoiles b { display: block; color: #ffd23f; font-size: 1.35em; text-transform: none; }
+  .pied-accueil { position: fixed; right: 1.6vw; bottom: 1.4vh; max-width: 44vw; padding: 6px 12px; border-radius: 8px;
+                  background: rgba(6, 30, 44, .62); text-align: right; }
+  #ecran .pied-accueil .info { margin: 0; text-align: right; }
+  #ecran .pied-accueil .version { text-align: right; margin-top: 3px; }
+  #ecran .pied-accueil .alerte { text-align: right; margin: 0 0 4px; }
+
   #ecran .petit, #ecran .info.petit { font-size: 13px; opacity: .9; }
   #ecran .gros { font-size: 22px; }
   #ecran .alerte { color: #ffd27a; font-weight: 600; }
@@ -285,7 +324,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-37 Oiseaux et bois flotté réalistes – 10.12.2026',
+  version: 'V2 v2-38 Nouvelle page d accueil – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -318,6 +357,15 @@ const CONFIG = {
   // v2-37 : oiseaux (cygnes, canards, mouettes, grèbes), bois flotté et bouées d'amarrage du lac et d'Annecy.
   //   plumes : dessin des plumes (0 = uni) ; ecorce : fentes de l'écorce ; mouille : bas du corps mouillé et plus sombre au ras de l'eau
   oiseauxRealistes: { actif: true, plumes: 0.35, ecorce: 0.7, mouille: 0.6 },
+  // v2-38 (Sam, 10.12.2026) : logo de la page d'accueil, inspiré de la photo d'un foiler qui saute, dessiné par le code (aucune image).
+  // actif false = ancien titre écrit « FOIL RACER » ; largeur en pixels à l'écran. Il sert aussi d'icône d'onglet et de titre
+  // aux écrans Options, Touches et « Tout effacer » ouverts depuis l'accueil.
+  logo: { actif: true, largeur: 400, largeurMenus: 300 },
+  // v2-38 (Sam, 10.12.2026, « toutes tes recos ») : page d'accueil peinte, d'après l'image envoyée par Sam (src/accueil-fond.jpg,
+  // rangée dans le fichier par outils/assembler.mjs). Le sous-titre anglais et le « meilleur score » peints ont été effacés de l'image :
+  // le jeu les écrit en français. Boutons : Jouer (course libre), Carrière, Garage, Mon personnage, Options (« Effacer » est dans Options).
+  // actif false = ancien accueil (carte à gauche sur le lagon en 3D).
+  accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil' },
   bateauxRealistes: { actif: true, vernis: 0.8, ligneEau: 0.15, mouille: 0.3, salissure: 0.5, reflets: 5, hauteurReflets: 1.2 },
 
   // 1v : résolution automatique. Si la carte graphique met plus de « gpuMax » ms par image, l'image devient un peu moins
@@ -8770,9 +8818,19 @@ function screenRows() {
   if (game.sub === 'options') return optionsRows();   // v2-31 : depuis l'accueil ou la pause
   if (game.sub === 'touches') return touchesRows();   // v2-33
   if (s === 'accueil' && game.sub === 'effacer') return [
-    { label: 'Non, tout garder', action: () => { game.sub = ''; game.row = 0; } },
+    { label: 'Non, tout garder', action: () => { if (paintedOn()) { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'effacer'); } else { game.sub = ''; game.row = 0; } } },
     { label: 'Oui, tout effacer', action: eraseSave },
   ];
+  if (s === 'accueil' && paintedOn()) {   // v2-38 : les 5 boutons de l'accueil peint
+    const open = save.debloque.lac1, go = (to) => () => { if (j.pseudo) showScreen(to); else { game.apresPerso = to; showScreen('perso'); } };
+    return [
+      { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
+      ...(CONFIG.carriere.actif ? [{ id: 'carriere', icone: open ? 'coupe' : 'cadenas', label: 'Carrière', off: !open, action: go('carriere') }] : []),
+      ...(CONFIG.garage.actif ? [{ icone: 'garage', label: 'Garage', action: () => showScreen('garage') }] : []),
+      { icone: 'perso', label: 'Mon personnage', action: () => { game.apresPerso = 'accueil'; showScreen('perso'); } },
+      { icone: 'options', label: 'Options', action: openOptions },
+    ];
+  }
   if (s === 'accueil') return [
     // v2-12 (R23) : « Carrière » (les championnats, sur la carte des îles) et « Course libre » (pour s'entraîner ou battre un record).
     // Tant que l'entraînement n'est pas fini, la carrière est fermée et la course libre passe en premier.
@@ -8867,6 +8925,7 @@ function optionsRows() {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
     { id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } },   // v2-33
+    ...(game.screen === 'accueil' && paintedOn() ? [{ id: 'effacer', label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } }] : []),   // v2-38
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
   ];
 }
@@ -8920,16 +8979,125 @@ function captureKey(code, key) {
   else game.keyMsg = `${a.nom} : ${esc(T[id].nom)}.`;
   writeSave(save); rebuildKeyRemap(); sons.valide(); renderScreen();
 }
+// v2-38 : logo de l'accueil (Sam, 10.12.2026). Un foiler accroupi qui saute, bras avant tendu, l'autre main sur la planche,
+// nez de la planche en l'air, mât + aile + stabilisateur hors de l'eau, gerbe dessous, devant un soleil orangé.
+// Dessin 100 % original fait par le code (SVG dans la page) : ni photo, ni image, ni police téléchargée.
+function logoSvg(opts) {
+  opts = opts || {};
+  const ink = '#06202f', tq = '#7ff3e6', tq2 = '#2fc6c9';
+  // Planche inclinée nez en l'air (vers la droite), mât perpendiculaire.
+  const L = (pts) => pts.map(p => p.join(',')).join(' ');
+  const limb = (pts, w) => `<polyline points="${L(pts)}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const emblem = `
+  <defs>
+    <linearGradient id="lgSun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+    <linearGradient id="lgSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${tq}"/><stop offset="1" stop-color="#0e7f95"/>
+    </linearGradient>
+    <clipPath id="lgDisc"><circle cx="100" cy="100" r="86"/></clipPath>
+  </defs>
+  <circle cx="100" cy="100" r="92" fill="${ink}"/>
+  <g clip-path="url(#lgDisc)">
+    <rect x="0" y="0" width="200" height="200" fill="url(#lgSun)"/>
+    <path d="M0 168 Q25 160 50 168 T100 168 T150 168 T200 168 V200 H0 Z" fill="url(#lgSea)"/>
+    <path d="M10 174 Q30 168 50 174 T90 174" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M118 182 Q138 176 158 182 T196 182" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- gerbe d'eau sous l'aile -->
+    <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-opacity=".9">
+      <path d="M104 168 Q100 156 92 150" stroke-width="2.4"/><path d="M110 168 Q110 154 106 144" stroke-width="2.4"/>
+      <path d="M116 168 Q120 156 128 150" stroke-width="2.4"/><path d="M98 168 Q92 162 84 160" stroke-width="1.8"/>
+      <path d="M122 168 Q130 162 138 161" stroke-width="1.8"/>
+    </g>
+    <ellipse cx="110" cy="169" rx="20" ry="3.5" fill="#ffffff" fill-opacity=".85"/>
+    <circle cx="90" cy="145" r="2" fill="#fff"/><circle cx="104" cy="138" r="2.4" fill="#fff"/><circle cx="131" cy="144" r="2" fill="#fff"/>
+    <circle cx="140" cy="154" r="1.5" fill="#fff"/><circle cx="80" cy="154" r="1.5" fill="#fff"/><circle cx="116" cy="140" r="1.6" fill="#fff"/>
+  </g>
+  <g transform="translate(0 -6) rotate(-5 100 112)">
+  <!-- foil : mât, fuselage, aile avant, stabilisateur -->
+  <g fill="${ink}">
+    <polygon points="96,115 102,113 113,157 107,159"/>
+    <polygon points="83,163 132,150 133,154 84,167"/>
+    <path d="M118 154 Q121 146 138 145 Q152 144 156 147 Q150 152 138 154 Q126 157 118 156 Z"/>
+    <path d="M85 164 Q78 158 72 160 Q77 167 88 167 Z"/>
+  </g>
+  <!-- planche -->
+  <path d="M46 131 Q43 124 52 121 L146 96 Q156 93 158 98 Q159 104 149 107 L56 132 Q48 135 46 131 Z" fill="${ink}"/>
+  <path d="M58 126 L146 102" stroke="${tq}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+  <!-- coureur accroupi : jambe arrière, jambe avant, buste, bras avant tendu, main qui attrape le bord de la planche -->
+  ${limb([[72,119],[101,106],[86,96]], 11)}
+  ${limb([[116,108],[125,80],[88,94]], 12)}
+  ${limb([[87,95],[106,67]], 16)}
+  ${limb([[105,69],[130,67],[156,66]], 7.5)}
+  ${limb([[104,70],[124,88],[138,100]], 7)}
+  <circle cx="114" cy="50" r="9.5" fill="${ink}"/>
+  <path d="M107 43 Q112 35 123 40 Q114 39 110 45 Q103 47 95 44 Q102 48 107 43 Z" fill="${ink}"/>
+  </g>
+  <!-- traits de vitesse -->
+  <g stroke="${ink}" stroke-width="3" stroke-linecap="round">
+    <line x1="10" y1="82" x2="36" y2="82"/><line x1="4" y1="96" x2="40" y2="96"/><line x1="14" y1="110" x2="34" y2="110"/>
+  </g>`;
+  if (opts.seul) return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${emblem}</svg>`;
+  return `<svg viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foil Racer">
+  ${emblem}
+  <g font-family="'Arial Black','Segoe UI Black','Helvetica Neue',Arial,sans-serif" font-weight="900" font-style="italic">
+    <text x="208" y="104" font-size="78" fill="#ffffff" letter-spacing="2">FOIL</text>
+    <text x="232" y="176" font-size="78" fill="${tq}" letter-spacing="2">RACER</text>
+  </g>
+  <path d="M212 120 H520" stroke="url(#lgSun)" stroke-width="6" stroke-linecap="round"/>
+</svg>`;
+}
+// v2-38 : image de fond de l'accueil peint. L'assembleur remplace le repère par l'image (data:image/jpeg;base64,…) ;
+// sans elle (src/jeu.html ouvert tel quel), l'ancien accueil reste.
+const ACCUEIL_FOND = '%%IMAGE_ACCUEIL%%';
+// v2-38 : le logo rond sert aussi d'icône à l'onglet du navigateur (dessin du code, pas de fichier).
+if (CONFIG.logo.actif) { const ic = document.createElement('link'); ic.rel = 'icon'; ic.href = 'data:image/svg+xml,' + encodeURIComponent(logoSvg({ seul: true })); document.head.appendChild(ic); }
+function paintedOn() { return CONFIG.accueilPeint.actif && ACCUEIL_FOND.startsWith('data:'); }
+function paintedHome() { return paintedOn() && game.screen === 'accueil' && !game.sub; }
+// Petites icônes blanches des boutons (comme sur l'image de Sam).
+const HOME_ICONS = {
+  jouer: '<svg viewBox="0 0 24 24"><path d="M6 3.5 21 12 6 20.5Z"/></svg>',
+  coupe: '<svg viewBox="0 0 24 24"><path d="M6 2h12v2h4v3a5 5 0 0 1-5 5h-.4A6 6 0 0 1 13 15v3h4v4H7v-4h4v-3a6 6 0 0 1-3.6-3H7a5 5 0 0 1-5-5V4h4Zm-2 4v1a3 3 0 0 0 2.4 2.9A8 8 0 0 1 6 8V6Zm16 0h-2v2a8 8 0 0 1-.4 1.9A3 3 0 0 0 20 7Z"/></svg>',
+  cadenas: '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10Zm2 0h6V7a3 3 0 0 0-6 0Z"/></svg>',
+  garage: '<svg viewBox="0 0 24 24"><path d="M12 2 23 8v2h-2v12H3V10H1V8Zm-7 10v10h14V12Zm2 2h10v2H7Zm0 3.5h10v2H7Z"/></svg>',
+  perso: '<svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="4.5"/><path d="M3 22a9 9 0 0 1 18 0Z"/></svg>',
+  options: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="4.6" stroke-dasharray="3.2 3.24"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>',
+};
+// Place des 5 boutons peints sur l'image (en pixels de l'image 1672 × 941) : les vrais boutons les recouvrent un peu plus grand.
+const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
+function paintedHomeHtml() {
+  const j = save.joueur, n = starsOf();
+  const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue !';
+  const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
+    : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
+  const buttons = rows.map((r, i) => {
+    const [x, y, w, h] = HOME_SLOTS[Math.min(i, HOME_SLOTS.length - 1)];
+    const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
+    const cls = `ligne-menu bouton-peint${i === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
+    return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
+  }).join('');
+  return `<div class="scene-accueil" style="background-image:url(${ACCUEIL_FOND})">
+    <div class="sous-titre-peint">${esc(CONFIG.accueilPeint.sousTitre)}</div>${buttons}</div>
+    <div class="badge-etoiles"><span class="etoile">★</span><div>${hello}<b>${n} étoile${n > 1 ? 's' : ''}</b></div></div>
+    <div class="pied-accueil">${warn}${screenFooter()}</div>`;
+}
+// Titre de l'accueil : le logo (v2-38) ou l'ancien titre écrit.
+function titleHtml(w) {
+  if (!CONFIG.logo.actif) return '<h1>FOIL <span>RACER</span></h1>';
+  return `<div class="logo-accueil" style="width:${w || CONFIG.logo.largeur}px">${logoSvg()}</div>`;
+}
 function screenHeader() {
   const s = game.screen, j = save.joueur;
-  if (game.sub === 'options') return `<h2>⚙️ Options</h2>`;   // v2-31
-  if (game.sub === 'touches') return `<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
+  const logoTop = s === 'accueil' && paintedOn() && CONFIG.logo.actif ? titleHtml(CONFIG.logo.largeurMenus) : '';   // v2-38
+  if (game.sub === 'options') return `${logoTop}<h2>⚙️ Options</h2>`;   // v2-31
+  if (game.sub === 'touches') return `${logoTop}<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
       : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-    if (game.sub === 'effacer') return `<h1>FOIL <span>RACER</span></h1><h2>Tout effacer ?</h2><p>Le personnage, les records et les courses débloquées seront perdus.</p>`;
-    return `<h1>FOIL <span>RACER</span></h1><p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
+    if (game.sub === 'effacer') return `${titleHtml()}<h2>Tout effacer ?</h2><p>Le personnage, les records et les courses débloquées seront perdus.</p>`;
+    return `${titleHtml()}<p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
   }
   if (s === 'perso') {
     const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13
@@ -9156,7 +9324,7 @@ function screenFooter() {
       Sauvegardé : tu peux t'arrêter entre deux courses.</div>`;
   }
   if (s === 'accueil' && !game.sub) {
-    const lock = rows[game.row] && rows[game.row].id === 'carriere' && rows[game.row].off ? '<div class="info petit">Termine l\'entraînement (dans « Course libre ») pour ouvrir la carrière.</div>' : '';
+    const lock = rows[game.row] && rows[game.row].id === 'carriere' && rows[game.row].off ? `<div class="info petit">Termine l'entraînement (dans « ${paintedOn() ? 'Jouer' : 'Course libre'} ») pour ouvrir la carrière.</div>` : '';
     return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
@@ -9178,6 +9346,7 @@ function renderScreen() {
     else if (r.valeur) val = `<b>${r.valeur}</b>`;
     return `<div class="${cls}" data-i="${i}"><span>${r.label}</span>${val}</div>`;
   }).join('');
+  if (paintedHome()) { ecranCarte.innerHTML = paintedHomeHtml(); ecran.className = 'accueil-peint'; return; }   // v2-38
   ecranCarte.innerHTML = screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter();
   ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
@@ -9216,7 +9385,8 @@ function goBack() {
   const s = game.screen;
   if (game.sub === 'touches') { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'touches'); game.keyMsg = ''; return; }   // v2-33
   if (game.sub === 'options') { game.sub = ''; game.row = 0; return; }   // v2-31 : retour à l'accueil ou à la pause
-  if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
+  if (s === 'accueil' && game.sub === 'effacer' && paintedOn()) { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'effacer'); }   // v2-38
+  else if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
