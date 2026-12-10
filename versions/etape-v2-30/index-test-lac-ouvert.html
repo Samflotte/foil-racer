@@ -4772,7 +4772,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-29 Seulement des sons naturels – 10.12.2026',
+  version: 'V2 v2-30 Lac plus léger – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5062,6 +5062,9 @@ const CONFIG = {
   // eaux vert-bleu plus sombres, une rive avec un village de chalets, des forêts de sapins et des montagnes enneigées.
   // Repère : comme au lagon, le ponton est en (0, 0) et on part vers +x. Distances et hauteurs en m.
   lac: {
+    // Version finale (mesure de Sam du 10.12.2026 au lac : carte graphique 12,1 ms pour 12 au maximum) : au lac seulement,
+    // les coureurs ne se reflètent pas et les reflets du soleil au fond restent simples (≈ − 0,3 ms d'après le banc d'essai de Sam).
+    refletCoureurs: false, causticsFines: false,
     centre: [600, -340], rayonX: 2200, rayonZ: 545,   // le lac : un « rectangle arrondi » ; sa rive nord passe à z ≈ 204, derrière le ponton
     // Eau : moins turquoise et plus sombre qu'au lagon (R31). Fond de graviers gris-brun, sans corail ni poissons tropicaux.
     eau: { absorption: [0.45, 0.10, 0.12], couleurPeuProfond: [0.016, 0.085, 0.075], couleurProfond: [0.003, 0.028, 0.040],
@@ -8305,7 +8308,8 @@ function setupReflection() {
 function applyReflectionQuality() {
   if (!refl.cam || !quality) return;
   const all = [board, ...opponents.map(o => o.vis.board)];
-  for (const b of all) b.traverse(o => { if (quality.refletCoureurs) o.layers.enable(REFLET); else o.layers.disable(REFLET); });
+  const on = quality.refletCoureurs && (placeId !== 'lac' || CONFIG.lac.refletCoureurs);   // finale : pas au lac
+  for (const b of all) b.traverse(o => { if (on) o.layers.enable(REFLET); else o.layers.disable(REFLET); });
 }
 const _rv = new THREE.Vector3(), _rt = new THREE.Vector3(), _rl = new THREE.Vector3(), _rr = new THREE.Matrix4(), _rq = new THREE.Vector4(), _rp = new THREE.Plane(), _rc = new THREE.Vector4();
 function renderReflection() {
@@ -9361,7 +9365,7 @@ const WATER_FRAGMENT = /* glsl */`
     if (dist < 180.0) {
       float c1 = texture2D(uCaustics, floorPos * 0.31 + uTime * vec2(0.020, 0.013)).r;
       float c2 = texture2D(uCaustics, floorPos * 0.23 + vec2(0.37, 0.11) - uTime * vec2(0.012, 0.021)).r;
-      #if CAUSTICS_HQ
+      #if CAUSTICS_HQ${CONFIG.lac.causticsFines ? '' : ' && LAC != 1'}   // finale : pas au lac
         caustic = pow(min(c1, c2), 1.4) * 2.6 + c1 * c2 * 0.8;
       #else
         caustic = min(c1, c2) * 2.2;
@@ -12465,6 +12469,7 @@ function applyPlace(id) {
   decor.lac.visible = id === 'lac';
   decor.port.visible = id === 'port';
   water.material.defines.LAC = lagon ? 0 : id === 'port' ? 2 : 1;
+  applyReflectionQuality();   // finale : les coureurs ne se reflètent pas au lac
   water.material.needsUpdate = true;
   u.uAbsorb.value.set(...(lagon ? e.absorption : K.eau.absorption));
   u.uScatterShallow.value.set(...(lagon ? e.couleurPeuProfond : K.eau.couleurPeuProfond));
