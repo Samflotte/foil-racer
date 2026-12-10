@@ -4772,7 +4772,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-27 Des bruitages à la place de la musique – 10.12.2026',
+  version: 'V2 v2-28 Plus de nuances au soleil de Bora Bora – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4858,18 +4858,26 @@ const CONFIG = {
     actif: true,
     // v2-26a (Sam, 10.12.2026 : « commence le coucher de soleil dès la course 1 », lu : à Bora Bora, le soleil descend de course
     // en course) : course 1 en fin d'après-midi, course 2 soleil bas, course 3 coucher. Le lac et Annecy ne changent pas.
-    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'coucher', port3: 'coucher' },   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
+    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'crepuscule', port3: 'coucher' },   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
                  ciel2: [0.55, 0.65, 0.85], sol2: [0.45, 0.40, 0.30], forceCiel2: 0, eau: 1, eclat: [1, 0] },
-      // v2-26a : 2 lumières entre le jour et le coucher (chaque nombre pris à 40 % et à 70 % du chemin entre les deux).
-      apresMidi: { nom: "Fin d'après-midi", dans: ", en fin d'après-midi", hauteur: 26, direction: 228, trouble: 2.56, rayleigh: 2.38, mie: 0.0038, soleil: [1, 0.798, 0.612], forceSoleil: 2.52,
-                   ambiance: [0.43, 0.53, 0.758], forceAmbiance: 0.482, lampe: [1, 0.823, 0.67], forceLampe: 2.16, exposition: 0.46, brume: [0.716, 0.688, 0.7], remplissage: 0.93,
-                   ciel2: [0.618, 0.638, 0.822], sol2: [0.49, 0.4, 0.3], forceCiel2: 1.2, eau: 0.82, eclat: [1.4, 0.2] },
-      soleilBas: { nom: 'Soleil bas', dans: ', soleil bas', hauteur: 18, direction: 245, trouble: 3.28, rayleigh: 2.29, mie: 0.0044, soleil: [1, 0.699, 0.456], forceSoleil: 2.46,
-                   ambiance: [0.49, 0.515, 0.689], forceAmbiance: 0.431, lampe: [1, 0.7315, 0.525], forceLampe: 2.13, exposition: 0.505, brume: [0.788, 0.664, 0.61], remplissage: 1.065,
-                   ciel2: [0.669, 0.629, 0.801], sol2: [0.52, 0.4, 0.3], forceCiel2: 2.1, eau: 0.685, eclat: [1.7, 0.35] },
+      // v2-26a : 2 lumières entre le jour et le coucher. v2-28 (Sam, 10.12.2026 : « un petit peu plus visible », « des nuances
+      // plus prononcées », « toujours avec la transparence de l'eau ») : course 1 plus dorée, course 2 presque au coucher ;
+      // direction : le soleil est maintenant DEVANT les coureurs au départ (avant : dans leur dos, on ne le voyait pas).
+      // hauteurLampe = hauteur d'où vient la lumière des coureurs et du fond de l'eau (plus haute que le soleil : l'eau reste claire).
+      apresMidi: { nom: "Fin d'après-midi", dans: ", en fin d'après-midi", hauteur: 15, hauteurLampe: 30, direction: 118, trouble: 3.6, rayleigh: 2.25, mie: 0.0048, soleil: [1, 0.66, 0.40], forceSoleil: 2.45,
+                   ambiance: [0.52, 0.50, 0.66], forceAmbiance: 0.43, lampe: [1, 0.69, 0.46], forceLampe: 2.12, exposition: 0.52, brume: [0.86, 0.68, 0.56], remplissage: 1.1,
+                   ciel2: [0.70, 0.62, 0.76], sol2: [0.53, 0.40, 0.30], forceCiel2: 2.2, eau: 0.95, eclat: [1.6, 0.3] },
+      soleilBas: { nom: 'Soleil bas', dans: ', soleil bas', hauteur: 8, hauteurLampe: 24, direction: 108, trouble: 4.2, rayleigh: 2.2, mie: 0.0055, soleil: [1, 0.58, 0.28], forceSoleil: 2.4,
+                   ambiance: [0.56, 0.49, 0.60], forceAmbiance: 0.40, lampe: [1, 0.62, 0.36], forceLampe: 2.1, exposition: 0.56, brume: [0.88, 0.62, 0.50], remplissage: 1.2,
+                   ciel2: [0.74, 0.60, 0.74], sol2: [0.56, 0.40, 0.30], forceCiel2: 3.0, eau: 0.9, eclat: [2.1, 0.55] },
+      // v2-28 (Sam : « la dernière, tu fais vraiment fin de journée, il faut que le soleil soit déjà couché ») : Bora Bora course 3.
+      // Le soleil vient de passer l'horizon : son disque n'est plus dessiné (disque: false), il reste 1,5° pour les couleurs du ciel : plus de disque, le ciel rougeoie à l'ouest et bleuit au-dessus ; lumière douce rose-mauve.
+      crepuscule: { nom: 'Crépuscule', dans: ', au crépuscule (soleil couché)', hauteur: 1.5, disque: false, hauteurLampe: 18, direction: 100, trouble: 6, rayleigh: 2.6, mie: 0.006, soleil: [0.95, 0.55, 0.45], forceSoleil: 0.9,
+                    ambiance: [0.46, 0.44, 0.66], forceAmbiance: 0.55, lampe: [0.95, 0.66, 0.66], forceLampe: 1.0, exposition: 0.6, brume: [0.50, 0.40, 0.48], remplissage: 1.4,
+                    ciel2: [0.52, 0.48, 0.78], sol2: [0.40, 0.28, 0.28], forceCiel2: 2.6, eau: 0.85, eclat: [0.6, 0.25] },
       coucher: { nom: 'Coucher de soleil', dans: ', au coucher du soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
                  ambiance: [0.55, 0.50, 0.62], forceAmbiance: 0.38, lampe: [1.0, 0.64, 0.38], forceLampe: 2.1, exposition: 0.55, brume: [0.86, 0.64, 0.52], remplissage: 1.2,
                  ciel2: [0.72, 0.62, 0.78], sol2: [0.55, 0.40, 0.30], forceCiel2: 3.0, eau: 0.55, eclat: [2.0, 0.5] },
@@ -5279,7 +5287,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -8735,6 +8743,9 @@ function updateRaceHud(chrono) {
 let renderer, scene, camera, sky, water, board, sunLight, skyFill;
 let envTarget, envCamera, envScene, pmrem;
 const sunDir = new THREE.Vector3();
+// v2-28 : direction d'où vient la lumière (coureurs, fond de l'eau). Le jour, c'est le soleil ; au crépuscule le soleil est
+// couché (sunDir sous l'horizon) mais on éclaire encore d'un peu plus haut, sinon l'eau perd sa transparence.
+const lightDir = new THREE.Vector3();
 let quality = null;         // niveau de qualité en cours (objet de CONFIG.niveaux)
 let qualityKey = 'beau';
 let qualityReason = '';
@@ -8862,6 +8873,7 @@ function createSky() {
   const phi = THREE.MathUtils.degToRad(90 - CONFIG.soleil.hauteur);
   const theta = THREE.MathUtils.degToRad(CONFIG.soleil.direction);
   sunDir.setFromSphericalCoords(1, phi, theta);
+  lightDir.copy(sunDir);
   u.sunPosition.value.copy(sunDir);
   scene.add(sky);
 
@@ -8888,9 +8900,11 @@ function applyLight(id) {
   lightId = id;
   const u = sky.material.uniforms;
   u.turbidity.value = L.trouble; u.rayleigh.value = L.rayleigh; u.mieCoefficient.value = L.mie;
+  u.showSunDisc.value = L.disque === false ? 0 : 1;   // v2-28 : au crépuscule, le soleil est couché (pas de disque)
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L.hauteur), THREE.MathUtils.degToRad(L.direction));
   u.sunPosition.value.copy(sunDir);
-  sunLight.position.copy(sunDir).multiplyScalar(50);
+  lightDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - (L.hauteurLampe ?? L.hauteur)), THREE.MathUtils.degToRad(L.direction));   // v2-28
+  sunLight.position.copy(lightDir).multiplyScalar(50);
   sunLight.color.setRGB(...L.lampe); sunLight.intensity = L.forceLampe;
   skyFill.color.setRGB(...L.ciel2); skyFill.groundColor.setRGB(...L.sol2); skyFill.intensity = L.forceCiel2;
   const w = water.material.uniforms;
@@ -9495,7 +9509,7 @@ function createWater(detailTex, causticsTex) {
       uEnv: { value: null },
       uDetail: { value: detailTex },
       uCaustics: { value: causticsTex },
-      uSunDir: { value: sunDir },
+      uSunDir: { value: lightDir },   // v2-28 : la lumière (= le soleil, sauf au crépuscule)
       uSunColor: { value: new THREE.Color(1.0, 0.93, 0.82).multiplyScalar(2.6) },
       uAmbient: { value: new THREE.Color(0.35, 0.55, 0.85).multiplyScalar(0.55) },
       uAbsorb: { value: new THREE.Vector3(...e.absorption) },
@@ -14298,6 +14312,172 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
+  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

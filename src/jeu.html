@@ -290,7 +290,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 v2-27 Des bruitages à la place de la musique – 10.12.2026',
+  version: 'V2 v2-28 Plus de nuances au soleil de Bora Bora – 10.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -376,18 +376,26 @@ const CONFIG = {
     actif: true,
     // v2-26a (Sam, 10.12.2026 : « commence le coucher de soleil dès la course 1 », lu : à Bora Bora, le soleil descend de course
     // en course) : course 1 en fin d'après-midi, course 2 soleil bas, course 3 coucher. Le lac et Annecy ne changent pas.
-    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'coucher', port3: 'coucher' },   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
+    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'crepuscule', port3: 'coucher' },   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
                  ciel2: [0.55, 0.65, 0.85], sol2: [0.45, 0.40, 0.30], forceCiel2: 0, eau: 1, eclat: [1, 0] },
-      // v2-26a : 2 lumières entre le jour et le coucher (chaque nombre pris à 40 % et à 70 % du chemin entre les deux).
-      apresMidi: { nom: "Fin d'après-midi", dans: ", en fin d'après-midi", hauteur: 26, direction: 228, trouble: 2.56, rayleigh: 2.38, mie: 0.0038, soleil: [1, 0.798, 0.612], forceSoleil: 2.52,
-                   ambiance: [0.43, 0.53, 0.758], forceAmbiance: 0.482, lampe: [1, 0.823, 0.67], forceLampe: 2.16, exposition: 0.46, brume: [0.716, 0.688, 0.7], remplissage: 0.93,
-                   ciel2: [0.618, 0.638, 0.822], sol2: [0.49, 0.4, 0.3], forceCiel2: 1.2, eau: 0.82, eclat: [1.4, 0.2] },
-      soleilBas: { nom: 'Soleil bas', dans: ', soleil bas', hauteur: 18, direction: 245, trouble: 3.28, rayleigh: 2.29, mie: 0.0044, soleil: [1, 0.699, 0.456], forceSoleil: 2.46,
-                   ambiance: [0.49, 0.515, 0.689], forceAmbiance: 0.431, lampe: [1, 0.7315, 0.525], forceLampe: 2.13, exposition: 0.505, brume: [0.788, 0.664, 0.61], remplissage: 1.065,
-                   ciel2: [0.669, 0.629, 0.801], sol2: [0.52, 0.4, 0.3], forceCiel2: 2.1, eau: 0.685, eclat: [1.7, 0.35] },
+      // v2-26a : 2 lumières entre le jour et le coucher. v2-28 (Sam, 10.12.2026 : « un petit peu plus visible », « des nuances
+      // plus prononcées », « toujours avec la transparence de l'eau ») : course 1 plus dorée, course 2 presque au coucher ;
+      // direction : le soleil est maintenant DEVANT les coureurs au départ (avant : dans leur dos, on ne le voyait pas).
+      // hauteurLampe = hauteur d'où vient la lumière des coureurs et du fond de l'eau (plus haute que le soleil : l'eau reste claire).
+      apresMidi: { nom: "Fin d'après-midi", dans: ", en fin d'après-midi", hauteur: 15, hauteurLampe: 30, direction: 118, trouble: 3.6, rayleigh: 2.25, mie: 0.0048, soleil: [1, 0.66, 0.40], forceSoleil: 2.45,
+                   ambiance: [0.52, 0.50, 0.66], forceAmbiance: 0.43, lampe: [1, 0.69, 0.46], forceLampe: 2.12, exposition: 0.52, brume: [0.86, 0.68, 0.56], remplissage: 1.1,
+                   ciel2: [0.70, 0.62, 0.76], sol2: [0.53, 0.40, 0.30], forceCiel2: 2.2, eau: 0.95, eclat: [1.6, 0.3] },
+      soleilBas: { nom: 'Soleil bas', dans: ', soleil bas', hauteur: 8, hauteurLampe: 24, direction: 108, trouble: 4.2, rayleigh: 2.2, mie: 0.0055, soleil: [1, 0.58, 0.28], forceSoleil: 2.4,
+                   ambiance: [0.56, 0.49, 0.60], forceAmbiance: 0.40, lampe: [1, 0.62, 0.36], forceLampe: 2.1, exposition: 0.56, brume: [0.88, 0.62, 0.50], remplissage: 1.2,
+                   ciel2: [0.74, 0.60, 0.74], sol2: [0.56, 0.40, 0.30], forceCiel2: 3.0, eau: 0.9, eclat: [2.1, 0.55] },
+      // v2-28 (Sam : « la dernière, tu fais vraiment fin de journée, il faut que le soleil soit déjà couché ») : Bora Bora course 3.
+      // Le soleil vient de passer l'horizon : son disque n'est plus dessiné (disque: false), il reste 1,5° pour les couleurs du ciel : plus de disque, le ciel rougeoie à l'ouest et bleuit au-dessus ; lumière douce rose-mauve.
+      crepuscule: { nom: 'Crépuscule', dans: ', au crépuscule (soleil couché)', hauteur: 1.5, disque: false, hauteurLampe: 18, direction: 100, trouble: 6, rayleigh: 2.6, mie: 0.006, soleil: [0.95, 0.55, 0.45], forceSoleil: 0.9,
+                    ambiance: [0.46, 0.44, 0.66], forceAmbiance: 0.55, lampe: [0.95, 0.66, 0.66], forceLampe: 1.0, exposition: 0.6, brume: [0.50, 0.40, 0.48], remplissage: 1.4,
+                    ciel2: [0.52, 0.48, 0.78], sol2: [0.40, 0.28, 0.28], forceCiel2: 2.6, eau: 0.85, eclat: [0.6, 0.25] },
       coucher: { nom: 'Coucher de soleil', dans: ', au coucher du soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
                  ambiance: [0.55, 0.50, 0.62], forceAmbiance: 0.38, lampe: [1.0, 0.64, 0.38], forceLampe: 2.1, exposition: 0.55, brume: [0.86, 0.64, 0.52], remplissage: 1.2,
                  ciel2: [0.72, 0.62, 0.78], sol2: [0.55, 0.40, 0.30], forceCiel2: 3.0, eau: 0.55, eclat: [2.0, 0.5] },
@@ -4253,6 +4261,9 @@ function updateRaceHud(chrono) {
 let renderer, scene, camera, sky, water, board, sunLight, skyFill;
 let envTarget, envCamera, envScene, pmrem;
 const sunDir = new THREE.Vector3();
+// v2-28 : direction d'où vient la lumière (coureurs, fond de l'eau). Le jour, c'est le soleil ; au crépuscule le soleil est
+// couché (sunDir sous l'horizon) mais on éclaire encore d'un peu plus haut, sinon l'eau perd sa transparence.
+const lightDir = new THREE.Vector3();
 let quality = null;         // niveau de qualité en cours (objet de CONFIG.niveaux)
 let qualityKey = 'beau';
 let qualityReason = '';
@@ -4380,6 +4391,7 @@ function createSky() {
   const phi = THREE.MathUtils.degToRad(90 - CONFIG.soleil.hauteur);
   const theta = THREE.MathUtils.degToRad(CONFIG.soleil.direction);
   sunDir.setFromSphericalCoords(1, phi, theta);
+  lightDir.copy(sunDir);
   u.sunPosition.value.copy(sunDir);
   scene.add(sky);
 
@@ -4406,9 +4418,11 @@ function applyLight(id) {
   lightId = id;
   const u = sky.material.uniforms;
   u.turbidity.value = L.trouble; u.rayleigh.value = L.rayleigh; u.mieCoefficient.value = L.mie;
+  u.showSunDisc.value = L.disque === false ? 0 : 1;   // v2-28 : au crépuscule, le soleil est couché (pas de disque)
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L.hauteur), THREE.MathUtils.degToRad(L.direction));
   u.sunPosition.value.copy(sunDir);
-  sunLight.position.copy(sunDir).multiplyScalar(50);
+  lightDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - (L.hauteurLampe ?? L.hauteur)), THREE.MathUtils.degToRad(L.direction));   // v2-28
+  sunLight.position.copy(lightDir).multiplyScalar(50);
   sunLight.color.setRGB(...L.lampe); sunLight.intensity = L.forceLampe;
   skyFill.color.setRGB(...L.ciel2); skyFill.groundColor.setRGB(...L.sol2); skyFill.intensity = L.forceCiel2;
   const w = water.material.uniforms;
@@ -5013,7 +5027,7 @@ function createWater(detailTex, causticsTex) {
       uEnv: { value: null },
       uDetail: { value: detailTex },
       uCaustics: { value: causticsTex },
-      uSunDir: { value: sunDir },
+      uSunDir: { value: lightDir },   // v2-28 : la lumière (= le soleil, sauf au crépuscule)
       uSunColor: { value: new THREE.Color(1.0, 0.93, 0.82).multiplyScalar(2.6) },
       uAmbient: { value: new THREE.Color(0.35, 0.55, 0.85).multiplyScalar(0.55) },
       uAbsorb: { value: new THREE.Vector3(...e.absorption) },
