@@ -130,6 +130,8 @@ Validés par Sam le 25.11.2026, avec un ajustement : le travail se fait sur 2 fi
 
 – Navigateur cible : Chrome, sur le PC de Maël (confirmé par Sam le 25.11.2026). Y tester la sauvegarde avec le fichier ouvert en local. Le PC relié aux sessions Claude (`porto-lpt01`) est le PC pro de Sam, pas celui de Maël : ne rien y installer pour Maël. Les versions sont transmises par mail (en `.zip` si le `.html` est bloqué).
 
+– **Mise en ligne sur Vercel (Sam, 11.12.2026)** : `index.html` à la racine du dépôt = copie de la dernière version livrée ; `.vercelignore` ne laisse publier que ce fichier. À chaque nouvelle version, recopier `versions/etape-<tag>/index.html` à la racine avant de pousser `main`.
+
 – **Machine de référence (décidé par Sam le 29.11.2026)** : rapport `chrome://gpu` du 29.11.2026. AMD Radeon intégrée (puce Renoir, 0x1636), Chrome 158, Windows 10 (19045), WebGL2 et WebGPU accélérés, 6 cœurs, 15 Go de mémoire, écran 1920 × 1080 à 60 Hz, pas de carte graphique dédiée. Très probablement le PC pro de Sam. La qualité « Beau » doit y tenir 60 images par seconde. « Ultra » n'est choisie que sur un PC nettement plus puissant. Le PC de Maël reste à tester.
 
 ## 9. Conventions de code
