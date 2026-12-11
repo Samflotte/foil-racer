@@ -10,7 +10,7 @@ En bas à droite de l'écran d'accueil : **« V2 version finale – 11.12.2026 �
 |---|---|
 | Faire la version finale | Fait : c'est la v2-40 (accueil peint, logo, visages, bateaux), avec le numéro « version finale ». Rien d'autre n'a changé dans le jeu |
 | Ranger les versions | Fait : `versions/` ne garde que la version finale ; la v2-40 et toutes les autres sont dans `versions/archives/` |
-| PLAN.md et GitHub | Fait : PLAN.md à jour ; sur GitHub, `main` = version finale, avec l'étiquette `v2-finale` |
+| PLAN.md et GitHub | Fait : PLAN.md à jour ; sur GitHub, `main` = version finale (dossier `versions/etape-v2-finale`) |
 
 **Le jeu ne change pas** par rapport à la v2-40 : le robot fait exactement les mêmes temps sur 6 courses (lac, Annecy, Bora Bora).
 

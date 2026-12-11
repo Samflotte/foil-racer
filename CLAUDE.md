@@ -8,7 +8,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Plan V2 (décision de Sam du 08.12.2026, R1 de `plan/QUESTIONS-V2-SUITE.md`)** : toutes les questions du plan V2 sont tranchées (Q1-Q16 et R1-R33). Les versions v2-02 à v2-22 s'enchaînent sans attendre l'OK de Sam entre chacune (fiche, zip, GitHub à chaque fois). Arrêt seulement si une mesure de 30 s rate le critère, si Sam dit qu'une version ne va pas, ou si une question surgit que ces réponses ne couvrent pas. `main` = dernière version livrée (R2).
 
-– **Version finale V2 livrée le 11.12.2026** (Sam : « Fais la version finale. ») : `versions/etape-v2-finale`, étiquette GitHub `v2-finale` = la v2-40 avec le numéro « V2 version finale ». Pas encore mesurée sur le PC de Sam (dernière mesure : lac 12,1 ms en v2-29). Toute nouvelle demande part de cette version.
+– **Version finale V2 livrée le 11.12.2026** (Sam : « Fais la version finale. ») : `versions/etape-v2-finale` (= `main` sur GitHub) = la v2-40 avec le numéro « V2 version finale ». Pas encore mesurée sur le PC de Sam (dernière mesure : lac 12,1 ms en v2-29). Toute nouvelle demande part de cette version.
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
