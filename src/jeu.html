@@ -84,6 +84,22 @@
   #aspiration.visible { opacity: 1; }
 
   #commandes { bottom: 20px; left: 22px; font-size: 13px; line-height: 1.6; max-width: 300px; }
+  /* v2-41 : panneau de la Démo (en bas à gauche), les touches s'allument quand le pilote automatique s'en sert */
+  #demo { bottom: 20px; left: 22px; width: 330px; padding: 10px 14px 12px; border-radius: 12px; background: rgba(6, 30, 44, .74);
+          border: 1px solid rgba(255,255,255,.18); font-size: 14px; }
+  #demo .titre-demo { font: italic 800 20px 'Segoe UI', Arial, sans-serif; color: #3ee0e8; letter-spacing: .04em; margin-bottom: 6px; }
+  #demo .titre-demo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0; }
+  #demo .titre-demo b { font: 700 14px 'Segoe UI', Arial, sans-serif; color: #cfe9f2; }
+  #demo .retour { font-size: 12px; opacity: .85; margin-bottom: 6px; }
+  #demo .ligne { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  #demo .ligne span { margin-left: 4px; opacity: .92; }
+  #demo kbd { min-width: 30px; padding: 3px 8px; border-radius: 6px; text-align: center; font: 700 13px 'Segoe UI', Arial, sans-serif;
+              background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); border-bottom-width: 3px; color: #fff;
+              transition: background .08s, color .08s, transform .08s; }
+  #demo kbd.on { background: #3ee0e8; color: #082c44; border-color: #bff9fb; transform: translateY(2px); box-shadow: 0 0 12px rgba(62,224,232,.8); }
+  @media (max-width: 1400px) { #demo { width: 250px; font-size: 12px; padding: 8px 10px 10px; } #demo kbd { min-width: 24px; padding: 2px 6px; font-size: 12px; }
+                               #demo .titre-demo { font-size: 17px; } }   /* petit écran : à gauche du tableau de vitesse */
+  #demo .dit { margin-top: 8px; min-height: 2.6em; font-weight: 700; color: #ffe27a; line-height: 1.3; }
   #commandes b { display: inline-block; min-width: 62px; }
 
   #pause { inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2, 18, 28, .45); }
@@ -164,6 +180,8 @@
   #ecran .bouton-peint { isolation: isolate; }
   #ecran .bouton-peint svg { width: 2.4cqw; height: 2.4cqw; flex: none; fill: currentColor; }
   #ecran .bouton-peint.premier { font-size: 2.2cqw; }
+  #ecran .bouton-peint.onglet { font-size: 1.25cqw; gap: .6cqw; }   /* v2-41 : l'onglet « Démo », plus petit */
+  #ecran .bouton-peint.onglet svg { width: 1.7cqw; height: 1.7cqw; }
   #ecran .bouton-peint.premier svg { width: 2.8cqw; height: 2.8cqw; }
   #ecran .bouton-peint.sel { color: #082c44; }
   #ecran .bouton-peint.sel::before { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); }
@@ -324,7 +342,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2 version finale – 11.12.2026',
+  version: 'V2-41 Démo – 11.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -373,7 +391,17 @@ const CONFIG = {
   // rangée dans le fichier par outils/assembler.mjs). Le sous-titre anglais et le « meilleur score » peints ont été effacés de l'image :
   // le jeu les écrit en français. Boutons : Jouer (course libre), Carrière, Garage, Mon personnage, Options (« Effacer » est dans Options).
   // actif false = ancien accueil (carte à gauche sur le lagon en 3D).
-  accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil' },
+  accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil',
+    badge: false,      // v2-41 (Sam, 11.12.2026 : « enlève l'onglet en haut à droite ») : cadre « Salut X ! n étoiles » (true = le remettre)
+    aidesTouches: false },   // v2-41 (Sam : « enlève les indications en bas à droite ») : la ligne des touches, remplacée par la Démo
+  // v2-41 (Sam, 11.12.2026 : un onglet « Démo » au-dessus de « Jouer », « une courte vidéo avec les indications des touches »).
+  // Choix de Sam (carte) : le jeu se joue tout seul ; les touches s'allument quand le pilote automatique s'en sert.
+  //   course : parcours montré · duree : secondes après « Partez ! », puis retour à l'accueil (Entrée ou Échap avant)
+  //   aile, niveau : réglages de la démo (ceux du joueur reviennent après) · allumage : temps (s) où une touche tapée reste allumée
+  //   sautEssai, piedAvant : secondes (après le départ) où le pilote montre le saut et le pied avant, même sans obstacle
+  //   virageSerre : écart d'angle (rad) vers la bouée au-delà duquel il prend le virage serré (↑)
+  demo: { actif: true, course: 'course1', duree: 45, aile: 'course', niveau: 'normal', allumage: 0.35,
+          sautEssai: [7, 30], piedAvant: [12, 24, 38], virageSerre: 0.6 },
   // v2-40 (Sam, 10.12.2026 : « améliore le graphisme… des bateaux, pour qu'il soit plus joli ») : formes plus douces, sans objet en plus.
   //   formes : arrondir les banquettes, coussins, consoles et toits (false = boîtes à angles vifs d'avant) ; arrondi : part de la plus petite mesure
   //   passagers : buste avec épaules et cou, tête un peu ovale, au lieu d'une gélule
@@ -1622,7 +1650,8 @@ window.addEventListener('blur', () => {
   keyboard.held.clear();
   keyboard.down.clear();
   if (typeof bench !== 'undefined') bench.interrupted();
-  if (game.screen === 'course' && race && !paused && !race.finished && !race.lost) setPaused(true);   // A9 : pause si on quitte la fenêtre
+  if (game.demo) game.demo.stop = true;   // v2-41 : la démo s'arrête (pas de pause)
+  else if (game.screen === 'course' && race && !paused && !race.finished && !race.lost) setPaused(true);   // A9 : pause si on quitte la fenêtre
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && typeof bench !== 'undefined') bench.interrupted(); });
 
@@ -3448,6 +3477,7 @@ function onPlayerFall(reason) {
 }
 function playerName() { return (save && save.joueur.pseudo) || 'Toi'; }
 function playerFinish(chrono, note = '') {
+  if (game.demo) { race.finished = true; race.finishTime = chrono; race.endAt = Infinity; game.demo.stop = true; return; }   // v2-41 : la démo ne compte jamais
   race.finished = true; race.finishTime = chrono; race.endAt = simTime + CONFIG.course.delaiPodium;
   race.lineTime = simTime;   // v2-19 : pour le ralenti
   startArrival(rider);
@@ -8942,6 +8972,7 @@ function screenRows() {
   if (s === 'accueil' && paintedOn()) {   // v2-38 : les 5 boutons de l'accueil peint
     const open = save.debloque.lac1, go = (to) => () => { if (j.pseudo) showScreen(to); else { game.apresPerso = to; showScreen('perso'); } };
     return [
+      ...(CONFIG.demo.actif ? [{ id: 'demo', icone: 'demo', label: 'Démo', action: startDemo }] : []),   // v2-41 : onglet au-dessus de « Jouer »
       { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
       ...(CONFIG.carriere.actif ? [{ id: 'carriere', icone: open ? 'coupe' : 'cadenas', label: 'Carrière', off: !open, action: go('carriere') }] : []),
       ...(CONFIG.garage.actif ? [{ icone: 'garage', label: 'Garage', action: () => showScreen('garage') }] : []),
@@ -9183,21 +9214,25 @@ const HOME_ICONS = {
   options: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="4.6" stroke-dasharray="3.2 3.24"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>',
 };
 // Place des 5 boutons peints sur l'image (en pixels de l'image 1672 × 941) : les vrais boutons les recouvrent un peu plus grand.
+HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm4 2 6 3-6 3z" fill-rule="evenodd"/></svg>';   // v2-41 : écran avec « lecture »
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
+const DEMO_SLOT = [112, 318, 236, 42];   // v2-41 : l'onglet « Démo », dans le bleu entre le sous-titre et « Jouer »
 function paintedHomeHtml() {
   const j = save.joueur, n = starsOf();
   const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue !';
   const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
     : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
+  const first = rows.findIndex(r => r.id !== 'demo');
   const buttons = rows.map((r, i) => {
-    const [x, y, w, h] = HOME_SLOTS[Math.min(i, HOME_SLOTS.length - 1)];
+    const demo = r.id === 'demo', k = i - first;
+    const [x, y, w, h] = demo ? DEMO_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
     const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
-    const cls = `ligne-menu bouton-peint${i === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
+    const cls = `ligne-menu bouton-peint${demo ? ' onglet' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
     return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
   }).join('');
   return `<div class="scene-accueil" style="background-image:url(${ACCUEIL_FOND})">
     <div class="sous-titre-peint">${esc(CONFIG.accueilPeint.sousTitre)}</div>${buttons}</div>
-    <div class="badge-etoiles"><span class="etoile">★</span><div>${hello}<b>${n} étoile${n > 1 ? 's' : ''}</b></div></div>
+    ${CONFIG.accueilPeint.badge ? `<div class="badge-etoiles"><span class="etoile">★</span><div>${hello}<b>${n} étoile${n > 1 ? 's' : ''}</b></div></div>` : ''}
     <div class="pied-accueil">${warn}${screenFooter()}</div>`;
 }
 // Titre de l'accueil : le logo (v2-38) ou l'ancien titre écrit.
@@ -9443,6 +9478,7 @@ function screenFooter() {
   }
   if (s === 'accueil' && !game.sub) {
     const lock = rows[game.row] && rows[game.row].id === 'carriere' && rows[game.row].off ? `<div class="info petit">Termine l'entraînement (dans « ${paintedOn() ? 'Jouer' : 'Course libre'} ») pour ouvrir la carrière.</div>` : '';
+    if (paintedOn() && !CONFIG.accueilPeint.aidesTouches) return lock + `<div class="version">${CONFIG.version}</div>`;   // v2-41 : les touches sont dans la Démo
     return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
@@ -9495,6 +9531,7 @@ function showScreen(name) {
     resetDockScene();
   }
   game.screen = name; game.row = 0; game.sub = '';
+  if (name === 'accueil' && paintedOn() && CONFIG.demo.actif) game.row = 1;   // v2-41 : « Jouer » reste choisi, « Démo » est juste au-dessus
   if (showcase) showcase.visible = name === 'ailes';   // v2-08
   camInit = false;
   renderScreen();
@@ -10225,6 +10262,119 @@ const cpuSplit = {
   add(u, r, c) { this.u += u; this.r += r; this.c += c; this.n++; if (this.n >= 60) { this.avg = { u: this.u / this.n, r: this.r / this.n, c: this.c / this.n }; this.u = this.r = this.c = this.n = 0; } },
 };
 
+/* ---------- v2-41 : Démo (le jeu se joue tout seul, les touches s'allument) ----------
+   Le pilote automatique appuie sur les mêmes touches qu'un joueur (keyboard.held et keyboard.queue) : rien d'autre ne change.
+   La démo ne compte jamais : pas de record, pas de médaille, pas d'étoile, vies illimitées, retour à l'accueil à la fin. */
+const DEMO_KEYS = [
+  { id: 'pomper', codes: ['Space'], txt: 'pomper' },
+  { id: 'gauche', codes: ['ArrowLeft'], txt: 'tourner', paire: 'droite' },
+  { id: 'arriere', codes: ['ArrowUp'], txt: 'pied arrière : monter, virage serré' },
+  { id: 'avant', codes: ['ArrowDown'], txt: 'pied avant : descendre' },
+  { id: 'sauter', codes: ['ControlLeft'], txt: 'sauter' },
+  { id: 'entree', codes: ['Enter'], txt: 'partir du ponton' },
+];
+const DEMO_SAYS = {
+  Enter: 'Entrée : on lance la planche à l\'eau et on saute dessus',
+  Space: 'Espace : 2 ou 3 coups de pompe, puis on laisse glisser',
+  ArrowLeft: '← → : on tourne vers la bouée que montre la flèche',
+  serre: '↑ avec ← → : virage serré autour de la bouée',
+  ArrowDown: '↓ : pied avant, le foil descend',
+  ArrowUp: '↑ : pied arrière, le foil monte',
+  ControlLeft: 'Ctrl : un saut, pour passer par-dessus un obstacle',
+  glisse: 'On laisse glisser : la vitesse fait voler la planche',
+};
+let demoEl = null;
+function startDemo() {
+  const D = CONFIG.demo;
+  game.demo = { t0: 0, lit: {}, say: '', sayUntil: 0, burst: 0, nextPump: 0, wing: wingKey, level: levelKey, started: false, stop: false, entered: 0, hold: null };
+  if (CONFIG.difficultes[D.niveau]) levelKey = D.niveau;
+  applyWing(CONFIG.ailes[D.aile] ? D.aile : wingKey);
+  const niveau = save.niveau; save.niveau = levelKey;   // startRace remettrait le niveau du joueur
+  game.champ = false;
+  startRace(D.course, { rejouer: true });   // sans le drone : la démo va droit au but
+  save.niveau = niveau;
+  race.lives = Infinity;
+  if (!demoEl) { demoEl = document.createElement('div'); demoEl.id = 'demo'; demoEl.className = 'hud'; document.body.appendChild(demoEl); }
+  demoEl.hidden = false;
+  demoRender();
+}
+function stopDemo() {
+  const d = game.demo; if (!d) return;
+  game.demo = null;
+  keyboard.held.clear(); keyboard.queue.length = 0;
+  if (demoEl) demoEl.hidden = true;
+  levelKey = d.level; applyWing(d.wing);
+  showScreen('accueil');
+}
+// Une touche tapée (Espace, Ctrl, Entrée) : fait la même chose qu'un vrai appui (comme handleKeys), et elle s'allume un instant.
+function demoTap(code) {
+  if (code === 'Space') pump();
+  else if (code === 'ControlLeft') { if (rider.state === 'course') dockJump(); else jump(); }
+  else if (code === 'Enter') pressEnter();
+  demoLight(code);
+}
+function demoLight(code, say = code) {
+  const d = game.demo;
+  d.lit[code] = simTime + CONFIG.demo.allumage;
+  if (DEMO_SAYS[say] && (say !== 'ArrowLeft' || simTime > d.sayUntil)) { d.say = say; d.sayUntil = simTime + 1.6; }
+}
+// Appelée à chaque image de la démo, avant la glisse. Renvoie false quand la démo est finie (on est revenu à l'accueil).
+function demoUpdate() {
+  const d = game.demo, D = CONFIG.demo;
+  if (d.stop || !race || race.lost || (race.goTime < Infinity && simTime - race.goTime > D.duree)) { stopDemo(); return false; }
+  const H = keyboard.held, t = simTime - race.goTime, st = rider.state;
+  H.clear();
+  if (t >= 0.15 && st === 'ponton' && d.entered < 1) { demoTap('Enter'); d.entered = 1; }
+  if (st === 'course' && rider.stateTime > 0.5 && d.entered < 2 && !CONFIG.difficultes[levelKey].sautAuto) { demoTap('Enter'); d.entered = 2; }
+  if (st === 'vol' || st === 'eauProfonde') {
+    const T = guideTarget(race.tracker, rider.x, rider.z);
+    const rel = wrapAngle(Math.atan2(T.z - rider.z, T.x - rider.x) - rider.heading);
+    if (rel > 0.04) H.add('ArrowRight'); else if (rel < -0.04) H.add('ArrowLeft');
+    if (Math.abs(rel) > 0.25) demoLight(rel > 0 ? 'ArrowRight' : 'ArrowLeft', 'ArrowLeft');
+    if (st === 'vol' && Math.abs(rel) > D.virageSerre) { H.add('ArrowUp'); demoLight('ArrowUp', 'serre'); }
+  }
+  if (st === 'eauProfonde' && simTime >= d.nextPump) { demoTap('Space'); d.nextPump = simTime + 0.45; }
+  if (st === 'vol') {
+    const kmh = rider.speed * 3.6, vmax = CONFIG.glisse.vitesseMax;
+    if (d.burst > 0 && simTime >= d.nextPump) { demoTap('Space'); d.burst--; d.nextPump = simTime + (d.burst > 0 ? 0.32 : 0.85); }
+    else if (d.burst === 0 && simTime >= d.nextPump && ((kmh < vmax - (rider.energy > 0.45 ? 2.2 : 5) && !rider.onWave) || kmh < CONFIG.glisse.vitesseVol + 1.5)) d.burst = 3;
+    if (d.burst === 0 && simTime >= d.nextPump) d.nextPump = simTime + 0.85;
+    // le pied avant puis le pied arrière, quelques instants, pour les montrer (en ligne droite seulement)
+    if (!d.hold && !H.has('ArrowUp')) { const k = D.piedAvant.findIndex(x => t >= x && t < x + 0.1); if (k >= 0 && d.holdDone !== k) { d.hold = { until: t + 0.7, code: 'ArrowDown' }; d.holdDone = k; } }
+    if (d.hold) {
+      if (t > d.hold.until && d.hold.code === 'ArrowDown') d.hold = { until: t + 0.5, code: 'ArrowUp' };
+      else if (t > d.hold.until) d.hold = null;
+      if (d.hold) { H.add(d.hold.code); demoLight(d.hold.code); }
+    }
+    if (rider.jumpY === 0 && rider.jumpCooldown <= 0) {
+      const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading); let hit = false;
+      for (let tt = 0; tt <= 0.35 && !hit; tt += 0.05) {
+        const px = rider.x + fx * rider.speed * tt, pz = rider.z + fz * rider.speed * tt;
+        for (const ob of race.obstacles) if (Math.hypot(px - ob.x, pz - ob.z) < CONFIG.obstacles[ob.type].rayon + 0.35) { hit = true; break; }
+      }
+      const essai = D.sautEssai.some(x => t >= x && t < x + 0.05);
+      if (hit || essai) demoTap('ControlLeft');
+    }
+  }
+  if (st === 'vol' && simTime > d.sayUntil) { d.say = 'glisse'; }
+  demoRender();
+  return true;
+}
+function demoRender() {
+  const d = game.demo; if (!d || !demoEl) return;
+  const on = (codes) => codes.some(c => keyboard.held.has(c) || (d.lit[c] || 0) > simTime);
+  const cap = (code, label) => `<kbd class="${on([code]) ? 'on' : ''}">${esc(label)}</kbd>`;
+  const lines = DEMO_KEYS.map(k => {
+    if (k.id === 'entree') return `<div class="ligne">${cap('Enter', 'Entrée')}<span>${k.txt}</span></div>`;
+    if (k.id === 'gauche') return `<div class="ligne">${cap('ArrowLeft', keyName('gauche'))}${cap('ArrowRight', keyName('droite'))}<span>${k.txt}</span></div>`;
+    return `<div class="ligne">${cap(k.codes[0], keyName(k.id))}<span>${k.txt}</span></div>`;
+  }).join('');
+  const say = d.say && DEMO_SAYS[d.say] ? keysIn(DEMO_SAYS[d.say]) : '';
+  const left = race && race.goTime < Infinity ? Math.max(0, Math.ceil(CONFIG.demo.duree - (simTime - race.goTime))) : CONFIG.demo.duree;
+  const html = `<div class="titre-demo">DÉMO<b>${left} s</b></div><div class="retour">Entrée ou Échap : revenir au menu</div>${lines}<div class="dit">${say}</div>`;
+  if (html !== d.html) { demoEl.innerHTML = html; d.html = html; }
+}
+
 function handleKeys() {
   while (keyboard.queue.length) {
     const code = keyboard.queue.shift();
@@ -10237,6 +10387,7 @@ function handleKeys() {
       menuKey(code);
       continue;
     }
+    if (game.demo) { if (code === 'Enter' || code === 'Escape' || code === 'KeyP') game.demo.stop = true; continue; }   // v2-41 : la démo joue seule
     if (code === 'Escape' || code === 'KeyP') { setPaused(true); continue; }
     if (race && race.drone) { if (code === 'Enter') droneEnd(true); continue; }   // v2-18 : Entrée passe le drone, les autres touches attendent
     if (race && race.replay && race.replay.on) { if (code === 'Enter') replayEnd(); continue; }   // v2-19 : Entrée passe le ralenti
@@ -10258,6 +10409,7 @@ function update(dt) {
   if (paused) { updateGlideSound(true); return; }
   if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
   if (race && race.replay && race.replay.on) { replayUpdate(dt); return; }   // v2-19 : ralenti de l'arrivée
+  if (game.demo && !demoUpdate()) return;   // v2-41 : le pilote automatique de la démo (false = démo finie, retour à l'accueil)
   simTime += dt;
   const g = CONFIG.glisse;
 
