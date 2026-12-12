@@ -84,22 +84,29 @@
   #aspiration.visible { opacity: 1; }
 
   #commandes { bottom: 20px; left: 22px; font-size: 13px; line-height: 1.6; max-width: 300px; }
-  /* v2-41 : panneau de la Démo (en bas à gauche), les touches s'allument quand le pilote automatique s'en sert */
-  #demo { bottom: 20px; left: 22px; width: 330px; padding: 10px 14px 12px; border-radius: 12px; background: rgba(6, 30, 44, .74);
-          border: 1px solid rgba(255,255,255,.18); font-size: 14px; }
-  #demo .titre-demo { font: italic 800 20px 'Segoe UI', Arial, sans-serif; color: #3ee0e8; letter-spacing: .04em; margin-bottom: 6px; }
-  #demo .titre-demo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0; }
-  #demo .titre-demo b { font: 700 14px 'Segoe UI', Arial, sans-serif; color: #cfe9f2; }
-  #demo .retour { font-size: 12px; opacity: .85; margin-bottom: 6px; }
-  #demo .ligne { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-  #demo .ligne span { margin-left: 4px; opacity: .92; }
-  #demo kbd { min-width: 30px; padding: 3px 8px; border-radius: 6px; text-align: center; font: 700 13px 'Segoe UI', Arial, sans-serif;
-              background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); border-bottom-width: 3px; color: #fff;
-              transition: background .08s, color .08s, transform .08s; }
-  #demo kbd.on { background: #3ee0e8; color: #082c44; border-color: #bff9fb; transform: translateY(2px); box-shadow: 0 0 12px rgba(62,224,232,.8); }
-  @media (max-width: 1400px) { #demo { width: 250px; font-size: 12px; padding: 8px 10px 10px; } #demo kbd { min-width: 24px; padding: 2px 6px; font-size: 12px; }
-                               #demo .titre-demo { font-size: 17px; } }   /* petit écran : à gauche du tableau de vitesse */
-  #demo .dit { margin-top: 8px; min-height: 2.6em; font-weight: 700; color: #ffe27a; line-height: 1.3; }
+  /* v2-41b : Démo. Une grosse touche à gauche du coureur au moment du geste ; une petite étiquette en haut à gauche.
+     Pendant la démo (body.demo), on cache ce qui encombre : bulles des rivaux, noms, classement, astuces, textes du départ. */
+  #demo { inset: 0; }
+  #demo .etiquette-demo { position: absolute; top: 18px; left: 22px; padding: 6px 14px; border-radius: 10px; background: rgba(6, 30, 44, .74);
+                          border: 1px solid rgba(255,255,255,.18); font-size: 14px; }
+  #demo .etiquette-demo b { font: italic 800 18px 'Segoe UI', Arial, sans-serif; color: #3ee0e8; margin-right: 6px; }
+  #demo .grosse-touche { position: absolute; left: 17%; top: 50%; transform: translate(-50%, -50%); width: 28vw; text-align: center;
+                         padding: 18px 16px 16px; border-radius: 18px; background: rgba(6, 30, 44, .62); border: 1px solid rgba(255,255,255,.16);
+                         text-shadow: 0 2px 8px rgba(0,0,0,.65); }
+  #demo .grosse-touche:empty { display: none; }
+  #demo .touches { display: flex; justify-content: center; align-items: center; gap: 14px; }
+  #demo .touches i { font: 800 clamp(28px, 3vw, 54px) 'Segoe UI', Arial, sans-serif; font-style: normal; }
+  #demo kbd { min-width: 1.6em; padding: .12em .45em; border-radius: .22em; font: 800 clamp(38px, 4.4vw, 84px)/1.15 'Segoe UI', Arial, sans-serif;
+              background: #3ee0e8; color: #082c44; border: 3px solid #bff9fb; border-bottom-width: 8px; text-shadow: none;
+              box-shadow: 0 0 28px rgba(62,224,232,.7), 0 6px 18px rgba(0,0,0,.35); animation: demo-appui .22s ease-out; }
+  #demo .touches.calme { display: none; }
+  #demo .mot { margin-top: 12px; font: italic 800 clamp(26px, 2.8vw, 52px) 'Segoe UI', Arial, sans-serif; text-transform: uppercase; color: #fff; }
+  #demo .touches.calme + .mot { opacity: .8; font-size: clamp(20px, 2vw, 36px); }
+  #demo .dit { margin-top: 4px; font-size: clamp(15px, 1.25vw, 22px); font-weight: 600; color: #ffe27a; }
+  @keyframes demo-appui { from { transform: translateY(6px) scale(.92); } to { transform: none; } }
+  body.demo #phrases, body.demo #etiquettes, body.demo #classement, body.demo #astuce, body.demo #vague, body.demo #aspiration,
+  body.demo #commandes { display: none !important; }
+  body.demo #message small { display: none; }
   #commandes b { display: inline-block; min-width: 62px; }
 
   #pause { inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2, 18, 28, .45); }
@@ -342,7 +349,7 @@
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-41 Démo – 11.12.2026',
+  version: 'V2-41b Démo claire – 12.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1502,6 +1509,8 @@ const CONFIG = {
   // Personnage (V7, comme la fiche) : choix du joueur ; casque et cheveux tirés au hasard.
   choixPerso: {
     peaux: ['#f1c7a5', '#d9a27c', '#a8714f', '#6e4630'],
+    choixPeau: false,
+    profils: true,      // v2-41b (Sam, 12.12.2026 : « ce score doit être propre à chaque joueur ») : un profil par joueur sur le PC (ligne « Joueur » de Mon personnage)   // v2-41b (Sam, 12.12.2026 : « enlève le choix de la couleur de la peau ») : la ligne « Peau » n'est plus dans Mon personnage ; chacun garde la peau déjà enregistrée (true = remettre le choix)
     tenues: [ { nom: 'Turquoise', haut: '#16b8c4', short: '#1d2b4f' }, { nom: 'Corail', haut: '#ff6f61', short: '#2b2b2b' },
               { nom: 'Soleil', haut: '#ffd23f', short: '#1d3b6f' }, { nom: 'Nuit', haut: '#2a3142', short: '#00a3a3' },
               { nom: 'Combinaison', haut: '#16b8c4', short: '#15171b', combi: true },
@@ -2405,7 +2414,7 @@ function boardWorldPos(forward) {
    ===================================================================== */
 
 // Écran affiché : 'accueil', 'perso', 'choix', 'course' (on joue), 'podium', 'perdu'.
-const game = { screen: 'course', row: 0, sub: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, champ: false, etape: 'lagon' };   // v2-21d : etape = championnat choisi sur la carte   // v2-12 : meteoLibre
+const game = { screen: 'course', row: 0, sub: '', persoMsg: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, champ: false, etape: 'lagon' };   // v2-21d : etape = championnat choisi sur la carte   // v2-12 : meteoLibre
 let race = null;          // course en cours (null hors course)
 let save = null;          // sauvegarde (section 10)
 const opponents = [];     // adversaires : créés une fois, cachés à l'entraînement
@@ -8996,13 +9005,22 @@ function screenRows() {
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
   ];
   if (s === 'perso') return [
+    ...(CONFIG.choixPerso.profils ? [(() => {   // v2-41b : choisir son joueur, ou en créer un nouveau (au bout de la liste)
+      const L = playerList();
+      const items = [...L.filter(x => x.joueur.pseudo.trim()), null];
+      const at = save.joueur.pseudo.trim() ? items.indexOf(save) : items.length - 1;
+      return { id: 'joueur', label: 'Joueur', type: 'choix', valeur: at === items.length - 1 ? '➕ Nouveau joueur' : esc(save.joueur.pseudo),
+        change: d => { switchPlayer(items[cycle(at, d, items.length)]); game.persoMsg = ''; } };
+    })()] : []),
     { id: 'pseudo', label: 'Pseudo', type: 'texte', valeur: j.pseudo },
     { label: 'Je suis', type: 'choix', valeur: j.fille ? 'une fille' : 'un garçon', change: () => { j.fille = !j.fille; applyPlayerLook(); } },
-    { label: 'Peau', type: 'choix', valeur: Ch.peaux.map((c, k) => k === j.peau ? `<span class="pastille on" style="background:${c}"></span>` : swatch(c)).join(''), change: d => { j.peau = cycle(j.peau, d, Ch.peaux.length); applyPlayerLook(); } },
+    ...(Ch.choixPeau === false ? [] : [{ label: 'Peau', type: 'choix', valeur: Ch.peaux.map((c, k) => k === j.peau ? `<span class="pastille on" style="background:${c}"></span>` : swatch(c)).join(''), change: d => { j.peau = cycle(j.peau, d, Ch.peaux.length); applyPlayerLook(); } }]),
     { label: 'Tenue', type: 'choix', valeur: `${swatch(Ch.tenues[j.tenue].haut)}${swatch(Ch.tenues[j.tenue].short)} ${Ch.tenues[j.tenue].nom}`, change: d => { j.tenue = cycleOpen(j.tenue, d, Ch.tenues); applyPlayerLook(); } },   // v2-13 : les tenues du garage pas encore ouvertes sont sautées
     { label: 'Planche', type: 'choix', valeur: `${swatch(Ch.planches[j.planche].couleur)}${swatch(Ch.planches[j.planche].couleur2)} ${Ch.planches[j.planche].nom}`, change: d => { j.planche = cycleOpen(j.planche, d, Ch.planches); applyPlayerLook(); } },
     { label: 'Casque et cheveux', valeur: 'au hasard ↻', action: () => { rerollLook(j); applyPlayerLook(); } },
-    { label: 'Valider', principal: true, action: () => { j.pseudo = j.pseudo.trim(); writeSave(save); showScreen(game.apresPerso || 'accueil'); } },
+    { label: 'Valider', principal: true, action: () => {
+      if (CONFIG.choixPerso.profils && samePseudoTaken(j.pseudo)) { game.persoMsg = `« ${esc(j.pseudo.trim())} » existe déjà : choisis-le dans la ligne « Joueur ».`; return; }   // v2-41b
+      game.persoMsg = ''; j.pseudo = j.pseudo.trim(); writeSave(save); showScreen(game.apresPerso || 'accueil'); } },
   ];
   if (s === 'choix') return [
     { label: 'Course', type: 'choix', valeur: courseLabel(game.courseChoisie), change: d => { game.courseChoisie = LIBRE[cycle(LIBRE.indexOf(game.courseChoisie), d, LIBRE.length)]; } },
@@ -9249,12 +9267,13 @@ function screenHeader() {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
       : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-    if (game.sub === 'effacer') return `${titleHtml()}<h2>Tout effacer ?</h2><p>Le personnage, les records et les courses débloquées seront perdus.</p>`;
+    if (game.sub === 'effacer') return `${titleHtml()}<h2>Tout effacer ?</h2><p>${CONFIG.choixPerso.profils && j.pseudo ? `Le joueur <b>${esc(j.pseudo)}</b> : son personnage, ses records, ses étoiles et ses courses débloquées seront perdus. Les autres joueurs restent.` : 'Le personnage, les records et les courses débloquées seront perdus.'}</p>`;
     return `${titleHtml()}<p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
   }
   if (s === 'perso') {
     const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13
-    return `<h2>Mon personnage</h2><p class="petit">Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
+    const prof = CONFIG.choixPerso.profils ? 'Joueur : ← → pour choisir ton joueur ou en créer un nouveau. ' : '';   // v2-41b
+    return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
@@ -9531,7 +9550,8 @@ function showScreen(name) {
     resetDockScene();
   }
   game.screen = name; game.row = 0; game.sub = '';
-  if (name === 'accueil' && paintedOn() && CONFIG.demo.actif) game.row = 1;   // v2-41 : « Jouer » reste choisi, « Démo » est juste au-dessus
+  if (name === 'accueil' && paintedOn() && CONFIG.demo.actif) game.row = 1;
+  if (name === 'perso' && CONFIG.choixPerso.profils) { game.row = 1; game.persoMsg = ''; }   // v2-41b : on arrive sur « Pseudo » (« Joueur » est juste au-dessus)   // v2-41 : « Jouer » reste choisi, « Démo » est juste au-dessus
   if (showcase) showcase.visible = name === 'ailes';   // v2-08
   camInit = false;
   renderScreen();
@@ -9542,7 +9562,8 @@ function goBack() {
   if (game.sub === 'options') { game.sub = ''; game.row = 0; return; }   // v2-31 : retour à l'accueil ou à la pause
   if (s === 'accueil' && game.sub === 'effacer' && paintedOn()) { game.sub = 'options'; game.row = optionsRows().findIndex(r => r.id === 'effacer'); }   // v2-38
   else if (s === 'accueil' && game.sub) { game.sub = ''; game.row = 0; }
-  else if (s === 'perso') { save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
+  else if (s === 'perso' && CONFIG.choixPerso.profils && samePseudoTaken(save.joueur.pseudo)) game.persoMsg = `« ${esc(save.joueur.pseudo.trim())} » existe déjà : choisis-le dans la ligne « Joueur ».`;   // v2-41b
+  else if (s === 'perso') { game.persoMsg = ''; save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
   else if (s === 'carriere' || s === 'garage') showScreen('accueil');
@@ -10128,26 +10149,77 @@ function loadGameSave() {
   save.test.ouvertures++;
   if (!save.test.premiere) save.test.premiere = now;
   save.test.derniere = now;
-  enforceGarage();   // v2-13
-  rebuildKeyRemap();   // v2-33
-  if (CONFIG.ailes[save.aile]) applyWing(save.aile);
-  if (CONFIG.difficultes[save.niveau]) applyLevel(save.niveau);
-  snd.muted = !!save.muet;
-  game.courseChoisie = [...LIBRE].reverse().find(courseOpen) || 'entrainement';   // v2-22d : la dernière course ouverte
-  applyPlayerLook();
+  applySaveToGame();   // v2-13 garage, v2-33 touches, aile, niveau, son, v2-22d dernière course ouverte, personnage (v2-41b : en une fonction, pour les profils)
   writeSave(save);
 }
 // Effacer la sauvegarde (A8), après confirmation dans le menu.
+// v2-41b : avec les profils, on n'efface que le joueur en cours ; s'il en reste d'autres, le premier reprend la main.
 function eraseSave() {
+  const others = CONFIG.choixPerso.profils ? readProfiles() : [];
+  const shared = sharedSettings(save);
   try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* rien */ }
-  save = newSave();
-  save.test.ouvertures = 1;
-  applyWing(save.aile); applyLevel(save.niveau);
-  setMuted(false);
-  game.courseChoisie = 'entrainement';
-  applyPlayerLook();
+  if (others.length) { save = others.shift(); writeProfiles(others); }
+  else { save = newSave(); save.test.ouvertures = 1; }
+  if (others.length || !CONFIG.choixPerso.profils) Object.assign(save, shared);
+  applySaveToGame();
+  if (!others.length) setMuted(false);
   writeSave(save);
   game.sub = ''; game.row = 0;
+}
+
+/* ---------- v2-41b : un profil par joueur (Sam, 12.12.2026 : « ce score doit être propre à chaque joueur ») ----------
+   Le joueur en cours reste dans foilracer.v1 (rien d'autre ne change dans le jeu). Les autres joueurs du PC attendent
+   dans foilracer.joueurs.v1. Chacun a son personnage, son aile, son niveau, ses courses ouvertes, records, médailles, étoiles et carrière.
+   Les réglages du PC (volumes, son coupé, touches) sont communs : ils suivent quand on change de joueur. */
+const PROFILES_KEY = 'foilracer.joueurs.v1';
+function readProfiles() {
+  try {
+    const d = JSON.parse(localStorage.getItem(PROFILES_KEY) || 'null');
+    if (!d || !Array.isArray(d.autres)) return [];
+    return d.autres.filter(x => x && x.version === 1 && x.joueur && String(x.joueur.pseudo || '').trim()).map(fillSave);
+  } catch (err) { return []; }
+}
+function writeProfiles(list) {
+  try { localStorage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, autres: list })); } catch (err) { /* rien */ }
+}
+function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)) }; }
+// Tous les joueurs (celui en cours compris), rangés par pseudo
+function playerList() {
+  const all = [save, ...readProfiles()].filter(x => x === save || x.joueur.pseudo.trim());
+  return all.sort((a, b) => a.joueur.pseudo.localeCompare(b.joueur.pseudo, 'fr', { sensitivity: 'base' }));
+}
+// Passer à un autre joueur (target = une sauvegarde de playerList, ou null pour un nouveau joueur)
+function switchPlayer(target) {
+  if (target === save) return;
+  const others = readProfiles().filter(x => !target || x.joueur.pseudo !== target.joueur.pseudo);
+  save.joueur.pseudo = save.joueur.pseudo.trim();
+  if (save.joueur.pseudo) {   // un joueur sans pseudo (pas encore créé) n'est pas gardé
+    // pseudo déjà pris par un autre joueur : on ajoute un numéro, pour ne jamais mélanger deux joueurs
+    const taken = (n) => others.some(x => x.joueur.pseudo.trim().toLocaleLowerCase('fr') === n.toLocaleLowerCase('fr')) || (target && target.joueur.pseudo.trim().toLocaleLowerCase('fr') === n.toLocaleLowerCase('fr'));
+    const base = save.joueur.pseudo; let k = 2;
+    while (taken(save.joueur.pseudo)) save.joueur.pseudo = `${base} ${k++}`;
+    others.push(save);
+  }
+  const shared = sharedSettings(save);
+  save = target || newSave();
+  Object.assign(save, shared);
+  writeProfiles(others);
+  applySaveToGame();
+  writeSave(save);
+}
+function samePseudoTaken(name) {
+  const n = name.trim().toLocaleLowerCase('fr');
+  return !!n && readProfiles().some(x => x.joueur.pseudo.trim().toLocaleLowerCase('fr') === n);
+}
+// Ce qui suit le chargement d'une sauvegarde : aile, niveau, touches, personnage, dernière course ouverte.
+function applySaveToGame() {
+  enforceGarage();
+  rebuildKeyRemap();
+  applyWing(CONFIG.ailes[save.aile] ? save.aile : CONFIG.aileDepart);
+  applyLevel(CONFIG.difficultes[save.niveau] ? save.niveau : CONFIG.difficulteDepart);
+  snd.muted = !!save.muet;
+  game.courseChoisie = [...LIBRE].reverse().find(courseOpen) || 'entrainement';
+  applyPlayerLook();
 }
 
 /* =====================================================================
@@ -10265,36 +10337,37 @@ const cpuSplit = {
 /* ---------- v2-41 : Démo (le jeu se joue tout seul, les touches s'allument) ----------
    Le pilote automatique appuie sur les mêmes touches qu'un joueur (keyboard.held et keyboard.queue) : rien d'autre ne change.
    La démo ne compte jamais : pas de record, pas de médaille, pas d'étoile, vies illimitées, retour à l'accueil à la fin. */
-const DEMO_KEYS = [
-  { id: 'pomper', codes: ['Space'], txt: 'pomper' },
-  { id: 'gauche', codes: ['ArrowLeft'], txt: 'tourner', paire: 'droite' },
-  { id: 'arriere', codes: ['ArrowUp'], txt: 'pied arrière : monter, virage serré' },
-  { id: 'avant', codes: ['ArrowDown'], txt: 'pied avant : descendre' },
-  { id: 'sauter', codes: ['ControlLeft'], txt: 'sauter' },
-  { id: 'entree', codes: ['Enter'], txt: 'partir du ponton' },
-];
-const DEMO_SAYS = {
-  Enter: 'Entrée : on lance la planche à l\'eau et on saute dessus',
-  Space: 'Espace : 2 ou 3 coups de pompe, puis on laisse glisser',
-  ArrowLeft: '← → : on tourne vers la bouée que montre la flèche',
-  serre: '↑ avec ← → : virage serré autour de la bouée',
-  ArrowDown: '↓ : pied avant, le foil descend',
-  ArrowUp: '↑ : pied arrière, le foil monte',
-  ControlLeft: 'Ctrl : un saut, pour passer par-dessus un obstacle',
-  glisse: 'On laisse glisser : la vitesse fait voler la planche',
+// v2-41b (Sam, 12.12.2026 : « affiche en gros la touche… en même temps que le pumper bouge », « simple et clair ») :
+// une seule grosse touche à la fois, à gauche du coureur, au moment du geste. Le reste de l'écran est allégé (classe demo sur body).
+const DEMO_BIG = {   // touche(s) montrée(s), mot en gros, petite explication
+  Enter: { keys: () => ['Entrée'], mot: 'Partir', dit: 'on lance la planche à l\'eau et on saute dessus' },
+  Space: { keys: () => [keyName('pomper')], mot: 'Pomper', dit: '2 ou 3 coups, puis on laisse glisser' },
+  ArrowLeft: { keys: () => [keyName('gauche')], mot: 'Tourner à gauche', dit: 'vers la bouée que montre la flèche jaune' },
+  ArrowRight: { keys: () => [keyName('droite')], mot: 'Tourner à droite', dit: 'vers la bouée que montre la flèche jaune' },
+  serreG: { keys: () => [keyName('gauche'), keyName('arriere')], mot: 'Virage serré', dit: 'flèche + pied arrière, pour tourner court' },
+  serreD: { keys: () => [keyName('droite'), keyName('arriere')], mot: 'Virage serré', dit: 'flèche + pied arrière, pour tourner court' },
+  ArrowDown: { keys: () => [keyName('avant')], mot: 'Pied avant', dit: 'la planche descend' },
+  ArrowUp: { keys: () => [keyName('arriere')], mot: 'Pied arrière', dit: 'la planche monte' },
+  ControlLeft: { keys: () => [keyName('sauter')], mot: 'Sauter', dit: 'pour passer par-dessus un obstacle' },
+  glisse: { keys: () => [], mot: 'On laisse glisser', dit: 'la vitesse fait voler la planche' },
 };
 let demoEl = null;
 function startDemo() {
   const D = CONFIG.demo;
-  game.demo = { t0: 0, lit: {}, say: '', sayUntil: 0, burst: 0, nextPump: 0, wing: wingKey, level: levelKey, started: false, stop: false, entered: 0, hold: null };
+  game.demo = { big: '', bigUntil: 0, bigTap: false, taps: 0, burst: 0, nextPump: 0, wing: wingKey, level: levelKey, stop: false, entered: 0, hold: null, turn: '', turnFor: 0 };
   if (CONFIG.difficultes[D.niveau]) levelKey = D.niveau;
   applyWing(CONFIG.ailes[D.aile] ? D.aile : wingKey);
   const niveau = save.niveau; save.niveau = levelKey;   // startRace remettrait le niveau du joueur
   game.champ = false;
+  document.body.classList.add('demo');   // avant startRace : textes du départ, bulles des rivaux et noms restent cachés
   startRace(D.course, { rejouer: true });   // sans le drone : la démo va droit au but
   save.niveau = niveau;
   race.lives = Infinity;
-  if (!demoEl) { demoEl = document.createElement('div'); demoEl.id = 'demo'; demoEl.className = 'hud'; document.body.appendChild(demoEl); }
+  if (!demoEl) {
+    demoEl = document.createElement('div'); demoEl.id = 'demo'; demoEl.className = 'hud';
+    demoEl.innerHTML = '<div class="etiquette-demo"></div><div class="grosse-touche"></div>';
+    document.body.appendChild(demoEl);
+  }
   demoEl.hidden = false;
   demoRender();
 }
@@ -10303,20 +10376,25 @@ function stopDemo() {
   game.demo = null;
   keyboard.held.clear(); keyboard.queue.length = 0;
   if (demoEl) demoEl.hidden = true;
+  document.body.classList.remove('demo');
   levelKey = d.level; applyWing(d.wing);
   showScreen('accueil');
 }
-// Une touche tapée (Espace, Ctrl, Entrée) : fait la même chose qu'un vrai appui (comme handleKeys), et elle s'allume un instant.
+// Une touche tapée (Espace, Ctrl, Entrée) : fait la même chose qu'un vrai appui (comme handleKeys), et elle s'affiche en gros.
 function demoTap(code) {
   if (code === 'Space') pump();
   else if (code === 'ControlLeft') { if (rider.state === 'course') dockJump(); else jump(); }
   else if (code === 'Enter') pressEnter();
-  demoLight(code);
+  demoShow(code, code === 'Enter' ? 1.4 : CONFIG.demo.allumage, true);
 }
-function demoLight(code, say = code) {
+// Montre une touche en gros pendant s secondes. Une touche tapée (ou tenue) passe devant le virage, qui ne la coupe pas.
+function demoShow(id, s, tap = false) {
   const d = game.demo;
-  d.lit[code] = simTime + CONFIG.demo.allumage;
-  if (DEMO_SAYS[say] && (say !== 'ArrowLeft' || simTime > d.sayUntil)) { d.say = say; d.sayUntil = simTime + 1.6; }
+  if (!tap && d.bigTap && simTime < d.bigUntil && d.big !== id) return;
+  if (tap && (d.big !== id || simTime >= d.bigUntil - s + 0.05)) d.taps++;   // nouveau coup : la touche « s'enfonce » encore
+  d.bigTap = tap;
+  d.bigUntil = d.big === id ? Math.max(d.bigUntil, simTime + s) : simTime + s;
+  d.big = id;
 }
 // Appelée à chaque image de la démo, avant la glisse. Renvoie false quand la démo est finie (on est revenu à l'accueil).
 function demoUpdate() {
@@ -10330,8 +10408,12 @@ function demoUpdate() {
     const T = guideTarget(race.tracker, rider.x, rider.z);
     const rel = wrapAngle(Math.atan2(T.z - rider.z, T.x - rider.x) - rider.heading);
     if (rel > 0.04) H.add('ArrowRight'); else if (rel < -0.04) H.add('ArrowLeft');
-    if (Math.abs(rel) > 0.25) demoLight(rel > 0 ? 'ArrowRight' : 'ArrowLeft', 'ArrowLeft');
-    if (st === 'vol' && Math.abs(rel) > D.virageSerre) { H.add('ArrowUp'); demoLight('ArrowUp', 'serre'); }
+    const serre = st === 'vol' && Math.abs(rel) > D.virageSerre;
+    if (serre) H.add('ArrowUp');
+    // on ne montre le virage que s'il dure (sinon les petites corrections feraient clignoter les flèches)
+    const turn = serre ? (rel > 0 ? 'serreD' : 'serreG') : Math.abs(rel) > 0.3 ? (rel > 0 ? 'ArrowRight' : 'ArrowLeft') : '';
+    if (turn && turn === d.turn) d.turnFor += 1 / 60; else { d.turn = turn; d.turnFor = 0; }
+    if (turn && d.turnFor > 0.25) demoShow(turn, 0.9);
   }
   if (st === 'eauProfonde' && simTime >= d.nextPump) { demoTap('Space'); d.nextPump = simTime + 0.45; }
   if (st === 'vol') {
@@ -10340,11 +10422,11 @@ function demoUpdate() {
     else if (d.burst === 0 && simTime >= d.nextPump && ((kmh < vmax - (rider.energy > 0.45 ? 2.2 : 5) && !rider.onWave) || kmh < CONFIG.glisse.vitesseVol + 1.5)) d.burst = 3;
     if (d.burst === 0 && simTime >= d.nextPump) d.nextPump = simTime + 0.85;
     // le pied avant puis le pied arrière, quelques instants, pour les montrer (en ligne droite seulement)
-    if (!d.hold && !H.has('ArrowUp')) { const k = D.piedAvant.findIndex(x => t >= x && t < x + 0.1); if (k >= 0 && d.holdDone !== k) { d.hold = { until: t + 0.7, code: 'ArrowDown' }; d.holdDone = k; } }
+    if (!d.hold && !H.has('ArrowUp')) { const k = D.piedAvant.findIndex(x => t >= x && t < x + 0.1); if (k >= 0 && d.holdDone !== k) { d.hold = { until: t + 0.9, code: 'ArrowDown' }; d.holdDone = k; } }
     if (d.hold) {
-      if (t > d.hold.until && d.hold.code === 'ArrowDown') d.hold = { until: t + 0.5, code: 'ArrowUp' };
+      if (t > d.hold.until && d.hold.code === 'ArrowDown') d.hold = { until: t + 0.7, code: 'ArrowUp' };
       else if (t > d.hold.until) d.hold = null;
-      if (d.hold) { H.add(d.hold.code); demoLight(d.hold.code); }
+      if (d.hold) { H.add(d.hold.code); demoShow(d.hold.code, 0.15, true); }
     }
     if (rider.jumpY === 0 && rider.jumpCooldown <= 0) {
       const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading); let hit = false;
@@ -10355,24 +10437,24 @@ function demoUpdate() {
       const essai = D.sautEssai.some(x => t >= x && t < x + 0.05);
       if (hit || essai) demoTap('ControlLeft');
     }
+    if (simTime > d.bigUntil + 0.25) { d.big = 'glisse'; d.bigTap = false; }
   }
-  if (st === 'vol' && simTime > d.sayUntil) { d.say = 'glisse'; }
   demoRender();
   return true;
 }
 function demoRender() {
   const d = game.demo; if (!d || !demoEl) return;
-  const on = (codes) => codes.some(c => keyboard.held.has(c) || (d.lit[c] || 0) > simTime);
-  const cap = (code, label) => `<kbd class="${on([code]) ? 'on' : ''}">${esc(label)}</kbd>`;
-  const lines = DEMO_KEYS.map(k => {
-    if (k.id === 'entree') return `<div class="ligne">${cap('Enter', 'Entrée')}<span>${k.txt}</span></div>`;
-    if (k.id === 'gauche') return `<div class="ligne">${cap('ArrowLeft', keyName('gauche'))}${cap('ArrowRight', keyName('droite'))}<span>${k.txt}</span></div>`;
-    return `<div class="ligne">${cap(k.codes[0], keyName(k.id))}<span>${k.txt}</span></div>`;
-  }).join('');
-  const say = d.say && DEMO_SAYS[d.say] ? keysIn(DEMO_SAYS[d.say]) : '';
   const left = race && race.goTime < Infinity ? Math.max(0, Math.ceil(CONFIG.demo.duree - (simTime - race.goTime))) : CONFIG.demo.duree;
-  const html = `<div class="titre-demo">DÉMO<b>${left} s</b></div><div class="retour">Entrée ou Échap : revenir au menu</div>${lines}<div class="dit">${say}</div>`;
-  if (html !== d.html) { demoEl.innerHTML = html; d.html = html; }
+  const tag = `<b>DÉMO</b> ${left} s · Entrée ou Échap : revenir au menu`;
+  const B = (d.big === 'glisse' || simTime < d.bigUntil) && DEMO_BIG[d.big];
+  // data-n change à chaque coup : la touche est redessinée et refait son petit « enfoncement »
+  const big = B ? `<div class="touches${d.big === 'glisse' ? ' calme' : ''}" data-n="${d.taps}">${B.keys().map(k => `<kbd>${esc(k)}</kbd>`).join('<i>+</i>')}</div>
+    <div class="mot">${B.mot}</div><div class="dit">${B.dit}</div>` : '';
+  const html = tag + '|' + big;
+  if (html === d.html) return;
+  d.html = html;
+  demoEl.firstChild.innerHTML = tag;
+  demoEl.lastChild.innerHTML = big;
 }
 
 function handleKeys() {
