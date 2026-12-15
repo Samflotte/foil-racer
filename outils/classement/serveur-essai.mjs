@@ -3,6 +3,7 @@
 // Ou depuis un autre script : const s = await serveurEssai() ; s.adresse ; s.base ; s.fermer().
 
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { fausseBase } from './fausse-base.mjs';
@@ -18,6 +19,10 @@ export async function serveurEssai(port = 0, { sansBase = false, codeAdmin = '' 
   try { routes['/api/admin'] = require('../../api/admin.js'); } catch (e) { /* v2-43c */ }
   const serveur = http.createServer((req, res) => {
     const chemin = new URL(req.url, 'http://x').pathname;
+    if (chemin === '/admin' || chemin === '/admin.html') {   // la page de Sam (v2-43c), comme sur Vercel (cleanUrls)
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.end(readFileSync(fileURLToPath(new URL('../../admin.html', import.meta.url))));
+    }
     const h = routes[chemin];
     if (!h) { res.statusCode = 404; return res.end('introuvable'); }
     Promise.resolve(h(req, res)).catch(e => { res.statusCode = 500; res.end(String(e)); });

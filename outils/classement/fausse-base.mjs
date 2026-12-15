@@ -21,6 +21,9 @@ export async function fausseBase(token = 'jeton-essai') {
         chaines.set(k, { v, fin: ex >= 0 ? Date.now() + Number(opt[ex + 1]) * 1000 : 0 });
         return 'OK';
       }
+      case 'GET': { const c = vivante(a[0]); return c ? c.v : null; }
+      case 'INCR': { const c = vivante(a[0]); const v = (c ? Number(c.v) : 0) + 1; chaines.set(a[0], { v: String(v), fin: c ? c.fin : 0 }); return v; }
+      case 'EXPIRE': { const c = vivante(a[0]); if (!c) return 0; c.fin = Date.now() + Number(a[1]) * 1000; return 1; }
       case 'DEL': { let n = 0; for (const k of a) for (const m of [chaines, triees, tables, ensembles]) if (m.delete(k)) n++; return n; }
       case 'SADD': { const s = prendre(ensembles, a[0]); let n = 0; for (const v of a.slice(1)) if (!s.has(v)) { s.set(v, 1); n++; } return n; }
       case 'SREM': { const s = prendre(ensembles, a[0]); let n = 0; for (const v of a.slice(1)) if (s.delete(v)) n++; return n; }

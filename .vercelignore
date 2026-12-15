@@ -1,6 +1,7 @@
-# Vercel ne met en ligne que le jeu (index.html à la racine) et, depuis la v2-43, le classement en ligne (dossier api/).
+# Vercel ne met en ligne que le jeu (index.html à la racine) et, depuis la v2-43, le classement en ligne (dossier api/ et la page admin.html de Sam).
 # Tout le reste du dépôt (notes, plans, outils, recherches) reste privé.
 /*
 !index.html
 !api/
+!admin.html
 !vercel.json

@@ -1,5 +1,7 @@
 # Plan : classement en ligne de Foil Racer (v2-43)
 
+**15.12.2026 : Sam « ok pour tes recos » (C1-C13). v2-43a, b et c livrées le même jour.** Seul écart : C5, le bouton « Classements » est un onglet à côté de « Démo » (un 6e bouton sous Garage sortait de l'écran d'un téléphone en largeur).
+
 Demande de Sam du 15.12.2026 : « comment enregistrer les scores des personnes et faire un tableau ? une base de données ? ». Option A choisie (« oui ») : tableau sur Vercel avec une petite base gratuite (Upstash Redis), pseudo seul.
 
 ## 1. Le principe en 4 lignes

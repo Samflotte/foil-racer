@@ -269,6 +269,10 @@
   .resultats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .resultats tr.moi { color: #7ff3e6; font-weight: 800; }
   .resultats i { margin-right: 6px; }
+  /* v2-43 : classement mondial */
+  .classement-monde td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+  .classement-monde.compact { font-size: 14px; margin: 4px 0 0; } .classement-monde.compact td { padding: 2px 6px; }
+  .classement-arrivee, .classement-question { margin-top: 8px; }
   /* v2-13 : garage */
   .etoiles { color: #ffd77a; }
   .resultats.garage tr { opacity: .7; } .resultats.garage tr.ouvert { opacity: 1; color: #8dffb0; }
@@ -4903,7 +4907,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-42d Sans zoom au doigt – 15.12.2026',
+  version: 'V2-43c Classement mondial – 15.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5476,6 +5480,12 @@ const CONFIG = {
   // v2-13 : garage (idée 2, R25, R26). Chaque course rapporte des étoiles selon ta meilleure médaille. On ne les dépense pas :
   // une aile, une planche ou une tenue s'ouvre quand on en a assez (champ « etoiles » dans CONFIG.ailes et CONFIG.choixPerso).
   garage: { actif: true, etoiles: { or: 3, argent: 2, bronze: 1 } },
+  // v2-43 (Sam, 15.12.2026 : « comment enregistrer les scores des personnes et faire un tableau ? », recos C1-C13 acceptées,
+  // plan/PLAN-CLASSEMENT.md) : classement mondial en ligne. Le SEUL appel réseau du jeu (C12) ; sans internet, tout marche
+  // comme avant et les temps attendent la prochaine connexion (C10). Pseudo seul, jamais de nom ni d'e-mail (C6).
+  //   adresse : la boîte aux lettres du site (api/scores.js sur Vercel) · saison : à changer AVEC api/_commun.js si le vol change (C11)
+  //   topArrivee / topEcran : lignes montrées à l'arrivée et sur l'écran Classements (C2, C5) · attente : s max pour une réponse
+  classement: { actif: true, adresse: 'https://foil-racer.vercel.app/api/scores', saison: 1, topArrivee: 5, topEcran: 10, attente: 8 },
   // v2-12 : carrière (idée 1, R23, R24) : une carte dessinée avec 3 étapes. Lac et port « bientôt » tant qu'ils ne sont pas faits.
   // v2-21d (Q9 de Sam du 07.12.2026 : « top 3 au général ouvre l'île suivante ») : finir dans les 3 premiers du classement
   // général de la Coupe du club ouvre le lac ; dans les 3 premiers du Championnat d'Europe, le port. (v2-12 à v2-21c : il
@@ -5489,7 +5499,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -8387,6 +8397,7 @@ function playerFinish(chrono, note = '') {
   if (race.key === 'lac2' && place <= 3 && !save.debloque.lac3) { save.debloque.lac3 = true; race.unlock = 'Lac – course 3 débloquée !'; }
   if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }   // v2-22c
   if (race.key === 'port2' && place <= 3 && !save.debloque.port3) { save.debloque.port3 = true; race.unlock = 'Annecy – course 3 débloquée !'; }
+  rankingFinish(race.key, chrono, race.meteo ? race.meteo.id : weatherId(race.key));   // v2-43 : classement mondial (part en arrière-plan)
   writeSave(save);
 }
 // Classement final. Les adversaires pas encore arrivés finissent « en accéléré » (D5) : temps estimé d'après
@@ -13807,7 +13818,7 @@ function courseLabel(key) {
 }
 function courseInfo(key) {
   const rec = save.records[key];
-  let recTxt = rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record';
+  let recTxt = (rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record') + worldRecordText(key);   // v2-43
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
@@ -13860,6 +13871,8 @@ function screenRows() {
     const open = save.debloque.lac1, go = (to) => () => { if (j.pseudo) showScreen(to); else { game.apresPerso = to; showScreen('perso'); } };
     return [
       ...(CONFIG.demo.actif ? [{ id: 'demo', icone: 'demo', label: 'Démo', action: startDemo }] : []),   // v2-41 : onglet au-dessus de « Jouer »
+      // v2-43 (C5) : onglet à côté de « Démo ». Prévu sous Garage, mais un 6e bouton sortait de l'écran d'un téléphone en largeur.
+      ...(rankingOn() ? [{ id: 'classement', icone: 'classement', label: 'Classements', action: openRanking }] : []),
       { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
       ...(CONFIG.carriere.actif ? [{ id: 'carriere', icone: open ? 'coupe' : 'cadenas', label: 'Carrière', off: !open, action: go('carriere') }] : []),
       ...(CONFIG.garage.actif ? [{ icone: 'garage', label: 'Garage', action: () => showScreen('garage') }] : []),
@@ -13878,6 +13891,7 @@ function screenRows() {
       return CONFIG.carriere.actif ? (open ? [car, libre] : [libre, car]) : [libre];
     })(),
     ...(CONFIG.garage.actif ? [{ label: '🔧 Garage', valeur: `${starsOf()} ★`, action: () => showScreen('garage') }] : []),   // v2-13
+    ...(rankingOn() ? [{ label: '🌍 Classements', action: openRanking }] : []),   // v2-43
     { label: 'Mon personnage', action: () => { game.apresPerso = 'accueil'; showScreen('perso'); } },
     { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
@@ -13907,6 +13921,7 @@ function screenRows() {
     { label: 'Retour', action: () => showScreen('accueil') },
   ];
   if (s === 'garage') return [{ label: 'Retour', principal: true, action: () => showScreen('accueil') }];   // v2-13
+  if (s === 'classement') return rankingScreenRows();   // v2-43
   if (s === 'carriere') {   // v2-12 (R24) : les 3 étapes de la carte
     return CONFIG.carriere.etapes.map(e => ({ id: e.id, label: `${e.lieu}`, valeur: careerStatus(e), off: !e.pret || !stageOpen(e.id),
       action: () => { if (e.pret && stageOpen(e.id)) { game.etape = e.id; showScreen('champ'); } } }))   // v2-21d : lagon ou lac
@@ -13940,15 +13955,18 @@ function screenRows() {
   if (s === 'podium' && game.resultats && game.resultats.champ) {   // v2-11 : pas de « Rejouer » dans le championnat
     return game.resultats.final ? [
       { label: 'Voir le championnat', principal: true, action: () => showScreen('champ') },
+      ...rankingRows(game.resultats.key),   // v2-43
       { label: 'Accueil', action: () => showScreen('accueil') },
     ] : [
       { label: 'Course suivante', principal: true, action: champGo },
+      ...rankingRows(game.resultats.key),   // v2-43
       { label: 'Classement du championnat', action: () => showScreen('champ') },
       { label: 'Accueil', action: () => showScreen('accueil') },
     ];
   }
   if (s === 'podium' || s === 'perdu') return [
     { label: s === 'podium' ? 'Rejouer' : 'Recommencer', principal: true, action: () => startRace(game.derniereCourse, { rejouer: true }) },   // v2-18 : sans drone
+    ...(s === 'podium' && game.resultats ? rankingRows(game.resultats.key) : []),   // v2-43 : la question du classement mondial (une seule fois)
     { label: 'Changer de course', action: () => showScreen('choix') },
     { label: 'Accueil', action: () => showScreen('accueil') },
   ];
@@ -13980,6 +13998,9 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
+    // v2-43 (C6) : le classement mondial, propre à chaque joueur ; « non » efface les temps qui attendaient
+    ...(rankingOn() ? [{ id: 'classement', label: '🌍 Classement mondial', type: 'choix', valeur: save.classement.accord ? 'mes temps y vont' : 'non',
+      change: () => rankingAnswer(!save.classement.accord) }] : []),
     // v2-42c (M5) : sur l'écran tactile, la qualité de l'image (Auto = choisie et ajustée par le jeu) et le panneau de fluidité
     ...(touch.on || touch.device ? [
       { id: 'qualite', label: 'Qualité de l\'image', type: 'choix', valeur: touchQualityLabel(), change: d => {
@@ -14133,16 +14154,19 @@ const HOME_ICONS = {
 // Place des 5 boutons peints sur l'image (en pixels de l'image 1672 × 941) : les vrais boutons les recouvrent un peu plus grand.
 HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm4 2 6 3-6 3z" fill-rule="evenodd"/></svg>';   // v2-41 : écran avec « lecture »
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
+const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
+HOME_ICONS.classement = '<svg viewBox="0 0 24 24"><path d="M9 6h6v16H9zM2 12h6v10H2zm14 3h6v7h-6zM12 0l1.2 2.5 2.7.4-2 1.9.5 2.7L12 6.2 9.6 7.5l.5-2.7-2-1.9 2.7-.4z"/></svg>';   // v2-43 : podium et étoile
 const DEMO_SLOT = [112, 318, 236, 42];   // v2-41 : l'onglet « Démo », dans le bleu entre le sous-titre et « Jouer »
 function paintedHomeHtml() {
   const j = save.joueur, n = starsOf();
   const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue !';
   const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
     : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-  const first = rows.findIndex(r => r.id !== 'demo');
+  const tab = (r) => r.id === 'demo' || r.id === 'classement';   // v2-43 : deux onglets au-dessus de « Jouer »
+  const first = rows.findIndex(r => !tab(r));
   const buttons = rows.map((r, i) => {
-    const demo = r.id === 'demo', k = i - first;
-    const [x, y, w, h] = demo ? DEMO_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
+    const demo = tab(r), k = i - first;
+    const [x, y, w, h] = r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
     const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
     const cls = `ligne-menu bouton-peint${demo ? ' onglet' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
     return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
@@ -14177,6 +14201,7 @@ function screenHeader() {
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
+  if (s === 'classement') return rankingScreenHeader();   // v2-43
   if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
@@ -14419,8 +14444,11 @@ function renderScreen() {
     return `<div class="${cls}" data-i="${i}"><span>${r.label}</span>${val}</div>`;
   }).join('');
   if (paintedHome()) { ecranCarte.innerHTML = touchText(paintedHomeHtml()); ecran.className = 'accueil-peint'; return; }   // v2-38 ; v2-42a : touchText
-  ecranCarte.innerHTML = touchText(screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter());
-  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  // v2-43 : au podium, le classement mondial vient sous les boutons (Rejouer reste à sa place, même sur un petit écran)
+  const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
+  ecranCarte.innerHTML = touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter());
+  if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
 }
@@ -14440,6 +14468,7 @@ function showScreen(name) {
   if (name !== 'podium') confetti(false);
   if (name === 'accueil' || name === 'choix') game.champ = false;   // v2-11 : on sort du championnat
   if (name !== 'podium' && name !== 'perdu') { applyLight('jour'); applyPlace('lagon'); }   // v2-16 : les menus sont de jour ; v2-21 : et au lagon
+  if (name === 'choix') rankingBest();   // v2-43 : records du monde (relus au plus toutes les 60 s)
   if (name === 'choix' && game.screen !== 'ailes') drawFreeWeather();   // v2-12 (R13) : nouvelle météo à chaque visite (pas en revenant des ailes)
   hidePodium();                     // 1m : on quitte (ou on refait) l'écran du podium : tout reprend sa place
   if (name !== 'course') {
@@ -14449,7 +14478,7 @@ function showScreen(name) {
     resetDockScene();
   }
   game.screen = name; game.row = 0; game.sub = '';
-  if (name === 'accueil' && paintedOn() && CONFIG.demo.actif) game.row = 1;
+  if (name === 'accueil' && paintedOn()) game.row = Math.max(0, screenRows().findIndex(r => r.id === 'jouer'));   // v2-43 : « Jouer » choisi, sous les onglets Démo et Classements
   if (name === 'perso' && CONFIG.choixPerso.profils) { game.row = 1; game.persoMsg = ''; }   // v2-41b : on arrive sur « Pseudo » (« Joueur » est juste au-dessus)   // v2-41 : « Jouer » reste choisi, « Démo » est juste au-dessus
   if (showcase) showcase.visible = name === 'ailes';   // v2-08
   camInit = false;
@@ -14465,7 +14494,7 @@ function goBack() {
   else if (s === 'perso') { game.persoMsg = ''; save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
-  else if (s === 'carriere' || s === 'garage') showScreen('accueil');
+  else if (s === 'carriere' || s === 'garage' || s === 'classement') showScreen('accueil');   // v2-43 : Classements
   else if (game.champ && (s === 'ailes' || s === 'podium')) showScreen('champ');   // v2-11
   else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
@@ -14987,7 +15016,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto' };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -15015,7 +15044,8 @@ function fillSave(data) {
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
   // v2-31 : volumes de l'écran Options, entre 0 et 10
-  s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';   // v2-42c : qualité choisie sur l'écran tactile
+  s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';
+  s.classement = rankingCheck(data.classement);   // v2-43 : propre à chaque joueur (numéro, accord, temps qui attendent)   // v2-42c : qualité choisie sur l'écran tactile
   s.options = {};
   for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
   // v2-33 : touches choisies ; si une touche manque, est réservée ou sert deux fois, on remet les touches d'origine
@@ -15050,6 +15080,7 @@ function loadGameSave() {
   save.test.ouvertures++;
   if (!save.test.premiere) save.test.premiere = now;
   save.test.derniere = now;
+  setTimeout(rankingSend, 4000);   // v2-43 : les temps gardés sans connexion repartent (si le joueur a dit oui)
   applySaveToGame();   // v2-13 garage, v2-33 touches, aile, niveau, son, v2-22d dernière course ouverte, personnage (v2-41b : en une fonction, pour les profils)
   writeSave(save);
 }
@@ -15107,6 +15138,8 @@ function switchPlayer(target) {
   writeProfiles(others);
   applySaveToGame();
   writeSave(save);
+  rankingState.places = {}; rankingState.haut = {}; rankingState.etat = '';   // v2-43 : « toi » change de joueur
+  setTimeout(rankingSend, 0);
 }
 function samePseudoTaken(name) {
   const n = name.trim().toLocaleLowerCase('fr');
@@ -15121,6 +15154,187 @@ function applySaveToGame() {
   snd.muted = !!save.muet;
   game.courseChoisie = [...LIBRE].reverse().find(courseOpen) || 'entrainement';
   applyPlayerLook();
+}
+
+/* ---------- v2-43 : classement mondial en ligne (CONFIG.classement, plan/PLAN-CLASSEMENT.md) ----------
+   À l'arrivée, ton temps rejoint save.classement.attente, puis part au site du jeu si tu as dit oui (C6). La réponse arrive
+   plus tard (jamais pendant que tu joues : la course ne l'attend pas). Sans réponse, le temps attend et repart au prochain
+   lancement ou à la prochaine arrivée (C10). Le numéro du joueur est tiré par crypto, JAMAIS par Math.random : le hasard
+   des courses ne bouge pas. Une ligne par joueur et par course (C2). */
+const rankingState = { envoi: false, etat: '', places: {}, haut: {}, chargement: {}, meilleurs: null, meilleursAt: -1e9, relance: 0, cours: '' };
+const RANKING_ID = /^[a-z0-9]{12,40}$/;
+function rankingOn() { return !!(CONFIG.classement && CONFIG.classement.actif) && typeof fetch === 'function'; }
+// Sauvegarde : ce qui vient d'ailleurs est vérifié, ligne par ligne.
+function rankingCheck(c) {
+  const out = { id: '', accord: null, attente: {} };
+  if (!c || typeof c !== 'object') return out;
+  if (typeof c.id === 'string' && RANKING_ID.test(c.id)) out.id = c.id;
+  if (c.accord === true || c.accord === false) out.accord = c.accord;
+  for (const [k, v] of Object.entries(c.attente || {})) {
+    if (!TOUTES.includes(k) || !v || !(Number(v.temps) > 0) || !CONFIG.ailes[v.aile] || !CONFIG.difficultes[v.niveau]) continue;
+    out.attente[k] = { temps: Number(v.temps), aile: v.aile, niveau: v.niveau, meteo: String(v.meteo || 'calme') };
+  }
+  return out;
+}
+function rankingId() {
+  const C = save.classement;
+  if (!C.id) {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    C.id = [...b].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join('');
+  }
+  return C.id;
+}
+// Une arrivée : on garde le meilleur temps de chaque course en attente d'envoi, puis on l'envoie si le joueur est d'accord.
+function rankingFinish(key, chrono, meteo) {
+  if (!rankingOn() || !TOUTES.includes(key)) return;
+  const C = save.classement;
+  rankingState.cours = key;
+  if (C.accord === false) return;
+  const old = C.attente[key];
+  if (!old || chrono < old.temps) C.attente[key] = { temps: Math.round(chrono * 1000) / 1000, aile: wingKey, niveau: levelKey, meteo: meteo || 'calme' };
+  if (C.accord) rankingSend();
+}
+function rankingAnswer(yes) {
+  save.classement.accord = !!yes;
+  if (!yes) save.classement.attente = {};
+  writeSave(save);
+  if (yes) rankingSend();
+}
+// Appel au site, avec une limite de temps (CONFIG.classement.attente).
+async function rankingFetch(params, body) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), CONFIG.classement.attente * 1000) : 0;
+  try {
+    const r = await fetch(CONFIG.classement.adresse + (params ? '?' + params : ''), body ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal,
+    } : { signal: ctl && ctl.signal });
+    let d = null;
+    try { d = await r.json(); } catch (e) { /* rien */ }
+    return { code: r.status, d };
+  } catch (e) {
+    return { code: 0, d: null };   // pas de connexion (ou trop lent)
+  } finally { clearTimeout(timer); }
+}
+function rankingRefresh() { if (game.screen !== 'course' || paused) renderScreen(); }
+// Envoie tous les temps qui attendent (10 au plus, un par course).
+async function rankingSend() {
+  const C = save.classement, j = save.joueur;
+  const keys = Object.keys(C.attente);
+  if (!rankingOn() || !C.accord || !keys.length || rankingState.envoi) return;
+  if ([...j.pseudo.trim()].length < 2) { rankingState.etat = 'pseudoCourt'; return; }
+  const who = C;   // on change peut-être de joueur pendant l'envoi : la réponse va au bon joueur
+  rankingState.envoi = true; rankingState.etat = 'envoi'; rankingRefresh();
+  const scores = keys.slice(0, 10).map(k => ({ course: k, ...C.attente[k] }));
+  const { code, d } = await rankingFetch('', { saison: CONFIG.classement.saison, id: rankingId(), pseudo: j.pseudo.trim(), scores });
+  rankingState.envoi = false;
+  if (code === 200 && d && Array.isArray(d.resultats)) {
+    for (const r of d.resultats) {
+      const sent = scores.find(x => x.course === r.course);
+      if (sent && who.attente[r.course] && who.attente[r.course].temps === sent.temps) delete who.attente[r.course];   // un meilleur temps arrivé entre-temps reste
+      if (r.rang && who === save.classement) rankingState.places[r.course] = { rang: r.rang, total: r.total, temps: r.temps, ameliore: r.ameliore };
+    }
+    rankingState.etat = 'ok';
+    rankingState.meilleursAt = -1e9;   // les records du monde ont peut-être changé
+    if (who === save.classement && rankingState.cours) rankingLoad(rankingState.cours, CONFIG.classement.topArrivee);
+  } else if (code === 422) rankingState.etat = 'pseudo';
+  else if (code === 409) { who.attente = {}; rankingState.etat = 'saison'; }   // jeu d'une autre saison : ses temps ne comptent plus
+  else if (code === 429 && rankingState.relance < 2) { rankingState.relance++; rankingState.etat = 'envoi'; setTimeout(rankingSend, 11000); }
+  else if (code === 503 && d && d.erreur === 'base') rankingState.etat = 'ferme';
+  else rankingState.etat = 'horsLigne';
+  if (code !== 429) rankingState.relance = 0;
+  writeSave(save);
+  rankingRefresh();
+}
+// Haut du classement d'une course (et ta place).
+async function rankingLoad(key, n = CONFIG.classement.topEcran) {
+  if (!rankingOn() || rankingState.chargement[key]) return;
+  rankingState.chargement[key] = true;
+  const id = save.classement.id ? `&id=${save.classement.id}` : '';
+  const { code, d } = await rankingFetch(`course=${key}&n=${n}${id}`);
+  rankingState.chargement[key] = false;
+  rankingState.haut[key] = code === 200 && d ? { haut: d.haut || [], total: d.total || 0, moi: d.moi, n } : { erreur: code === 503 && d && d.erreur === 'base' ? 'ferme' : 'horsLigne' };
+  rankingRefresh();
+}
+// Meilleur temps de chaque course (écran de choix de la course), relu au plus toutes les 60 s.
+async function rankingBest() {
+  if (!rankingOn() || rankingState.chargement.meilleurs || performance.now() - rankingState.meilleursAt < 60000) return;
+  rankingState.chargement.meilleurs = true;
+  const { code, d } = await rankingFetch('meilleurs=1');
+  rankingState.chargement.meilleurs = false;
+  rankingState.meilleursAt = performance.now();
+  if (code === 200 && d && d.courses) { rankingState.meilleurs = d.courses; rankingRefresh(); }
+}
+const WEATHER_ICONS = { calme: '🌤️', houle: '🌊', vent: '💨', clapot: '〰️' };
+function wingShort(k) { return CONFIG.ailes[k] ? CONFIG.ailes[k].nom.replace(/^Aile /, '').replace(/ \d+$/, '') : '—'; }
+function rankingTable(list, compact) {
+  return `<table class="resultats classement-monde${compact ? ' compact' : ''}">` + list.map(r => `<tr class="${r.moi ? 'moi' : ''}"><td>${placeText(r.rang)}</td><td>${esc(r.pseudo)}</td><td>${fmtTime(r.temps)}</td>`
+    + (compact ? '' : `<td class="petit">${esc(wingShort(r.aile))}</td><td class="petit">${esc(CONFIG.difficultes[r.niveau] ? CONFIG.difficultes[r.niveau].nom : '—')}</td>`)
+    + `<td title="${esc(CONFIG.meteo.types[r.meteo] ? CONFIG.meteo.types[r.meteo].nom : '')}">${WEATHER_ICONS[r.meteo] || ''}</td></tr>`).join('') + '</table>';
+}
+const RANKING_MSG = {
+  envoi: 'envoi de ton temps…',
+  horsLigne: 'pas de connexion : ton temps partira plus tard.',
+  ferme: 'pas encore ouvert : ton temps est gardé pour plus tard.',
+  pseudo: 'ton pseudo est refusé. Choisis-en un autre dans « Mon personnage ».',
+  pseudoCourt: 'ton pseudo doit avoir au moins 2 lettres (« Mon personnage »).',
+  saison: 'ce jeu n\'est plus à jour : recharge la page du jeu.',
+};
+// Le morceau de l'écran d'arrivée (podium, course libre ou championnat).
+function rankingPodiumHtml(key) {
+  if (!rankingOn() || !TOUTES.includes(key)) return '';
+  const C = save.classement;
+  if (C.accord === null) return `<div class="info classement-question petit">🌍 Le classement mondial montre le meilleur temps de chaque joueur.
+    Ton pseudo <b>${esc(save.joueur.pseudo)}</b> sera visible de tous : n'utilise pas ton vrai nom. Tu peux changer d'avis dans Options.</div>`;
+  if (!C.accord) return '';
+  const P = rankingState.places[key], H = rankingState.haut[key];
+  let html = '<div class="info classement-arrivee"><b>🌍 Classement mondial</b> : ';
+  if (P) html += P.ameliore ? `<b>${placeText(P.rang)}</b> sur ${P.total}` : `ton meilleur temps (${fmtTime(P.temps)}) reste <b>${placeText(P.rang)}</b> sur ${P.total}`;
+  else html += RANKING_MSG[rankingState.etat] || '…';
+  if (P && H && H.haut && H.haut.length) html += rankingTable(H.haut.slice(0, CONFIG.classement.topArrivee), true);
+  return html + '</div>';
+}
+function rankingRows(key) {
+  if (!rankingOn() || !TOUTES.includes(key) || save.classement.accord !== null || !game.resultats || !game.resultats.finished) return [];
+  return [
+    { label: '🌍 Mettre mes temps dans le classement mondial', action: () => { rankingAnswer(true); game.row = 0; } },
+    { label: 'Ne pas les mettre', action: () => { rankingAnswer(false); game.row = 0; } },
+  ];
+}
+// Sur l'écran de choix de la course : le record du monde.
+function worldRecordText(key) {
+  if (!rankingOn()) return '';
+  const M = rankingState.meilleurs && rankingState.meilleurs[key];
+  return M ? `<br>🌍 Record mondial : <b>${fmtTime(M.temps)}</b> par ${esc(M.pseudo)} (${M.total} joueur${M.total > 1 ? 's' : ''})` : '';
+}
+// L'écran « Classements » (bouton de l'accueil).
+function rankingScreenHeader() {
+  const key = game.classementCourse || 'entrainement', H = rankingState.haut[key], C = save.classement;
+  let html = '<h2>🌍 Classement mondial</h2>';
+  html += `<p class="petit">Le meilleur temps de chaque joueur, toutes ailes et tous niveaux. ← → pour changer de course.${C.accord === false ? '<br>Tes temps ne sont pas envoyés (Options → Classement mondial).' : ''}</p>`;
+  if (!H) html += '<p>Chargement…</p>';
+  else if (H.erreur) html += `<p>${H.erreur === 'ferme' ? 'Le classement n\'est pas encore ouvert.' : 'Pas de connexion internet : le classement n\'est pas visible.'}</p>`;
+  else if (!H.haut.length) html += '<p>Aucun temps pour l\'instant : sois le premier !</p>';
+  else {
+    html += rankingTable(H.haut);
+    html += `<p class="petit">${H.total} joueur${H.total > 1 ? 's' : ''}.${H.moi && !H.haut.some(r => r.moi) ? ` Toi : <b>${placeText(H.moi.rang)}</b> en ${fmtTime(H.moi.temps)}.` : ''}</p>`;
+  }
+  const n = Object.keys(C.attente).length;
+  if (n && C.accord) html += `<p class="petit">${n} de tes temps attend${n > 1 ? 'ent' : ''} une connexion.</p>`;
+  return html;
+}
+function rankingScreenRows() {
+  const key = game.classementCourse || 'entrainement';
+  return [
+    { label: 'Course', type: 'choix', valeur: courseLabel(key), change: d => { game.classementCourse = TOUTES[cycle(TOUTES.indexOf(key), d, TOUTES.length)]; rankingLoad(game.classementCourse); } },
+    { label: 'Retour', principal: true, action: () => showScreen('accueil') },
+  ];
+}
+function openRanking() {
+  game.classementCourse = TOUTES.includes(game.courseChoisie) ? game.courseChoisie : 'entrainement';
+  showScreen('classement');
+  rankingLoad(game.classementCourse);
+  rankingSend();
 }
 
 /* =====================================================================
@@ -15723,172 +15937,6 @@ function start() {
 }
 
 start();
-</script>
-<script>
-// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
-// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
-// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
-// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
-(() => {
-  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
-  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
-  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
-  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
-  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
-  let rr = null, mat = null, simple = null;
-  const VAR = {
-    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
-    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
-    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
-    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
-    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
-    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
-    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
-    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
-                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
-    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
-    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
-    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
-    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
-    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
-    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
-    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
-    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
-    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
-    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
-    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
-                   undo() { quality = this.q; applyReflectionQuality(); } },
-    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
-                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
-    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
-                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
-  };
-  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
-  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
-  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
-  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
-  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
-  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
-  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
-  let saved = null;
-  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
-  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
-
-  let banc = null;
-  const gl = () => renderer.getContext();
-  const ext = () => gpuTimer.ext;
-
-  function prepare(course) {
-    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
-    game.meteoLibre = {};
-    startRace(course, { rejouer: true });
-    if (race.drone) droneEnd(true);
-    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
-    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
-    for (let i = 0; i < 120; i++) update(1 / 60);
-  }
-  function hold(course, cap) {
-    const [x, z] = POS[course];
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
-    update(1 / 60);
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
-  }
-
-  function bancFrame(now) {
-    requestAnimationFrame(frame);
-    const b = banc, step = b.steps[b.i];
-    if (!step) return finish();
-    if (b.n === 0) {
-      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
-      VAR[step.v].do();
-    }
-    hold(step.course, step.cap);
-    updateFarDetails();
-    let q = null;
-    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
-    const t0 = performance.now();
-    renderReflection();
-    renderer.render(scene, camera);
-    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
-    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
-      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
-      add(step.key, performance.now() - t0);
-    }
-    poll();
-    b.n++;
-    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
-    show();
-  }
-  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
-  function poll() {
-    const g = gl();
-    if (!ext()) return;
-    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
-    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
-      const { q, key } = banc.queries.shift();
-      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
-      g.deleteQuery(q);
-    }
-  }
-  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
-  function summary() {
-    const out = [];
-    for (const [course, vars] of PLAN) for (const v of vars) {
-      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
-      const ok = per.filter(x => x !== null);
-      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
-    }
-    return out;
-  }
-  function show(final) {
-    const b = banc, total = b.steps.length;
-    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
-    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
-    if (final || b.i % 6 === 0) {
-      const s = summary();
-      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
-      for (const r of s) {
-        const base = s.find(x => x.course === r.course && x.v === 'base');
-        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
-        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
-      }
-      html += '</table>';
-    }
-    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
-    b.box.innerHTML = html;
-  }
-  function finish() {
-    if (banc.done) return;
-    poll();
-    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
-    banc.done = true;
-    show(true);
-    frame = banc.orig;
-  }
-  function start() {
-    if (banc || typeof frame !== 'function' || !renderer) return;
-    CONFIG.resolutionAuto.actif = false;
-    autoRes.scale = 1; autoRes.apply();
-    const steps = [];
-    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
-    const st = document.createElement('style');
-    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
-    box.id = 'bancgpu';
-    document.head.appendChild(st); document.body.appendChild(box);
-    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
-    frame = bancFrame;
-  }
-  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
-  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
-})();
-
 </script>
 </body>
 </html>
