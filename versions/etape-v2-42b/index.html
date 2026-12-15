@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- v2-42b : ajouté à l'écran d'accueil d'un téléphone, le jeu s'ouvre en plein écran (sans les barres du navigateur) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Foil Racer">
+<meta name="theme-color" content="#0b2a3a">
 <title>Foil Racer</title>
 <!--
   Foil Racer, jeu de course en pump foil conçu par Maël et Sam.
@@ -314,6 +320,23 @@ body.tactile #demo .grosse-touche { top: 30%; }   /* au-dessus de la croix */
 #saisie { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border-radius: 12px; background: rgba(6, 30, 44, .95); border: 2px solid #7ff3e6; font: 600 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; color: #fff; }
 #saisie[hidden] { display: none; }
+/* v2-42b : petit écran (téléphone) : petits textes agrandis (--g = CONFIG.tactile.textesPlusGros) */
+body.petit-ecran #ecran .petit, body.petit-ecran #ecran .info.petit { font-size: calc(13px * var(--g)); }
+body.petit-ecran #ecran .info { font-size: calc(15px * var(--g)); }
+body.petit-ecran #ecran .version { font-size: calc(11px * var(--g)); }
+body.petit-ecran .jauge .titre, body.petit-ecran #hauteur { font-size: calc(13px * var(--g)); }
+body.petit-ecran #cible, body.petit-ecran #classement, body.petit-ecran #phrases, body.petit-ecran .etiquette { font-size: calc(14px * var(--g)); }
+body.petit-ecran #tele small { font-size: calc(13px * var(--g)); }
+body.petit-ecran #hauteur { width: 96px; left: calc(50% + 227px); }
+/* v2-42b : écran très large (téléphone) : l'image de l'accueil ne déborde plus en bas (bouton Options visible), quitte à laisser une bande bleue à droite */
+body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc(100 * var(--vh, 1vh)) * 1.7768)), calc(232 * var(--vh, 1vh))); }
+/* v2-42b : en hauteur, « Tourne l'écran » */
+#tourne { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: #0b2a3a; color: #fff; text-align: center; font: 700 22px "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; padding: 24px; }
+#tourne[hidden] { display: none; }
+#tourne .tel { width: 70px; height: 120px; border: 5px solid #7ff3e6; border-radius: 14px; animation: tourne-tel 2.2s ease-in-out infinite; }
+#tourne small { font-size: 16px; font-weight: 600; opacity: .8; }
+@keyframes tourne-tel { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
 #saisie input { width: 12em; font: 700 20px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 6px 10px; border-radius: 8px; border: 0; color: #0b2a3a; }
 #saisie button { font: 800 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 7px 16px; border-radius: 8px; border: 0; background: #7ff3e6; color: #082c44; }
 </style>
@@ -384,6 +407,7 @@ body.tactile #demo .grosse-touche { top: 30%; }   /* au-dessus de la croix */
   <div class="carre pause">❚❚</div>
   <div class="carre passer">PASSER ▶</div>
 </div>
+<div id="tourne" hidden><div class="tel"></div>Tourne l'écran en largeur<small>Foil Racer se joue l'appareil tenu en largeur</small></div>
 <div id="saisie" hidden><span>Ton pseudo</span><input id="saisie-pseudo" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button id="saisie-ok" type="button">OK</button></div>
 
 <script>
@@ -4878,7 +4902,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-42a Écran tactile – 15.12.2026',
+  version: 'V2-42b Écran du téléphone – 15.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -6102,7 +6126,12 @@ const CONFIG = {
   //   pompe, saut : diamètre des boutons POMPE (GO au ponton) et SAUT (part de la hauteur de l'écran) ; marge : bord de l'écran (part de la hauteur)
   //   tailleMax : taille maximale d'un bouton (px), pour une grande tablette
   tactile: { actif: true, hauteurVirtuelle: 640, largeurVirtuelle: 1140,
-    croix: 0.40, zoneMorte: 0.22, diagonale: 20, pompe: 0.30, saut: 0.19, marge: 0.05, tailleMax: 190 },
+    croix: 0.40, zoneMorte: 0.22, diagonale: 20, pompe: 0.30, saut: 0.19, marge: 0.05, tailleMax: 190,
+    // v2-42b (M4) : pleinEcran : au premier toucher, le jeu passe en plein écran et en largeur (Android, tablettes ; l'iPhone ne
+    //   le permet pas dans Safari : « Ajouter à l'écran d'accueil » le fait) ; tourneEcran : message « Tourne l'écran » en hauteur
+    //   (et la course se met en pause) ; textesPlusGros : sur un petit écran (réduction sous 0,85), les petits textes des menus et
+    //   du tableau de bord sont agrandis de ce facteur, pour rester lisibles
+    pleinEcran: true, tourneEcran: true, textesPlusGros: 1.3 },
   // v2-33 (Sam, 10.12.2026) : les 6 touches de la glisse se changent dans Options → Touches.
   // « code » = touche d'origine. Une touche déjà prise par une autre action est échangée avec elle.
   // Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas.
@@ -6261,6 +6290,8 @@ function applyUiScale() {
   const s = T.actif && (touch.on || touch.device) ? Math.min(1, H / T.hauteurVirtuelle, W / T.largeurVirtuelle) : 1;
   touch.scale = s;
   const root = document.documentElement.style;
+  document.body.classList.toggle('petit-ecran', s < 0.85);   // v2-42b : petits textes agrandis
+  root.setProperty('--g', String(T.textesPlusGros || 1));
   if (s < 1) {
     uiRoot.style.cssText = `position:fixed;left:0;top:0;width:${(W / s).toFixed(1)}px;height:${(H / s).toFixed(1)}px;transform:scale(${s.toFixed(4)});transform-origin:0 0;`;
     root.setProperty('--vw', (W / s / 100).toFixed(3) + 'px');
@@ -6270,6 +6301,7 @@ function applyUiScale() {
     root.removeProperty('--vw'); root.removeProperty('--vh');
   }
   layoutTouchControls();
+  checkPortrait();   // v2-42b
 }
 function uiWidth() { return window.innerWidth / touch.scale; }
 function uiHeight() { return window.innerHeight / touch.scale; }
@@ -6387,6 +6419,8 @@ function updateTouchControls() {
     if (st !== 'jeu') touchReleaseAll();
     if (st !== 'demo' && st !== 'jeu') e.pouce.style.transform = '';
   }
+  // v2-42b : tenu en hauteur pendant la course : pause (le message « Tourne l'écran » est affiché)
+  if (!portraitBox.hidden && inRace && !game.demo && !race.finished && !race.lost && !race.drone) { setPaused(true); return; }
   if (st === 'off') return;
   const go = bigButtonCode() === 'Enter';
   if (e.pompe.dataset.go !== String(go)) { e.pompe.dataset.go = String(go); e.pompe.textContent = go ? 'GO' : 'POMPE'; e.pompe.classList.toggle('go', go); }
@@ -6436,6 +6470,30 @@ pseudoInput.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.k
 pseudoInput.addEventListener('blur', () => { pseudoBox.hidden = true; if (game.screen === 'perso') renderScreen(); });
 document.getElementById('saisie-ok').addEventListener('pointerdown', (ev) => { ev.preventDefault(); pseudoInput.blur(); });
 window.addEventListener('resize', applyUiScale);
+// v2-42b (M4) : plein écran et largeur. Le navigateur ne l'accepte que juste après un toucher (doigt levé).
+function enterFullscreen() {
+  const T = CONFIG.tactile, d = document, el = d.documentElement;
+  if (!T.pleinEcran || d.fullscreenElement || d.webkitFullscreenElement) return;
+  const go = el.requestFullscreen ? () => el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen ? () => el.webkitRequestFullscreen() : null;
+  if (!go) return;   // iPhone : pas de plein écran dans Safari
+  try {
+    const p = go();
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (err) { /* rien */ } };
+    if (p && p.then) p.then(lock, () => {}); else lock();
+  } catch (err) { /* refusé : on reste comme avant */ }
+}
+window.addEventListener('pointerup', (ev) => {
+  if ((ev.pointerType === 'touch' || ev.pointerType === 'pen') && (touch.on || touch.device) && document.activeElement !== pseudoInput) enterFullscreen();
+}, true);
+// En hauteur : message « Tourne l'écran », et la course se met en pause (comme quand on quitte la fenêtre).
+const portraitBox = document.getElementById('tourne');
+function checkPortrait() {
+  const portrait = CONFIG.tactile.tourneEcran && (touch.on || touch.device) && window.innerHeight > window.innerWidth * 1.05;
+  if (portrait === !portraitBox.hidden) return;
+  portraitBox.hidden = !portrait;
+  if (portrait && !paused && game.screen === 'course' && race && !game.demo && !race.finished && !race.lost) setPaused(true);
+}
+window.addEventListener('orientationchange', () => setTimeout(applyUiScale, 200));
 
 /* =====================================================================
    3. GLISSE        (étape 1 : pompage, hauteur du foil, énergie, houle, virages, saut, chute)
