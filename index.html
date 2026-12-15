@@ -4902,7 +4902,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-42b Écran du téléphone – 15.12.2026',
+  version: 'V2-42c Mode allégé – 15.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5023,7 +5023,20 @@ const CONFIG = {
     // 1,3 ms), les vagues plus rondes (+ 1,7 à 2,3 ms) ni le reflet du décor plus net (+ 0,3 à 0,9 ms, presque invisible).
     beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true },
     ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true },
+    // v2-42c (M5, M6 ; téléphone de test de Sam : Galaxy A15, puce graphique d'entrée de gamme) : niveaux des téléphones et tablettes.
+    // En plus : reflets (false = l'eau ne reflète que le ciel, pas de 2e image du décor), poissons (bancs dessinés sous l'eau, 0 = aucun),
+    // ombrePoissons, fondDouble (fond calculé deux fois, plus joli près de soi), caustiques (reflets du soleil au fond).
+    // resolutionMax 1 = un pixel de l'image par point de l'écran (un téléphone en a 2 ou 3 fois plus : image un peu moins fine).
+    leger:     { nom: 'Léger', resolutionMax: 1.0, anneauxEau: 110, rayonsEau: 160, coucheDetail: 1, causticsFines: false, tailleReflet: 128, refletDecor: 0.25, refletCoureurs: false,
+                 poissons: 1, ombrePoissons: false, fondDouble: false, caustiques: true, mobile: true },
+    tresLeger: { nom: 'Très léger', resolutionMax: 0.75, anneauxEau: 80, rayonsEau: 112, coucheDetail: 1, causticsFines: false, tailleReflet: 64, refletDecor: 0, refletCoureurs: false,
+                 reflets: false, poissons: 0, ombrePoissons: false, fondDouble: false, caustiques: false, mobile: true },
   },
+  // v2-42c : téléphones et tablettes (le doigt est le pointeur principal). niveau : niveau de départ en 'auto'.
+  // Pendant le jeu : sous ipsBas images par seconde, l'image devient moins fine (pas, jusqu'à finesseMin) ; si c'est encore
+  // sous ipsTresLeger à finesseMin, le jeu passe en « Très léger ». Au-dessus de ipsHaut, l'image redevient plus fine.
+  // Bilan toutes les « attente » secondes. Cible (M6) : 30 images par seconde au moins, 60 si possible. Sur PC : rien ne change.
+  qualiteTactile: { niveau: 'leger', ipsBas: 40, ipsHaut: 56, ipsTresLeger: 28, finesseMin: 0.6, pas: 0.1, attente: 3 },
   // v2-14 (idée 9, belle eau 1) : l'eau reflète l'île, la montagne, les motus, les cocotiers, l'hôtel et les pontons (avant : le ciel seul).
   // force : part du reflet du décor (1 = miroir parfait, freiné par l'angle de vue comme en vrai) ; ondulation : déformation par les vagues.
   reflets: { actif: true, force: 0.8, ondulation: 0.06, flou: 0.014 },   // flou : le reflet s'étire de haut en bas, comme sur une eau qui bouge
@@ -9069,7 +9082,7 @@ function applyReflectionQuality() {
 }
 const _rv = new THREE.Vector3(), _rt = new THREE.Vector3(), _rl = new THREE.Vector3(), _rr = new THREE.Matrix4(), _rq = new THREE.Vector4(), _rp = new THREE.Plane(), _rc = new THREE.Vector4();
 function renderReflection() {
-  if (!refl.cam || !water.visible) return;
+  if (!refl.cam || !water.visible || quality.reflets === false) return;   // v2-42c : « Très léger » sans 2e image du décor
   const size = renderer.getDrawingBufferSize(_rl), k = quality.refletDecor;
   const w = Math.max(16, Math.round(size.x * k)), h = Math.max(16, Math.round(size.y * k));
   if (refl.target.width !== w || refl.target.height !== h) refl.target.setSize(w, h);
@@ -9518,7 +9531,9 @@ let softwareRendering = false;
 
 function createRenderer() {
   const canvas = document.getElementById('scene');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // v2-42c : pas d'anticrénelage sur téléphone et tablette (il coûte cher à leur puce, et leur écran est déjà très fin)
+  const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;   // garde les couleurs vives (turquoise, bleu du ciel)
   renderer.toneMappingExposure = CONFIG.exposition;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -13457,12 +13472,20 @@ function applyQuality(key, reason) {
   quality = CONFIG.niveaux[key];
   qualityReason = reason;
   autoRes.scale = 1;
+  if (autoRes.mob) Object.assign(autoRes.mob, { t0: 0, n: 0, ups: 0, blocked: false, skip: 1, slow: 0 });   // v2-42c
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.resolutionMax));
   resize();
   water.geometry.dispose();
   water.geometry = makeWaterGeometry(quality.anneauxEau, quality.rayonsEau);
   water.material.defines.DETAIL_LAYERS = quality.coucheDetail;
   water.material.defines.CAUSTICS_HQ = quality.causticsFines ? 1 : 0;
+  // v2-42c : niveaux des téléphones (Léger, Très léger). « Beau » et « Ultra » n'ont pas ces réglages : valeurs d'avant.
+  const D = water.material.defines, P = CONFIG.poissons;
+  D.REFLETS = CONFIG.reflets.actif && quality.reflets !== false ? 1 : 0;
+  D.FISH_USE = P.actif ? Math.min(P.bancs, quality.poissons ?? P.bancs) : 0;
+  D.FISH_SHADOW = P.ombre > 0 && quality.ombrePoissons !== false ? 1 : 0;
+  D.FLOOR2 = quality.fondDouble === false ? 0 : 1;
+  D.CAUSTICS = quality.caustiques === false ? 0 : 1;
   water.material.needsUpdate = true;
   applyReflectionQuality();   // v2-14
   updateSkyReflection();
@@ -13911,6 +13934,17 @@ function screenRows() {
 // v2-31 : l'écran Options (un « sous-écran » de l'accueil ou de la pause : Retour ramène là d'où l'on vient).
 function openOptions() { game.sub = 'options'; game.row = 0; }
 function volumeBar(v) { return `<span class="barre-volume">${'▮'.repeat(v)}<em>${'▮'.repeat(10 - v)}</em></span> ${v * 10} %`; }
+// v2-42c : qualité choisie sur l'écran tactile (Options). « auto » : Léger au départ, puis ajustée par le jeu (autoRes.updateMobile).
+const TOUCH_QUALITIES = ['auto', 'beau', 'leger', 'tresLeger'];
+function touchQualityLabel() {
+  const k = (save && save.qualiteTactile) || 'auto';
+  return k === 'auto' ? `Auto (${quality ? quality.nom : ''})` : CONFIG.niveaux[k].nom;
+}
+function applyTouchQuality(k) {
+  game.qualiteAuto = k === 'auto';
+  const key = k === 'auto' ? CONFIG.qualiteTactile.niveau : k;
+  if (key !== qualityKey) applyQuality(key, k === 'auto' ? 'téléphone ou tablette' : 'choisie dans Options');
+}
 function optionsRows() {
   const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
   return [
@@ -13922,6 +13956,13 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
+    // v2-42c (M5) : sur l'écran tactile, la qualité de l'image (Auto = choisie et ajustée par le jeu) et le panneau de fluidité
+    ...(touch.on || touch.device ? [
+      { id: 'qualite', label: 'Qualité de l\'image', type: 'choix', valeur: touchQualityLabel(), change: d => {
+        const k = TOUCH_QUALITIES[cycle(TOUCH_QUALITIES.indexOf(save.qualiteTactile || 'auto'), d, TOUCH_QUALITIES.length)];
+        save.qualiteTactile = k; writeSave(save); applyTouchQuality(k); } },
+      { id: 'fluidite', label: 'Fluidité (test)', type: 'choix', valeur: game.infos ? 'affichée' : 'cachée', change: () => { game.infos = !game.infos; } },
+    ] : []),
     ...(touch.on ? [] : [{ id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } }]),   // v2-33 ; v2-42a : pas sur l'écran tactile
     ...(game.screen === 'accueil' && paintedOn() ? [{ id: 'effacer', label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } }] : []),   // v2-38
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
@@ -14922,7 +14963,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys() };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto' };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -14950,6 +14991,7 @@ function fillSave(data) {
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
   // v2-31 : volumes de l'écran Options, entre 0 et 10
+  s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';   // v2-42c : qualité choisie sur l'écran tactile
   s.options = {};
   for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
   // v2-33 : touches choisies ; si une touche manque, est réservée ou sert deux fois, on remet les touches d'origine
@@ -15017,7 +15059,7 @@ function readProfiles() {
 function writeProfiles(list) {
   try { localStorage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, autres: list })); } catch (err) { /* rien */ }
 }
-function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)) }; }
+function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)), qualiteTactile: sv.qualiteTactile || 'auto' }; }
 // Tous les joueurs (celui en cours compris), rangés par pseudo
 function playerList() {
   const all = [save, ...readProfiles()].filter(x => x === save || x.joueur.pseudo.trim());
@@ -15113,6 +15155,7 @@ const autoRes = {
   update(now, dtMs) {
     const A = CONFIG.resolutionAuto;
     if (!A.actif || !quality) return;
+    if (quality.mobile) { this.updateMobile(now, dtMs); return; }   // v2-42c : téléphones et tablettes
     if (now - this.last < A.attente * 1000) return;
     let down = false, up = false;
     if (gpuTimer.ext && gpuTimer.avgMs !== null) {
@@ -15127,6 +15170,30 @@ const autoRes = {
       this.slow = 0; this.good = 0;
     }
     const s = down ? Math.max(A.finesseMin, this.scale - A.pas) : up ? Math.min(1, this.scale + A.pas) : this.scale;
+    if (Math.abs(s - this.scale) < 1e-6) return;
+    this.scale = +s.toFixed(3); this.last = now;
+    this.apply();
+  },
+  // v2-42c : sur téléphone et tablette, on regarde les images par seconde (pas de mesure de la carte graphique).
+  // Trop lent : image moins fine, puis « Très léger » ; assez rapide : image plus fine. Si une remontée fait retomber
+  // sous le seuil, on ne remonte plus (pas de va-et-vient).
+  mob: { t0: 0, n: 0, ups: 0, blocked: false, skip: 1, slow: 0 },
+  updateMobile(now, dtMs) {
+    const Q = CONFIG.qualiteTactile, m = this.mob;
+    if (!m.t0) { m.t0 = now; m.n = 0; return; }
+    m.n++;
+    if (now - m.t0 < Q.attente * 1000) return;
+    const fps = m.n * 1000 / (now - m.t0);
+    m.t0 = now; m.n = 0;
+    this.fpsMobile = fps;
+    if (m.skip > 0) { m.skip--; return; }   // premier bilan après un changement de niveau : mise en route (préparation des dessins), on l'ignore
+    if (!game.qualiteAuto) return;   // qualité forcée dans Options : on ne touche à rien
+    let s = this.scale;
+    if (fps < Q.ipsBas) {
+      if (m.ups > 0) m.blocked = true;
+      if (s > Q.finesseMin + 1e-6) s = Math.max(Q.finesseMin, s - Q.pas);
+      else if (fps < Q.ipsTresLeger && qualityKey !== 'tresLeger' && ++m.slow >= 2) { applyQuality('tresLeger', 'trop lent en Léger'); return; }   // 2 bilans de suite
+    } else if (fps > Q.ipsHaut && s < 1 && !m.blocked) { s = Math.min(1, s + Q.pas); m.ups++; }
     if (Math.abs(s - this.scale) < 1e-6) return;
     this.scale = +s.toFixed(3); this.last = now;
     this.apply();
@@ -15613,7 +15680,9 @@ function start() {
 
   let key = CONFIG.qualite;
   let reason = 'choisie dans CONFIG';
-  if (key === 'auto') {
+  const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // v2-42c : téléphone ou tablette
+  if (key === 'auto' && coarse) { key = CONFIG.qualiteTactile.niveau; reason = 'téléphone ou tablette'; game.qualiteAuto = true; }
+  else if (key === 'auto') {
     if (looksPowerful(gpuName)) { key = 'ultra'; reason = 'essai en cours'; ultraTrial = { time: 0, frames: 0, measured: 0 }; }
     else { key = 'beau'; reason = softwareRendering ? 'rendu logiciel' : 'puce graphique intégrée'; }
   }
@@ -15625,6 +15694,7 @@ function start() {
   touch.device = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   setupTouchControls();
   if (touch.device) setTouchOn(true);
+  if (touch.device && save.qualiteTactile && save.qualiteTactile !== 'auto') applyTouchQuality(save.qualiteTactile);   // v2-42c : choix d'Options
   requestAnimationFrame(frame);
 }
 

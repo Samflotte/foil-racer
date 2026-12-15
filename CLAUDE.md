@@ -12,6 +12,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **v2-41c livrée le 13.12.2026** (= `main`, = racine `index.html` pour Vercel) : accueil sans cadre ni aides de touches, onglet « Démo » (5 étapes, une touche à la fois, `CONFIG.demo`), bras du pumper peint relevé (`outils/bras-accueil.py`), plus de choix de la peau (`CONFIG.choixPerso.choixPeau`), un profil par joueur (`CONFIG.choixPerso.profils`, clé `foilracer.joueurs.v1`). Pas mesurée.
 
+– **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés.
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.
@@ -51,6 +53,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 | Ctrl | Sauter (saut simple, environ 1 m) pour passer un obstacle. Chaque saut fait perdre un peu de vitesse (décidé par Sam le 29.11.2026 : le saut quitte ↑) |
 | ↓ | Appuyer sur le pied avant : fait redescendre le foil (décidé par Sam le 29.11.2026). La vitesse, elle, le fait monter |
 | Échap | Pause : reprendre, recommencer, quitter |
+
+– **Écran tactile (v2-42a, Sam du 15.12.2026)** : croix sous le pouce gauche (← → ↑ ↓, diagonale = deux flèches), gros bouton POMPE (GO au ponton = Entrée), SAUT (Ctrl), ❚❚ (Échap), PASSER ▶ (Entrée, drone et ralenti). Les menus se touchent. Les boutons apparaissent au premier toucher et se cachent à la première touche du clavier.
 
 – **Touches modifiables (v2-33, Sam du 10.12.2026)** : Options → Touches change les 6 touches de la glisse (pomper, gauche, droite, pied arrière, pied avant, sauter). Une touche déjà prise est échangée ; « Touches d'origine » remet tout. Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas (`CONFIG.touches`, `save.touches`). En course, la touche choisie devient la touche d'origine (`remapCode`) : le reste du code ne change pas.
 
@@ -133,6 +137,8 @@ Validés par Sam le 25.11.2026, avec un ajustement : le travail se fait sur 2 fi
 – Navigateur cible : Chrome, sur le PC de Maël (confirmé par Sam le 25.11.2026). Y tester la sauvegarde avec le fichier ouvert en local. Le PC relié aux sessions Claude (`porto-lpt01`) est le PC pro de Sam, pas celui de Maël : ne rien y installer pour Maël. Les versions sont transmises par mail (en `.zip` si le `.html` est bloqué).
 
 – **Mise en ligne sur Vercel (Sam, 11.12.2026)** : `index.html` à la racine du dépôt = copie de la dernière version livrée ; `.vercelignore` ne laisse publier que ce fichier. À chaque nouvelle version, recopier `versions/etape-<tag>/index.html` à la racine avant de pousser `main`.
+
+– **Téléphone et tablette (v2-42, Sam du 15.12.2026)** : détectés par `(pointer: coarse)` ; qualité « Léger » au départ, puis réglée selon les images par seconde (cible : 30 au moins, 60 si possible) ; pas d'anticrénelage. Tout ce qui est propre au tactile ne doit rien changer au PC (vérifier les images du PC avant/après et le robot).
 
 – **Machine de référence (décidé par Sam le 29.11.2026)** : rapport `chrome://gpu` du 29.11.2026. AMD Radeon intégrée (puce Renoir, 0x1636), Chrome 158, Windows 10 (19045), WebGL2 et WebGPU accélérés, 6 cœurs, 15 Go de mémoire, écran 1920 × 1080 à 60 Hz, pas de carte graphique dédiée. Très probablement le PC pro de Sam. La qualité « Beau » doit y tenir 60 images par seconde. « Ultra » n'est choisie que sur un PC nettement plus puissant. Le PC de Maël reste à tester.
 
