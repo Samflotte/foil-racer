@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- v2-42d : pas de zoom de la page (sur téléphone, POMPE tapé vite était pris pour un « double toucher » qui agrandit la page) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- v2-42b : ajouté à l'écran d'accueil d'un téléphone, le jeu s'ouvre en plein écran (sans les barres du navigateur) -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -420,7 +421,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-42c Mode allégé – 15.12.2026',
+  version: 'V2-42d Sans zoom au doigt – 15.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1887,6 +1888,10 @@ function setupTouchControls() {
     pause: q('.pause'), passer: q('.passer'), fl: { g: q('.fl.g'), d: q('.fl.d'), h: q('.fl.h'), b: q('.fl.b') } };
   const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
   root.addEventListener('contextmenu', stop);
+  // v2-42d (Sam, 15.12.2026 : « si je pompe trop vite, il croit que c'est un double tap pour zoomer la page et je perds le contrôleur ») :
+  // bloquer le geste du navigateur se fait sur les événements « touch » (pas « pointer ») : les boutons, eux, écoutent « pointer »
+  // et continuent de marcher.
+  for (const t of ['touchstart', 'touchmove', 'touchend']) root.addEventListener(t, (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   e.zone.addEventListener('pointerdown', (ev) => {
     stop(ev); if (touch.pad !== null) return;
     touch.pad = ev.pointerId;
@@ -2001,6 +2006,25 @@ pseudoInput.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.k
 pseudoInput.addEventListener('blur', () => { pseudoBox.hidden = true; if (game.screen === 'perso') renderScreen(); });
 document.getElementById('saisie-ok').addEventListener('pointerdown', (ev) => { ev.preventDefault(); pseudoInput.blur(); });
 window.addEventListener('resize', applyUiScale);
+// v2-42d : pas de zoom de la page pendant la course (doigt sur l'image, pincement, double toucher). Dans les menus, le doigt
+// garde le droit de toucher les lignes et de faire défiler une carte (les lignes se choisissent par un « clic »).
+document.addEventListener('touchstart', (ev) => {
+  if (!touch.on || !ev.cancelable || ev.target === pseudoInput) return;
+  if (ev.touches.length > 1 || (game.screen === 'course' && !paused && ecran.hidden)) ev.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', (ev) => { if (touch.on && ev.cancelable && (ev.touches.length > 1 || ev.scale > 1.01)) ev.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', (ev) => { if (touch.on) ev.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (ev) => { if (touch.on) ev.preventDefault(); }, { passive: false });   // iPhone : pincement
+// Si la page est quand même agrandie (réglage du navigateur), on remet la page à sa taille en réécrivant la balise « viewport ».
+const viewportMeta = document.querySelector('meta[name="viewport"]');
+function resetPageZoom() {
+  const v = window.visualViewport;
+  if (!v || v.scale <= 1.01 || !viewportMeta) return;
+  const c = viewportMeta.getAttribute('content');
+  viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1.0001, maximum-scale=1');
+  setTimeout(() => viewportMeta.setAttribute('content', c), 60);
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resetPageZoom);
 // v2-42b (M4) : plein écran et largeur. Le navigateur ne l'accepte que juste après un toucher (doigt levé).
 function enterFullscreen() {
   const T = CONFIG.tactile, d = document, el = d.documentElement;

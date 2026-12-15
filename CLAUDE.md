@@ -12,7 +12,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **v2-41c livrée le 13.12.2026** (= `main`, = racine `index.html` pour Vercel) : accueil sans cadre ni aides de touches, onglet « Démo » (5 étapes, une touche à la fois, `CONFIG.demo`), bras du pumper peint relevé (`outils/bras-accueil.py`), plus de choix de la peau (`CONFIG.choixPerso.choixPeau`), un profil par joueur (`CONFIG.choixPerso.profils`, clé `foilracer.joueurs.v1`). Pas mesurée.
 
-– **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés.
+– **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés. **v2-42d** (même jour) : plus de zoom de la page au doigt (balise viewport, `preventDefault` des événements `touch` en course, `resetPageZoom`).
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
