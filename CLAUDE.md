@@ -12,6 +12,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **v2-41c livrée le 13.12.2026** (= `main`, = racine `index.html` pour Vercel) : accueil sans cadre ni aides de touches, onglet « Démo » (5 étapes, une touche à la fois, `CONFIG.demo`), bras du pumper peint relevé (`outils/bras-accueil.py`), plus de choix de la peau (`CONFIG.choixPerso.choixPeau`), un profil par joueur (`CONFIG.choixPerso.profils`, clé `foilracer.joueurs.v1`). Pas mesurée.
 
+– **Classement en ligne, v2-43 (Sam du 15.12.2026, recos C1-C13 acceptées, `plan/PLAN-CLASSEMENT.md`)** : `api/scores.js` sur Vercel + base Upstash Redis gratuite (variables `KV_REST_API_*` remplies par Vercel, jamais de secret dans le dépôt public). Pseudo seul, une ligne par joueur et par course, 10 courses, saison 1 (à passer à 2 si le vol change, dans `api/_commun.js` et le jeu). v2-43a (serveur) livrée ; puis v2-43b (dans le jeu) et v2-43c (page pour effacer) sans attendre d'OK.
+
 – **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés.
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
@@ -122,7 +124,7 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 
 Validés par Sam le 25.11.2026, avec un ajustement : le travail se fait sur 2 fichiers (le jeu et Three.js), assemblés par un simple script en un seul `index.html` livré à Maël. Pas de npm.
 
-– Un seul fichier `index.html` qui s'ouvre d'un double-clic et marche hors ligne : aucun appel réseau, aucune ressource externe (CDN, police, image en ligne).
+– Un seul fichier `index.html` qui s'ouvre d'un double-clic et marche hors ligne : aucune ressource externe (CDN, police, image en ligne). **Un seul appel réseau permis (C12, Sam du 15.12.2026) : le classement en ligne (`api/scores.js` sur Vercel, `plan/PLAN-CLASSEMENT.md`)**, facultatif : le jeu marche entièrement sans.
 
 – 3D avec Three.js (licence MIT), copié minifié dans le fichier avec sa mention de licence. Pas d'autre bibliothèque sans l'accord de Sam. Pas de npm, pas d'étape de compilation.
 
