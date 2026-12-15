@@ -90,20 +90,20 @@
   #demo .etiquette-demo { position: absolute; top: 18px; left: 22px; padding: 6px 14px; border-radius: 10px; background: rgba(6, 30, 44, .74);
                           border: 1px solid rgba(255,255,255,.18); font-size: 14px; }
   #demo .etiquette-demo b { font: italic 800 18px 'Segoe UI', Arial, sans-serif; color: #3ee0e8; margin-right: 6px; }
-  #demo .grosse-touche { position: absolute; left: 17%; top: 50%; transform: translate(-50%, -50%); width: 28vw; text-align: center;
+  #demo .grosse-touche { position: absolute; left: 17%; top: 50%; transform: translate(-50%, -50%); width: calc(28 * var(--vw, 1vw)); text-align: center;
                          padding: 18px 16px 16px; border-radius: 18px; background: rgba(6, 30, 44, .62); border: 1px solid rgba(255,255,255,.16);
                          text-shadow: 0 2px 8px rgba(0,0,0,.65); }
   #demo .grosse-touche:empty { display: none; }
-  #demo .etape { font: 700 clamp(13px, 1.05vw, 18px) 'Segoe UI', Arial, sans-serif; color: #7ff3e6; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+  #demo .etape { font: 700 clamp(13px, calc(1.05 * var(--vw, 1vw)), 18px) 'Segoe UI', Arial, sans-serif; color: #7ff3e6; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
   #demo .touches { display: flex; justify-content: center; align-items: center; gap: 14px; }
-  #demo .touches i { font: 800 clamp(28px, 3vw, 54px) 'Segoe UI', Arial, sans-serif; font-style: normal; }
-  #demo kbd { min-width: 1.6em; padding: .12em .45em; border-radius: .22em; font: 800 clamp(38px, 4.4vw, 84px)/1.15 'Segoe UI', Arial, sans-serif;
+  #demo .touches i { font: 800 clamp(28px, calc(3 * var(--vw, 1vw)), 54px) 'Segoe UI', Arial, sans-serif; font-style: normal; }
+  #demo kbd { min-width: 1.6em; padding: .12em .45em; border-radius: .22em; font: 800 clamp(38px, calc(4.4 * var(--vw, 1vw)), 84px)/1.15 'Segoe UI', Arial, sans-serif;
               background: #3ee0e8; color: #082c44; border: 3px solid #bff9fb; border-bottom-width: 8px; text-shadow: none;
               box-shadow: 0 0 28px rgba(62,224,232,.7), 0 6px 18px rgba(0,0,0,.35); animation: demo-appui .22s ease-out; }
   #demo .touches.calme { display: none; }
-  #demo .mot { margin-top: 12px; font: italic 800 clamp(26px, 2.8vw, 52px) 'Segoe UI', Arial, sans-serif; text-transform: uppercase; color: #fff; }
-  #demo .touches.calme + .mot { opacity: .8; font-size: clamp(20px, 2vw, 36px); }
-  #demo .dit { margin-top: 4px; font-size: clamp(15px, 1.25vw, 22px); font-weight: 600; color: #ffe27a; }
+  #demo .mot { margin-top: 12px; font: italic 800 clamp(26px, calc(2.8 * var(--vw, 1vw)), 52px) 'Segoe UI', Arial, sans-serif; text-transform: uppercase; color: #fff; }
+  #demo .touches.calme + .mot { opacity: .8; font-size: clamp(20px, calc(2 * var(--vw, 1vw)), 36px); }
+  #demo .dit { margin-top: 4px; font-size: clamp(15px, calc(1.25 * var(--vw, 1vw)), 22px); font-weight: 600; color: #ffe27a; }
   @keyframes demo-appui { from { transform: translateY(6px) scale(.92); } to { transform: none; } }
   body.demo #phrases, body.demo #etiquettes, body.demo #classement, body.demo #astuce, body.demo #vague, body.demo #aspiration,
   body.demo #commandes, body.demo #course-hud { display: none !important; }
@@ -148,12 +148,12 @@
 
   #ecran { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2, 18, 28, .25); }
   #ecran[hidden] { display: none; }
-  #ecran.gauche { justify-content: flex-start; padding-left: 5vw; background: none; }
+  #ecran.gauche { justify-content: flex-start; padding-left: calc(5 * var(--vw, 1vw)); background: none; }
   #ecran.pause { background: rgba(2, 18, 28, .5); }
-  #ecran .carte { width: 560px; max-width: 92vw; max-height: 94vh; overflow: auto; padding: 22px 28px; background: rgba(6, 30, 44, .82); }
+  #ecran .carte { width: 560px; max-width: calc(92 * var(--vw, 1vw)); max-height: calc(94 * var(--vh, 1vh)); overflow: auto; padding: 22px 28px; background: rgba(6, 30, 44, .82); }
   #ecran.gauche .carte { width: 480px; }
   /* 1n : au podium, tableau plus étroit pour laisser la place aux champions en 3D */
-  #ecran.gauche.ecran-podium .carte { width: 360px; max-width: 34vw; padding: 16px 20px; }
+  #ecran.gauche.ecran-podium .carte { width: 360px; max-width: calc(34 * var(--vw, 1vw)); padding: 16px 20px; }
   #ecran.ecran-podium h1 { font-size: 34px; }
   #ecran.ecran-podium .podium { margin: 6px 0 2px; gap: 6px; }
   #ecran.ecran-podium .marche { width: 100px; font-size: 12px; }
@@ -173,8 +173,8 @@
   #ecran.accueil-peint { background: #0b4f7a; }
   #ecran.accueil-peint .carte { position: absolute; inset: 0; width: auto; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0;
                                 background: none; overflow: hidden; }
-  .scene-accueil { --w: max(100vw, calc(100vh * 1.7768)); --h: calc(var(--w) * 0.5628); position: absolute; left: 0;
-                   top: max(calc(100vh - var(--h)), calc(var(--h) * -0.045)); width: var(--w); height: var(--h);
+  .scene-accueil { --w: max(calc(100 * var(--vw, 1vw)), calc(calc(100 * var(--vh, 1vh)) * 1.7768)); --h: calc(var(--w) * 0.5628); position: absolute; left: 0;
+                   top: max(calc(calc(100 * var(--vh, 1vh)) - var(--h)), calc(var(--h) * -0.045)); width: var(--w); height: var(--h);
                    background-size: 100% 100%; container-type: inline-size; }
   .sous-titre-peint { position: absolute; left: 14.05%; top: 29.4%; transform: rotate(-2.95deg); transform-origin: left center; white-space: nowrap;
                       font: italic 800 1.8cqw/1 'Segoe UI', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff;
@@ -197,12 +197,12 @@
   #ecran .bouton-peint:hover { background: #3ee0e8; }
   #ecran .bouton-peint.sel.off { color: rgba(8,44,68,.6); }
   #ecran .bouton-peint:hover:not(.sel)::before { background: linear-gradient(180deg, #1b5a85, #0e3a5c); }
-  .badge-etoiles { position: fixed; top: 4vh; right: 2.4vw; display: flex; align-items: center; gap: 14px; padding: 10px 34px 10px 28px;
+  .badge-etoiles { position: fixed; top: calc(4 * var(--vh, 1vh)); right: calc(2.4 * var(--vw, 1vw)); display: flex; align-items: center; gap: 14px; padding: 10px 34px 10px 28px;
                    clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%); background: rgba(8, 36, 60, .88);
-                   font: italic 800 clamp(15px, 1.35vw, 26px) 'Segoe UI', Arial, sans-serif; color: #fff; text-transform: uppercase; }
+                   font: italic 800 clamp(15px, calc(1.35 * var(--vw, 1vw)), 26px) 'Segoe UI', Arial, sans-serif; color: #fff; text-transform: uppercase; }
   .badge-etoiles .etoile { color: #ffd23f; font-size: 1.9em; font-style: normal; line-height: 1; }
   .badge-etoiles b { display: block; color: #ffd23f; font-size: 1.35em; text-transform: none; }
-  .pied-accueil { position: fixed; right: 1.6vw; bottom: 1.4vh; max-width: 44vw; padding: 6px 12px; border-radius: 8px;
+  .pied-accueil { position: fixed; right: calc(1.6 * var(--vw, 1vw)); bottom: calc(1.4 * var(--vh, 1vh)); max-width: calc(44 * var(--vw, 1vw)); padding: 6px 12px; border-radius: 8px;
                   background: rgba(6, 30, 44, .62); text-align: right; }
   #ecran .pied-accueil .info { margin: 0; text-align: right; }
   #ecran .pied-accueil .version { text-align: right; margin-top: 3px; }
@@ -267,7 +267,7 @@
   .resultats.garage tr { opacity: .7; } .resultats.garage tr.ouvert { opacity: 1; color: #8dffb0; }
   .resultats.garage small { opacity: .8; }
   /* v2-12 : carrière */
-  #ecran.gauche.ecran-carriere .carte { width: 600px; max-width: 46vw; }
+  #ecran.gauche.ecran-carriere .carte { width: 600px; max-width: calc(46 * var(--vw, 1vw)); }
   .carte-iles { width: 100%; height: auto; display: block; margin: 6px 0 10px; }
   /* v2-11 : championnat */
   #ecran h3 { margin: 10px 0 2px; font-size: 16px; color: #ffd77a; }
@@ -281,13 +281,48 @@
 /* v2-22d : confettis du champion du monde */
 #confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
 #confettis i { position: absolute; top: -20px; border-radius: 2px; animation-name: confetti-tombe, confetti-tourne; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
-@keyframes confetti-tombe { from { transform: translateY(-5vh); } to { transform: translateY(110vh); } }
+@keyframes confetti-tombe { from { transform: translateY(calc(-5 * var(--vh, 1vh))); } to { transform: translateY(calc(110 * var(--vh, 1vh))); } }
 @keyframes confetti-tourne { from { rotate: -40deg; scale: 1 1; } to { rotate: 220deg; scale: 0.3 1; } }
+
+/* v2-42a : écran tactile (téléphone, tablette). Sur un PC qu'on ne touche pas, rien de tout ça ne s'applique.
+   Les menus et le tableau de bord sont dessinés comme sur un écran plus grand, puis réduits (#ui, voir applyUiScale) ;
+   les boutons gardent leur vraie taille sous le pouce. */
+body.tactile { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.tactile #ecran .carte { touch-action: pan-y; }
+body.tactile #commandes, body.tactile #infos.cache-tactile { display: none !important; }
+#tactile { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+#tactile[hidden] { display: none; }
+#tactile [hidden] { display: none !important; }
+#tactile .zone-croix { position: absolute; left: 0; bottom: 0; width: 44%; height: 78%; pointer-events: auto; touch-action: none; }
+#tactile .croix { position: absolute; border-radius: 50%; background: rgba(6, 30, 44, .38); border: 2px solid rgba(255,255,255,.35); }
+#tactile .croix .fl { position: absolute; width: 0; height: 0; border: solid transparent; opacity: .55; }
+#tactile .croix .fl.on { opacity: 1; filter: drop-shadow(0 0 6px #7ff3e6); }
+#tactile .croix .bouton-pouce { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%;
+  background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.6); will-change: transform; }
+#tactile .rond { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; pointer-events: auto; touch-action: none;
+  color: #fff; font-weight: 800; letter-spacing: .04em; text-shadow: 0 1px 3px rgba(0,0,0,.6); border: 3px solid rgba(255,255,255,.55); }
+#tactile .rond.pompe { background: radial-gradient(circle at 40% 35%, rgba(127,243,230,.55), rgba(22,140,160,.45)); }
+#tactile .rond.pompe.go { background: radial-gradient(circle at 40% 35%, rgba(255,226,122,.7), rgba(220,150,20,.5)); }
+#tactile .rond.saut { background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.35), rgba(40,90,140,.45)); }
+#tactile .rond.appui { transform: scale(.92); filter: brightness(1.35); }
+#tactile .rond.actif { box-shadow: 0 0 0 4px #ffe27a, 0 0 22px 6px rgba(255,226,122,.8); }
+#tactile .carre { position: absolute; display: flex; align-items: center; justify-content: center; gap: .4em; pointer-events: auto; touch-action: none;
+  border-radius: 12px; background: rgba(6, 30, 44, .62); border: 2px solid rgba(255,255,255,.4); color: #fff; font-weight: 800; }
+#tactile .demo-seule { pointer-events: none !important; }
+#tactile .croix.actif { box-shadow: 0 0 0 4px #ffe27a, 0 0 22px 6px rgba(255,226,122,.8); }
+body.tactile #demo .grosse-touche { top: 30%; }   /* au-dessus de la croix */
+#saisie { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 12px; background: rgba(6, 30, 44, .95); border: 2px solid #7ff3e6; font: 600 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; color: #fff; }
+#saisie[hidden] { display: none; }
+#saisie input { width: 12em; font: 700 20px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 6px 10px; border-radius: 8px; border: 0; color: #0b2a3a; }
+#saisie button { font: 800 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 7px 16px; border-radius: 8px; border: 0; background: #7ff3e6; color: #082c44; }
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 
+<!-- v2-42a : tout l'affichage dans #ui, pour pouvoir le réduire d'un coup sur un petit écran tactile (sur PC, #ui ne fait rien) -->
+<div id="ui">
 <div id="titre" class="hud" hidden>
   <h1>FOIL <span>RACER</span></h1>
   <p>Étape 2 – le lagon</p>
@@ -339,6 +374,17 @@
 <div id="ecran" hidden><div class="carte" id="ecran-carte"></div></div>
 
 <div id="erreur" class="hud"><div class="carte" id="erreur-texte"></div></div>
+</div>
+
+<!-- v2-42a : boutons de l'écran tactile (cachés sur PC) et saisie du pseudo avec le clavier du téléphone -->
+<div id="tactile" hidden>
+  <div class="zone-croix"><div class="croix"><i class="fl g"></i><i class="fl d"></i><i class="fl h"></i><i class="fl b"></i><div class="bouton-pouce"></div></div></div>
+  <div class="rond saut">SAUT</div>
+  <div class="rond pompe">POMPE</div>
+  <div class="carre pause">❚❚</div>
+  <div class="carre passer">PASSER ▶</div>
+</div>
+<div id="saisie" hidden><span>Ton pseudo</span><input id="saisie-pseudo" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button id="saisie-ok" type="button">OK</button></div>
 
 <script>
 /*! Three.js r187 (0.187.0), licence MIT, https://threejs.org
@@ -4832,7 +4878,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-41c Démo en 5 étapes – 12.12.2026',
+  version: 'V2-42a Écran tactile – 15.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5405,7 +5451,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -6047,6 +6093,16 @@ const CONFIG = {
       grebe: { intervalle: [5, 10] },      // « kek-kek-kek », et un « plop » quand il plonge ou ressort
     },
   },
+  // v2-42a (Sam, 15.12.2026 : « rendre compatible téléphone iPhone et Android, et tablette tactile » ; recos M1-M9 acceptées).
+  // Les boutons « appuient » sur les mêmes touches que le clavier : la glisse ne change pas. Sur un PC qu'on ne touche pas, rien ne change.
+  //   hauteurVirtuelle, largeurVirtuelle : sur un écran tactile plus petit, menus et tableau de bord sont dessinés comme sur
+  //     un écran de cette taille (en px), puis réduits pour tenir (sur le Galaxy A15 en largeur : ≈ 0,6)
+  //   croix : diamètre de la croix (part de la hauteur de l'écran) ; zoneMorte : part du rayon où le pouce ne fait rien ;
+  //     diagonale : angle (degrés) de chaque côté d'une diagonale où les deux flèches sont tenues (← + ↑ = virage serré)
+  //   pompe, saut : diamètre des boutons POMPE (GO au ponton) et SAUT (part de la hauteur de l'écran) ; marge : bord de l'écran (part de la hauteur)
+  //   tailleMax : taille maximale d'un bouton (px), pour une grande tablette
+  tactile: { actif: true, hauteurVirtuelle: 640, largeurVirtuelle: 1140,
+    croix: 0.40, zoneMorte: 0.22, diagonale: 20, pompe: 0.30, saut: 0.19, marge: 0.05, tailleMax: 190 },
   // v2-33 (Sam, 10.12.2026) : les 6 touches de la glisse se changent dans Options → Touches.
   // « code » = touche d'origine. Une touche déjà prise par une autre action est échangée avec elle.
   // Entrée, Échap, P, M, I, C et les flèches des menus ne bougent pas.
@@ -6145,6 +6201,241 @@ window.addEventListener('blur', () => {
   else if (game.screen === 'course' && race && !paused && !race.finished && !race.lost) setPaused(true);   // A9 : pause si on quitte la fenêtre
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && typeof bench !== 'undefined') bench.interrupted(); });
+
+/* ---------- v2-42a : écran tactile (téléphone, tablette) ----------
+   Sam, 15.12.2026 : « rendre compatible téléphone iPhone et Android, et tablette tactile » (recos M1-M9 acceptées).
+   M1 : une croix sous le pouce gauche (← → tourner, ↑ pied arrière, ↓ pied avant ; en diagonale, ← + ↑ = virage serré),
+        un gros bouton POMPE et un bouton SAUT sous le pouce droit. M2 : au ponton, le gros bouton devient GO (= Entrée).
+   M3 : les boutons apparaissent dès qu'on touche l'écran, et se cachent dès qu'on tape au clavier.
+   Les boutons « appuient » sur les mêmes touches que le clavier (keyboard.held et keyboard.queue), après le choix des touches
+   (Options → Touches) : la glisse ne voit aucune différence. Les menus se touchent comme on clique (déjà là). */
+const touch = {
+  on: false,          // boutons tactiles affichés
+  device: false,      // téléphone ou tablette (le doigt est le pointeur principal)
+  scale: 1,           // réduction des menus et du tableau de bord sur un petit écran
+  held: new Set(),    // touches tenues par les boutons
+  pad: null,          // doigt posé sur la croix : son numéro
+  btn: new Map(),     // doigt posé sur un bouton → touche qu'il tient
+  el: {},             // éléments de la page
+  state: '',          // ce qui est affiché (pour ne rien refaire à chaque image)
+};
+const uiRoot = document.getElementById('ui');
+// Un appui du bouton = un appui de la touche (même chemin que le clavier, après le choix des touches).
+function touchKeyDown(code) {
+  if (touch.held.has(code)) return;
+  touch.held.add(code);
+  keyboard.held.add(code);
+  keyboard.presses[code]++;
+  keyboard.queue.push(code);
+}
+function touchKeyUp(code) {
+  if (!touch.held.delete(code)) return;
+  keyboard.held.delete(code);
+}
+function touchTap(code) { touchKeyDown(code); touchKeyUp(code); }
+function touchReleaseAll() {
+  for (const c of touch.held) keyboard.held.delete(c);
+  touch.held.clear(); touch.pad = null; touch.btn.clear();
+}
+// Noms des boutons, à la place des touches, dans les textes du jeu (keyName, keysIn, touchText).
+const TOUCH_NAMES = { pomper: 'POMPE', sauter: 'SAUT', gauche: '◀', droite: '▶', arriere: '▲', avant: '▼' };
+const TOUCH_WORDS = [
+  [/<br>← → : changer · Échap : retour · M : couper ou remettre tout le son/g, ''],
+  [/Échap ou P : reprendre · M : son (coupé|allumé)/g, 'Touche une ligne pour la choisir'],
+  [/Entrée ou Échap : revenir au menu/g, 'Touche l\'écran pour revenir au menu'],
+  [/Entrée pour passer/g, 'PASSER ▶ pour passer'],
+  [/, Entrée pour valider/g, ''],
+  [/tape ton nom/g, 'touche la ligne et écris ton nom'],
+  [/← →/g, '‹ ›'],
+  [/\bEspace\b/g, 'POMPE'], [/\bCtrl\b/g, 'SAUT'], [/Entrée/g, 'GO'], [/Échap/g, '❚❚'],
+];
+function touchText(t) {
+  if (!touch.on || !t) return t;
+  for (const [a, b] of TOUCH_WORDS) t = t.replace(a, b);
+  return t;
+}
+// Petit écran : #ui est dessiné à la taille « virtuelle » puis réduit d'un coup (les éléments « fixed » se placent dans #ui
+// dès qu'il est réduit). Les vw/vh du style passent par --vw/--vh pour suivre la taille virtuelle. Sur PC : rien.
+function applyUiScale() {
+  const T = CONFIG.tactile, W = window.innerWidth, H = window.innerHeight;
+  const s = T.actif && (touch.on || touch.device) ? Math.min(1, H / T.hauteurVirtuelle, W / T.largeurVirtuelle) : 1;
+  touch.scale = s;
+  const root = document.documentElement.style;
+  if (s < 1) {
+    uiRoot.style.cssText = `position:fixed;left:0;top:0;width:${(W / s).toFixed(1)}px;height:${(H / s).toFixed(1)}px;transform:scale(${s.toFixed(4)});transform-origin:0 0;`;
+    root.setProperty('--vw', (W / s / 100).toFixed(3) + 'px');
+    root.setProperty('--vh', (H / s / 100).toFixed(3) + 'px');
+  } else {
+    uiRoot.style.cssText = '';
+    root.removeProperty('--vw'); root.removeProperty('--vh');
+  }
+  layoutTouchControls();
+}
+function uiWidth() { return window.innerWidth / touch.scale; }
+function uiHeight() { return window.innerHeight / touch.scale; }
+// Taille et place des boutons : en vrais pixels, d'après la hauteur de l'écran (le pouce ne rétrécit pas avec l'écran).
+function layoutTouchControls() {
+  const e = touch.el; if (!e.root) return;
+  const T = CONFIG.tactile, W = window.innerWidth, H = window.innerHeight, u = Math.min(H, W * 0.6);
+  const size = (k) => Math.round(Math.min(T.tailleMax, u * k)), m = Math.round(u * T.marge);
+  const c = size(T.croix) * 1.05, p = size(T.pompe), j = size(T.saut);
+  Object.assign(e.croix.style, { width: c + 'px', height: c + 'px', left: m + 'px', bottom: m + 'px' });
+  const a = Math.round(c * 0.11);   // flèches de la croix
+  const arrow = (el, side, pos) => { el.style.cssText = `border-width:${a}px;border-${side}-color:rgba(255,255,255,.9);${pos}`; };
+  arrow(e.fl.g, 'right', `left:${a * 0.3}px;top:50%;margin-top:${-a}px;`);
+  arrow(e.fl.d, 'left', `right:${a * 0.3}px;top:50%;margin-top:${-a}px;`);
+  arrow(e.fl.h, 'bottom', `top:${a * 0.3}px;left:50%;margin-left:${-a}px;`);
+  arrow(e.fl.b, 'top', `bottom:${a * 0.3}px;left:50%;margin-left:${-a}px;`);
+  Object.assign(e.pompe.style, { width: p + 'px', height: p + 'px', right: m + 'px', bottom: m + 'px', fontSize: Math.round(p * 0.2) + 'px' });
+  Object.assign(e.saut.style, { width: j + 'px', height: j + 'px', right: Math.round(m + p * 0.78) + 'px', bottom: Math.round(m + p * 0.9) + 'px', fontSize: Math.round(j * 0.22) + 'px' });
+  const b = Math.round(Math.max(40, u * 0.11));
+  Object.assign(e.pause.style, { width: b + 'px', height: b + 'px', left: Math.round(m * 0.6) + 'px', top: Math.round(m * 0.6) + 'px', fontSize: Math.round(b * 0.4) + 'px' });
+  Object.assign(e.passer.style, { height: b + 'px', padding: `0 ${Math.round(b * 0.4)}px`, right: m + 'px', bottom: m + 'px', fontSize: Math.round(b * 0.36) + 'px' });
+}
+// Croix : touches tenues selon la direction du pouce depuis le centre. Hors de la zone morte : ← ou →, ↑ ou ↓,
+// et les deux près des diagonales (CONFIG.tactile.diagonale).
+function padKeys(dx, dy, r) {
+  const T = CONFIG.tactile, keys = [];
+  if (Math.hypot(dx, dy) < r * T.zoneMorte) return keys;
+  const ah = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;   // 0 = à plat, 90 = tout droit en haut ou en bas
+  if (ah < 45 + T.diagonale) keys.push(dx < 0 ? 'ArrowLeft' : 'ArrowRight');
+  if (ah > 45 - T.diagonale) keys.push(dy < 0 ? 'ArrowUp' : 'ArrowDown');
+  return keys;
+}
+const PAD_CODES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+function padMove(ev) {
+  const e = touch.el, rc = e.croix.getBoundingClientRect(), r = rc.width / 2;
+  const dx = ev.clientX - (rc.left + r), dy = ev.clientY - (rc.top + r);
+  const keys = padKeys(dx, dy, r);
+  for (const c of PAD_CODES) { if (keys.includes(c)) touchKeyDown(c); else touchKeyUp(c); }
+  const d = Math.hypot(dx, dy), k = d > r * 0.6 ? r * 0.6 / d : 1;
+  e.pouce.style.transform = `translate(${(dx * k).toFixed(0)}px, ${(dy * k).toFixed(0)}px)`;
+}
+function padEnd() {
+  touch.pad = null;
+  PAD_CODES.forEach(touchKeyUp);
+  touch.el.pouce.style.transform = '';
+}
+// Le gros bouton : GO au ponton (Entrée : courir, puis sauter ; faux départ compris), POMPE ensuite (Espace).
+function bigButtonCode() { return rider && (rider.state === 'ponton' || rider.state === 'course') ? 'Enter' : 'Space'; }
+function setupTouchControls() {
+  const root = document.getElementById('tactile'), q = (s) => root.querySelector(s);
+  const e = touch.el = { root, zone: q('.zone-croix'), croix: q('.croix'), pouce: q('.bouton-pouce'), pompe: q('.pompe'), saut: q('.saut'),
+    pause: q('.pause'), passer: q('.passer'), fl: { g: q('.fl.g'), d: q('.fl.d'), h: q('.fl.h'), b: q('.fl.b') } };
+  const stop = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+  root.addEventListener('contextmenu', stop);
+  e.zone.addEventListener('pointerdown', (ev) => {
+    stop(ev); if (touch.pad !== null) return;
+    touch.pad = ev.pointerId;
+    try { e.zone.setPointerCapture(ev.pointerId); } catch (err) { /* rien */ }
+    padMove(ev);
+  });
+  e.zone.addEventListener('pointermove', (ev) => { if (ev.pointerId === touch.pad) { stop(ev); padMove(ev); } });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) e.zone.addEventListener(t, (ev) => { if (ev.pointerId === touch.pad) padEnd(); });
+  // Boutons tenus (POMPE / GO, SAUT) : la touche est appuyée au contact et relâchée quand le doigt se lève.
+  const hold = (el, codeFn) => {
+    el.addEventListener('pointerdown', (ev) => {
+      stop(ev);
+      const code = codeFn();
+      touch.btn.set(ev.pointerId, code);
+      try { el.setPointerCapture(ev.pointerId); } catch (err) { /* rien */ }
+      el.classList.add('appui');
+      touchKeyDown(code);
+    });
+    const up = (ev) => {
+      if (!touch.btn.has(ev.pointerId)) return;
+      touchKeyUp(touch.btn.get(ev.pointerId)); touch.btn.delete(ev.pointerId);
+      el.classList.remove('appui');
+    };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up);
+  };
+  hold(e.pompe, bigButtonCode);
+  hold(e.saut, () => 'ControlLeft');
+  e.pause.addEventListener('pointerdown', (ev) => { stop(ev); touchTap('Escape'); });
+  e.passer.addEventListener('pointerdown', (ev) => { stop(ev); touchTap('Enter'); });
+  layoutTouchControls();
+}
+function setTouchOn(on) {
+  if (on === touch.on) return;
+  touch.on = on;
+  document.body.classList.toggle('tactile', on);
+  if (!on) touchReleaseAll();
+  touch.state = '';
+  applyUiScale();
+  if (typeof renderCommandsHelp === 'function' && keyRemap) renderCommandsHelp();
+  if (!ecran.hidden) renderScreen();
+}
+// Chaque image : quels boutons montrer (course, drone, ralenti, démo) et le nom du gros bouton.
+function updateTouchControls() {
+  const e = touch.el; if (!e.root) return;
+  const inRace = touch.on && game.screen === 'course' && !paused && race && ecran.hidden;
+  let st = 'off';
+  if (inRace) {
+    if (game.demo) st = 'demo';
+    else if (race.drone || (race.replay && race.replay.on)) st = 'passer';
+    else if (race.finished || race.lost || rider.state === 'arrive') st = 'fin';
+    else st = 'jeu';
+  }
+  if (st !== touch.state) {
+    touch.state = st;
+    e.root.hidden = st === 'off';
+    const glisse = st === 'jeu' || st === 'demo';
+    e.zone.hidden = e.pompe.hidden = e.saut.hidden = !glisse;
+    e.passer.hidden = st !== 'passer';
+    e.pause.hidden = st === 'demo' || st === 'off';
+    for (const el of [e.zone, e.pompe, e.saut]) el.classList.toggle('demo-seule', st === 'demo');
+    if (st !== 'jeu') touchReleaseAll();
+    if (st !== 'demo' && st !== 'jeu') e.pouce.style.transform = '';
+  }
+  if (st === 'off') return;
+  const go = bigButtonCode() === 'Enter';
+  if (e.pompe.dataset.go !== String(go)) { e.pompe.dataset.go = String(go); e.pompe.textContent = go ? 'GO' : 'POMPE'; e.pompe.classList.toggle('go', go); }
+  // Flèches allumées : celles tenues (par le pouce ou, dans la démo, par le pilote automatique).
+  const H = keyboard.held;
+  e.fl.g.classList.toggle('on', H.has('ArrowLeft')); e.fl.d.classList.toggle('on', H.has('ArrowRight'));
+  e.fl.h.classList.toggle('on', H.has('ArrowUp')); e.fl.b.classList.toggle('on', H.has('ArrowDown'));
+  if (st === 'demo') {
+    const d = game.demo, S = d && d.k >= 0 && !d.done ? DEMO_STEPS[d.k] : null, code = S ? S.code : '';
+    const r = e.croix.offsetWidth * 0.3;
+    const dx = H.has('ArrowLeft') ? -r : H.has('ArrowRight') ? r : 0, dy = H.has('ArrowUp') ? -r : H.has('ArrowDown') ? r : 0;
+    e.pouce.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : '';
+    e.pompe.classList.toggle('actif', code === 'Space' || code === 'Enter');
+    e.saut.classList.toggle('actif', code === 'ControlLeft');
+    e.croix.classList.toggle('actif', PAD_CODES.includes(code));
+    if (d && d.taps !== d.tapsVus) { d.tapsVus = d.taps; const b = code === 'ControlLeft' ? e.saut : e.pompe; b.classList.remove('appui'); void b.offsetWidth; b.classList.add('appui'); setTimeout(() => b.classList.remove('appui'), 120); }
+  } else if (e.pompe.classList.contains('actif') || e.saut.classList.contains('actif')) {
+    e.pompe.classList.remove('actif'); e.saut.classList.remove('actif'); e.croix.classList.remove('actif');
+  }
+}
+// Le doigt touche l'écran : les boutons apparaissent (M3). Pendant la démo, toucher l'écran ramène au menu.
+window.addEventListener('pointerdown', (ev) => {
+  if (ev.pointerType !== 'touch' && ev.pointerType !== 'pen') return;
+  setTouchOn(true);
+  if (game.demo && game.screen === 'course' && !paused) game.demo.stop = true;
+}, true);
+// Une vraie touche du clavier : les boutons se cachent (pas pendant qu'on écrit le pseudo avec le clavier du téléphone).
+window.addEventListener('keydown', (ev) => {
+  if (!touch.on || ev.target === pseudoInput || !ev.code || ev.isComposing || ev.keyCode === 229) return;
+  setTouchOn(false);
+}, true);
+// Pseudo : le clavier du téléphone ne s'ouvre que pour un vrai champ de texte. Il s'affiche en haut de l'écran,
+// au-dessus du clavier, et remplit la ligne « Pseudo » lettre par lettre (mêmes règles qu'au clavier du PC).
+const pseudoBox = document.getElementById('saisie'), pseudoInput = document.getElementById('saisie-pseudo');
+function openPseudoInput() {
+  pseudoInput.maxLength = CONFIG.choixPerso.longueurPseudo;
+  pseudoInput.value = save.joueur.pseudo;
+  pseudoBox.hidden = false;
+  pseudoInput.focus();
+}
+pseudoInput.addEventListener('input', () => {
+  const clean = [...pseudoInput.value].filter(ch => /^[\p{L}\p{N}_-]$/u.test(ch)).slice(0, CONFIG.choixPerso.longueurPseudo).join('');
+  if (clean !== pseudoInput.value) pseudoInput.value = clean;
+  if (game.screen === 'perso') { save.joueur.pseudo = clean; renderScreen(); }
+});
+pseudoInput.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); pseudoInput.blur(); } });
+pseudoInput.addEventListener('blur', () => { pseudoBox.hidden = true; if (game.screen === 'perso') renderScreen(); });
+document.getElementById('saisie-ok').addEventListener('pointerdown', (ev) => { ev.preventDefault(); pseudoInput.blur(); });
+window.addEventListener('resize', applyUiScale);
 
 /* =====================================================================
    3. GLISSE        (étape 1 : pompage, hauteur du foil, énergie, houle, virages, saut, chute)
@@ -7888,7 +8179,7 @@ function replayUpdate(dt) {
   }
   if (angle !== P.angle) {   // nouvel angle : bandeau et coupure nette
     P.angle = angle;
-    hud.tele.innerHTML = `▶ RALENTI <small>Angle ${angle + 1} sur 2 · Entrée pour passer</small>`;
+    hud.tele.innerHTML = touchText(`▶ RALENTI <small>Angle ${angle + 1} sur 2 · Entrée pour passer</small>`);   // v2-42a
     hud.tele.hidden = false;
     camInit = false;
     P.side = null;
@@ -8119,7 +8410,7 @@ const ASTUCES = [
 ];
 let toastUntil = 0;
 function toast(text, s = 4) {
-  hud.astuce.textContent = text;
+  hud.astuce.textContent = touchText(text);   // v2-42a
   hud.astuce.classList.add('visible');
   toastUntil = simTime + s;
 }
@@ -9132,7 +9423,7 @@ function updateRaceHud(chrono) {
     if (hud.last.classement !== html) { hud.last.classement = html; hud.classement.innerHTML = html; }
   } else if (!race.def.adversaires) setText('place-txt', '');
   // Noms au-dessus des adversaires.
-  const W = window.innerWidth, H = window.innerHeight;
+  const W = uiWidth(), H = uiHeight();   // v2-42a : taille de #ui (réduit sur un petit écran tactile)
   for (const o of opponents) {
     let show = false;
     if (o.active) {
@@ -12458,7 +12749,7 @@ function confetti(on) {
       + `animation-duration:${(3.5 + rnd() * 3).toFixed(2)}s,${(0.6 + rnd() * 0.8).toFixed(2)}s;animation-delay:${(-rnd() * 6).toFixed(2)}s,0s`;
     box.appendChild(c);
   }
-  document.body.appendChild(box);
+  uiRoot.appendChild(box);   // v2-42a : dans #ui
 }
 function hidePodium() {
   if (!podiumShown) return;
@@ -13197,14 +13488,14 @@ function updateHud() {
   let top = '';
   if (toastUntil) {
     const below = hud.astuce.offsetTop + hud.astuce.offsetHeight + 8;
-    if (below > 0.24 * innerHeight) top = Math.round(below) + 'px';
+    if (below > 0.24 * uiHeight()) top = Math.round(below) + 'px';   // v2-42a : uiHeight
   }
   if (hud.last.vagueTop !== top) { hud.last.vagueTop = top; hud.vague.style.top = top; }
 }
 
 let messageTimer = 0;
 function showMessage(title, detail) {
-  hud.message.innerHTML = `${title}<small>${detail || ''}</small>`;
+  hud.message.innerHTML = touchText(`${title}<small>${detail || ''}</small>`);   // v2-42a : noms des boutons sur l'écran tactile
   hud.message.classList.add('visible');
 }
 function hideMessage() { hud.message.classList.remove('visible'); }
@@ -13573,7 +13864,7 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
-    { id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } },   // v2-33
+    ...(touch.on ? [] : [{ id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } }]),   // v2-33 ; v2-42a : pas sur l'écran tactile
     ...(game.screen === 'accueil' && paintedOn() ? [{ id: 'effacer', label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } }] : []),   // v2-38
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
   ];
@@ -13588,7 +13879,10 @@ function keyLabel(code, key) {
   return code.replace(/^Key|^Digit/, '');
 }
 function defaultKeys() { const t = {}; for (const a of CONFIG.touches.actions) t[a.id] = { code: a.code, nom: keyLabel(a.code) }; return t; }
-function keyName(id) { const t = save && save.touches && save.touches[id]; return t ? t.nom : keyLabel(CONFIG.touches.actions.find(a => a.id === id).code); }
+function keyName(id) {
+  if (touch.on && TOUCH_NAMES[id]) return TOUCH_NAMES[id];   // v2-42a : sur l'écran tactile, le nom du bouton
+  const t = save && save.touches && save.touches[id]; return t ? t.nom : keyLabel(CONFIG.touches.actions.find(a => a.id === id).code);
+}
 // Remplace dans un texte les touches d'origine par les touches choisies (astuces, messages).
 function keysIn(t) { return t.replace(/\bEspace\b/g, keyName('pomper')).replace(/\bCtrl\b/g, keyName('sauter')); }
 function rebuildKeyRemap() {
@@ -14001,8 +14295,8 @@ function renderScreen() {
     else if (r.valeur) val = `<b>${r.valeur}</b>`;
     return `<div class="${cls}" data-i="${i}"><span>${r.label}</span>${val}</div>`;
   }).join('');
-  if (paintedHome()) { ecranCarte.innerHTML = paintedHomeHtml(); ecran.className = 'accueil-peint'; return; }   // v2-38
-  ecranCarte.innerHTML = screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter();
+  if (paintedHome()) { ecranCarte.innerHTML = touchText(paintedHomeHtml()); ecran.className = 'accueil-peint'; return; }   // v2-38 ; v2-42a : touchText
+  ecranCarte.innerHTML = touchText(screenHeader() + `<div class="lignes">${lines}</div>` + screenFooter());
   ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
@@ -14075,6 +14369,7 @@ ecranCarte.addEventListener('click', (e) => {
   const i = +line.dataset.i, r = rows[i];
   if (!r) return;
   game.row = i;
+  if (r.type === 'texte' && touch.on) openPseudoInput();   // v2-42a : le clavier du téléphone
   if (r.type === 'choix') r.change(e.target.dataset.d ? +e.target.dataset.d : 1);
   else if (r.type === 'action' || !r.type) { if (r.off) sons.rate(); else { sons.valide(); r.action(); } }
   renderScreen();
@@ -14854,7 +15149,7 @@ function startDemo() {
   if (!demoEl) {
     demoEl = document.createElement('div'); demoEl.id = 'demo'; demoEl.className = 'hud';
     demoEl.innerHTML = '<div class="etiquette-demo"></div><div class="grosse-touche"></div>';
-    document.body.appendChild(demoEl);
+    uiRoot.appendChild(demoEl);   // v2-42a : dans #ui
   }
   demoEl.hidden = false;
   demoRender();
@@ -14920,8 +15215,8 @@ function demoRender() {
   const html = tag + '|' + big;
   if (html === d.html) return;
   d.html = html;
-  demoEl.firstChild.innerHTML = tag;
-  demoEl.lastChild.innerHTML = big;
+  demoEl.firstChild.innerHTML = touchText(tag);   // v2-42a
+  demoEl.lastChild.innerHTML = touchText(big);
 }
 
 function handleKeys() {
@@ -15245,6 +15540,7 @@ function frame(now) {
     if (!ultraTrial) autoRes.update(now, dtMs);   // 1v
   }
   updateHud();
+  updateTouchControls();   // v2-42a
   updateInfosUi(now);
 }
 
@@ -15267,176 +15563,14 @@ function start() {
   initHud();
   loadGameSave();
   showScreen('accueil');
+  // v2-42a : téléphone ou tablette (le doigt est le pointeur principal) : boutons tactiles et affichage réduit dès le départ
+  touch.device = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  setupTouchControls();
+  if (touch.device) setTouchOn(true);
   requestAnimationFrame(frame);
 }
 
 start();
-</script>
-<script>
-// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
-// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
-// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
-// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
-(() => {
-  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
-  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
-  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
-  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
-  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
-  let rr = null, mat = null, simple = null;
-  const VAR = {
-    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
-    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
-    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
-    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
-    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
-    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
-    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
-    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
-                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
-    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
-    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
-    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
-    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
-    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
-    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
-    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
-    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
-    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
-    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
-    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
-                   undo() { quality = this.q; applyReflectionQuality(); } },
-    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
-                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
-    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
-                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
-  };
-  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
-  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
-  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
-  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
-  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
-  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
-  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
-  let saved = null;
-  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
-  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
-
-  let banc = null;
-  const gl = () => renderer.getContext();
-  const ext = () => gpuTimer.ext;
-
-  function prepare(course) {
-    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
-    game.meteoLibre = {};
-    startRace(course, { rejouer: true });
-    if (race.drone) droneEnd(true);
-    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
-    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
-    for (let i = 0; i < 120; i++) update(1 / 60);
-  }
-  function hold(course, cap) {
-    const [x, z] = POS[course];
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
-    update(1 / 60);
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
-  }
-
-  function bancFrame(now) {
-    requestAnimationFrame(frame);
-    const b = banc, step = b.steps[b.i];
-    if (!step) return finish();
-    if (b.n === 0) {
-      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
-      VAR[step.v].do();
-    }
-    hold(step.course, step.cap);
-    updateFarDetails();
-    let q = null;
-    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
-    const t0 = performance.now();
-    renderReflection();
-    renderer.render(scene, camera);
-    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
-    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
-      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
-      add(step.key, performance.now() - t0);
-    }
-    poll();
-    b.n++;
-    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
-    show();
-  }
-  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
-  function poll() {
-    const g = gl();
-    if (!ext()) return;
-    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
-    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
-      const { q, key } = banc.queries.shift();
-      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
-      g.deleteQuery(q);
-    }
-  }
-  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
-  function summary() {
-    const out = [];
-    for (const [course, vars] of PLAN) for (const v of vars) {
-      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
-      const ok = per.filter(x => x !== null);
-      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
-    }
-    return out;
-  }
-  function show(final) {
-    const b = banc, total = b.steps.length;
-    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
-    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
-    if (final || b.i % 6 === 0) {
-      const s = summary();
-      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
-      for (const r of s) {
-        const base = s.find(x => x.course === r.course && x.v === 'base');
-        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
-        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
-      }
-      html += '</table>';
-    }
-    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
-    b.box.innerHTML = html;
-  }
-  function finish() {
-    if (banc.done) return;
-    poll();
-    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
-    banc.done = true;
-    show(true);
-    frame = banc.orig;
-  }
-  function start() {
-    if (banc || typeof frame !== 'function' || !renderer) return;
-    CONFIG.resolutionAuto.actif = false;
-    autoRes.scale = 1; autoRes.apply();
-    const steps = [];
-    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
-    const st = document.createElement('style');
-    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
-    box.id = 'bancgpu';
-    document.head.appendChild(st); document.body.appendChild(box);
-    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
-    frame = bancFrame;
-  }
-  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
-  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
-})();
-
 </script>
 </body>
 </html>
