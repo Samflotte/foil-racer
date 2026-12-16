@@ -18,13 +18,13 @@ const PREFIXE = `fr:s${SAISON}:`;
 // C1 : les courses (v2-45a : 7, deux par lieu + l'entraînement). Le nombre = le temps de l'or en secondes (CONFIG.medailles.temps du jeu, à garder pareil).
 // C9 : un temps de moins de 80 % de l'or est impossible (le robot sans faute fait à peu près l'or) : refusé.
 const COURSES = {
-  entrainement: 45, lac1: 72, lac2: 82, port1: 77, port2: 88, course1: 68, course2: 84,
+  entrainement: 45, lac1: 72, lac2: 82, port1: 77, port2: 88, course1: 68, course2: 80,
 };
 const PART_MINI_OR = 0.8;
 const TEMPS_MAXI = 900;          // s : au-delà, ce n'est plus une course
 const AILES = ['decouverte', 'course', 'polyvalente', 'fusee'];
 const NIVEAUX = ['decouverte', 'normal', 'pratiquant'];
-const METEOS = ['calme', 'houle', 'vent', 'clapot'];
+const METEOS = ['calme', 'houle', 'vent', 'clapot', 'ventLac', 'brise', 'grosseHoule'];   // v2-45b : 3 météos nouvelles
 const PSEUDO_MINI = 2, PSEUDO_MAXI = 16;
 const ATTENTE_ENVOI = 10;        // s entre deux envois d'un même appareil (C9)
 
