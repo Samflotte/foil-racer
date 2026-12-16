@@ -1,23 +1,34 @@
-# Noyau physique Foil Racer V3 — premier jalon
+# Noyau physique Foil Racer V3 — premier jalon consolidé
 
 Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kilogrammes, newtons, radians.
 
 - `constants.mjs` : fréquence 60 Hz, gravité, densités de référence et masses initiales.
 - `vector.mjs` : fonctions vectorielles pures.
 - `aerofoil.mjs` : polaire analytique provisoire, portance, traînée et poids.
-- `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation du temps abandonné.
-- `aerofoil.test.mjs` : tests Node.js intégrés au module `node:test`.
+- `rigid-body.mjs` : état 3D, intégration semi-implicite, orientation quaternion et accélération angulaire.
+- `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation de tout le temps non simulé.
+- `aerofoil.test.mjs` et `physics-core.test.mjs` : tests Node.js avec `node:test`.
+
+## Conventions physiques
+
+- Axe Y vertical vers le haut.
+- La vitesse passée à `calculateFoilForces` est la vitesse de l'aile par rapport à l'eau.
+- La normale indique le côté porteur ; l'incidence doit conserver un signe cohérent avec cette normale.
+- Les forces et couples transmis à `integrateRigidBody` sont exprimés dans le référentiel monde.
+- Le corps rigide utilise actuellement des inerties diagonales monde-alignées. C'est une approximation de démarrage, pas encore un tenseur d'inertie complet tournant avec le corps.
 
 ## Limites importantes
 
-Ce premier jalon n'est pas encore le simulateur complet du foil. Il ne contient pas encore d'état de corps rigide, de moments de tangage/roulis/lacet, de stabilisateur, de mât/fuselage, de pompage mécanique, de contact eau ni de couplage aux vagues. La polaire est une approximation paramétrique pour valider l'architecture et les signes physiques ; elle ne doit pas être présentée comme une mesure d'une aile réelle. L'immersion est actuellement un facteur scalaire fourni par l'appelant.
+Ce jalon n'est pas encore le simulateur complet du foil. Il ne contient pas encore le calcul géométrique de l'incidence, les centres d'application séparés de l'aile avant et du stabilisateur, le mât/fuselage, le pompage mécanique, le contact eau, ni le couplage aux vagues. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
+
+L'intégrateur semi-implicite et le quaternion sont conçus pour un pas court et fixe. Ils devront être validés sur des scénarios de stabilité, puis comparés à un intégrateur plus précis si les essais le justifient.
 
 ## Exécution locale des tests
 
 Depuis la racine du dépôt, avec Node.js prenant en charge les modules ES :
 
 ```sh
-node --test src/physics/aerofoil.test.mjs
+node --test src/physics/*.test.mjs
 ```
 
 Aucun module n'est encore importé dans `src/jeu.html` : la V2 reste inchangée et le nouveau noyau n'a pas encore d'effet sur le jeu.
