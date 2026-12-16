@@ -4907,7 +4907,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-45a Deux courses par lieu – 16.12.2026',
+  version: 'V2-44c Qualité dans Options – 16.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -13968,6 +13968,21 @@ function applyTouchQuality(k) {
   const key = k === 'auto' ? CONFIG.qualiteTactile.niveau : k;
   if (key !== qualityKey) applyQuality(key, k === 'auto' ? 'téléphone ou tablette' : 'choisie dans Options');
 }
+// v2-44c (Q4 de Sam, 16.12.2026) : qualité choisie sur PC (Options). « auto » : comme avant (Ultra essayé sur une carte graphique
+// puissante, sinon Beau). « beau » ou « ultra » : imposé, sans essai. Commun à tous les joueurs du PC (save.qualitePC).
+const PC_QUALITIES = ['auto', 'beau', 'ultra'];
+function pcQualityLabel() {
+  const k = (save && save.qualitePC) || 'auto';
+  return k === 'auto' ? `Auto (${quality ? quality.nom : ''})` : CONFIG.niveaux[k].nom;
+}
+function applyPcQuality(k) {
+  ultraTrial = null;
+  if (k === 'auto') {
+    if (looksPowerful(gpuName)) { applyQuality('ultra', 'essai en cours'); ultraTrial = { time: 0, frames: 0, measured: 0 }; }
+    else applyQuality('beau', softwareRendering ? 'rendu logiciel' : 'puce graphique intégrée');
+  } else if (k !== qualityKey) applyQuality(k, 'choisie dans Options');
+  else qualityReason = 'choisie dans Options';
+}
 function optionsRows() {
   const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
   return [
@@ -13988,7 +14003,12 @@ function optionsRows() {
         const k = TOUCH_QUALITIES[cycle(TOUCH_QUALITIES.indexOf(save.qualiteTactile || 'auto'), d, TOUCH_QUALITIES.length)];
         save.qualiteTactile = k; writeSave(save); applyTouchQuality(k); } },
       { id: 'fluidite', label: 'Fluidité (test)', type: 'choix', valeur: game.infos ? 'affichée' : 'cachée', change: () => { game.infos = !game.infos; } },
-    ] : []),
+    ] : [
+      // v2-44c : sur PC, la qualité de l'image (Auto = choisie par le jeu, comme avant)
+      { id: 'qualitePC', label: 'Qualité de l\'image', type: 'choix', valeur: pcQualityLabel(), change: d => {
+        const k = PC_QUALITIES[cycle(PC_QUALITIES.indexOf(save.qualitePC || 'auto'), d, PC_QUALITIES.length)];
+        save.qualitePC = k; writeSave(save); applyPcQuality(k); } },
+    ]),
     ...(touch.on ? [] : [{ id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } }]),   // v2-33 ; v2-42a : pas sur l'écran tactile
     ...(game.screen === 'accueil' && paintedOn() ? [{ id: 'effacer', label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } }] : []),   // v2-38
     { label: 'Retour', principal: true, action: () => { game.sub = ''; game.row = 0; } },
@@ -14365,6 +14385,9 @@ function screenFooter() {
   if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'niveau') {   // v2-32 : ce que change le niveau
     const later = game.screen === 'course' && race && save.niveau !== levelKey ? '<br><b>Il comptera à la prochaine course</b> (ou tout de suite avec « Recommencer la course »).' : '';
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
+  }
+  if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'qualitePC') {   // v2-44c : ce que veut dire chaque qualité
+    return `<div class="info petit"><b>Auto</b> : le jeu choisit (Beau sur une puce graphique intégrée, Ultra sur une carte graphique puissante) · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).<br>← → : changer · Échap : retour</div>`;
   }
   if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
@@ -15046,6 +15069,7 @@ function fillSave(data) {
   }
   // v2-31 : volumes de l'écran Options, entre 0 et 10
   s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';
+  s.qualitePC = PC_QUALITIES.includes(data.qualitePC) ? data.qualitePC : 'auto';   // v2-44c
   s.classement = rankingCheck(data.classement);   // v2-43 : propre à chaque joueur (numéro, accord, temps qui attendent)   // v2-42c : qualité choisie sur l'écran tactile
   if ((data.tour || 1) === 8) s.classement.attente = {};   // v2-45a (D4) : saison 2, les temps d'avant qui attendaient ne partent plus
   s.options = {};
@@ -15116,7 +15140,7 @@ function readProfiles() {
 function writeProfiles(list) {
   try { localStorage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, autres: list })); } catch (err) { /* rien */ }
 }
-function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)), qualiteTactile: sv.qualiteTactile || 'auto' }; }
+function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)), qualiteTactile: sv.qualiteTactile || 'auto', qualitePC: sv.qualitePC || 'auto' }; }
 // Tous les joueurs (celui en cours compris), rangés par pseudo
 function playerList() {
   const all = [save, ...readProfiles()].filter(x => x === save || x.joueur.pseudo.trim());
@@ -15935,6 +15959,7 @@ function start() {
   setupTouchControls();
   if (touch.device) setTouchOn(true);
   if (touch.device && save.qualiteTactile && save.qualiteTactile !== 'auto') applyTouchQuality(save.qualiteTactile);   // v2-42c : choix d'Options
+  if (!touch.device && save.qualitePC && save.qualitePC !== 'auto') applyPcQuality(save.qualitePC);   // v2-44c : choix d'Options sur PC
   requestAnimationFrame(frame);
 }
 
