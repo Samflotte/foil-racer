@@ -1,6 +1,6 @@
 # Fiche – Foil Racer, version v2-45a
 
-Version du 16.12.2026. En bas à droite de l'accueil : **« V2-45a Deux courses par lieu – 16.12.2026 »**. Contient la v2-43c (classement mondial).
+Version du 16.12.2026. En bas à droite de l'accueil : **« V2-45a Deux courses par lieu – 16.12.2026 »**. Contient la v2-44a (même image, moins de travail pour la carte graphique) et la v2-43c (classement mondial).
 
 ## Ta demande → ce qui est fait
 
