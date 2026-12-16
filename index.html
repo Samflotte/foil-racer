@@ -4907,7 +4907,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-45b Lumière et météo par course – 16.12.2026',
+  version: 'V2-45c Vagues des bateaux par course – 16.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5921,6 +5921,11 @@ const CONFIG = {
                               // en attraper une, puis elle te porte sans pomper, plus vite que tu ne pompes
     hauteur: 0.6,             // m : demi-hauteur des vagues à 15 m de la route du bateau (à 50 m : ≈ 0,4 m)
     vagues: 4,                // nombre de vagues du sillage qui passent en un point
+    // v2-45c (D6, Sam du 15.12.2026 : « que la taille des vagues, et donc de l'accélération, change d'une course à l'autre ») :
+    // une vague plus haute a une face plus raide, elle pousse plus fort (déjà vrai par la pente) et porte un peu plus vite.
+    // Vitesse maxi sur le sillage × (1 + bonusTaille par tranche de 0,3 m au-dessus de 0,9 m) : grandes (1,2 m) + 5 %,
+    // petites (0,6 m) − 5 %, moyennes (0,9 m) comme avant.
+    bonusTaille: 0.05, hauteurReference: 0.9,
     longueur: 7.5, largeur: 2.6,   // m : la coque (dessin et contact)
     avance: 30,               // s : le bateau part quand tu es à ≈ 30 s de l'endroit où arrive son sillage (cible)
     // Par parcours : cible = où le sillage arrive (x, z en m) ; vers = direction des vagues (°, comme les caps des tronçons :
@@ -5947,18 +5952,22 @@ const CONFIG = {
       // (bord du V de Kelvin à 19,5° : 6 / tan 19,5° ≈ 17 m). La coque passe toujours à plus de 3 m du tracé.
       course1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // v2-45a : la course 2 (grand triangle vers la passe) : le gros bateau longe le retour en biais (bouée 3 → 4, ≈ 127 m).
-      course2: [ { longe: 3, debut: 0.15, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      // v2-45c (D6) : grandes vagues (1,2 m, 8 vagues au lieu de 0,9 m et 6) : elles portent plus longtemps.
+      course2: [ { longe: 3, debut: 0.15, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 1.2, vagues: 8, taille: 1.5 } ],
       // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
       // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
       // v2-45a : course 2 du lac (double banane) : il longe le 2e aller (bouée 5 → 6).
       lac1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac2: [ { longe: 5, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      // v2-45c (D6) : petites vagues au lac 2 (0,6 m, 4 vagues).
+      lac2: [ { longe: 5, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.6, vagues: 4, taille: 1.3, modele: 'ski' } ],
       // v2-22b (R32) : au port, 2 bateaux de passage dans la même course, le canot vernis et le bateau de promenade.
       // v2-45a : course 1 (tour du quai) : le canot le long de la grande ligne droite (bouée 2 → 3), le bateau de promenade
       // quand on remonte vers le quai (bouée 4 → 5). Course 2 (escargot) : le canot au 1er bord (1 → 2), le bateau de
       // promenade au bord du fond (bouée 3 → 4).
-      port1: [ { longe: 2, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
-               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+      // v2-45c (D6) : course 1, grandes vagues (1,2 m, 8) ; course 2, vagues moyennes (0,9 m, 6). Les 2 bateaux d'une même
+      // course ont la même taille de vagues : le dessin et la glisse n'ont qu'une forme de sillage à la fois (wakeShape).
+      port1: [ { longe: 2, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 1.2, vagues: 8, taille: 1.3, modele: 'canot' },
+               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 1.2, vagues: 8, taille: 1, modele: 'promenade' } ],
       port2: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
                { longe: 3, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
     },
@@ -6618,6 +6627,11 @@ function setupWakeShape(p = {}) {
 // Hauteur des sillages en (x, z) au temps t ; grad (facultatif) reçoit la pente.
 // 1s : vitesse à laquelle une vague du sillage te porte, selon ta direction (fx, fz) et sa pente (grad) : les crêtes avancent
 // à c dans leur sens ; si tu files de biais (le long du bateau), il faut aller plus vite pour rester dessus (c / cos).
+// v2-45c : vitesse maxi sur le sillage selon la hauteur de ses vagues (1 = vagues moyennes, comme avant).
+function wakeBoost() {
+  const B = CONFIG.bateau;
+  return 1 + (B.bonusTaille || 0) * (wakeShape.H - (B.hauteurReference ?? wakeShape.H)) / 0.3;
+}
 function wakeRideSpeed(grad, fx, fz) {
   const gl = Math.hypot(grad.sx, grad.sz) || 1, cos = Math.abs(grad.sx * fx + grad.sz * fz) / gl;
   return wakeShape.c / Math.max(0.55, cos);
@@ -7157,7 +7171,7 @@ function updateRider(dt) {
   const s = rider.slopeAhead;
   rider.onWave = s < -g.penteVague && rider.jumpY === 0;
   { const wg = { sx: 0, sz: 0 }; wakeAt(rider.x, rider.z, simTime, wg); rider.onWake = rider.onWave && wg.sx * fx + wg.sz * fz < -g.penteVague * 0.5;   // 1k
-    rider.wakeSpeed = Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH); }   // 1s
+    rider.wakeSpeed = Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH * wakeBoost()); }   // 1s ; v2-45c : selon la taille
   // 1l : vague à mousse. Dans sa zone, à peu près dans son sens : si tu vas assez vite, elle te prend et te porte à sa vitesse
   // (jusqu'à « portee » secondes) ; sinon, le message dit de pomper pour l'attraper.
   { const M = CONFIG.vaguesMousse, F = foamWaves, zone = rider.jumpY === 0 ? foamZone(rider.x, rider.z, simTime) : 0, al = fx * F.dx + fz * F.dz;
@@ -7232,8 +7246,10 @@ function updateRider(dt) {
 
   // v2-03 : aspiration (pas sur une vague, R8)
   draftStep(rider, rider.onWave || rider.jumpY > 0 ? 0 : draftTarget(rider, rider.x, rider.z, rider.heading), dt);
-  const max = (rider.onWave ? g.vitesseMaxVague : g.vitesseMax * (1 + CONFIG.aspiration.gain * rider.draft)) * KMH;
-  rider.speed = THREE.MathUtils.clamp(rider.speed, 0, Math.max(max, Math.min(rider.speed, g.vitesseMaxVague * KMH)));
+  // v2-45c : sur le sillage d'un bateau, la vitesse maxi dépend de la taille de ses vagues (wakeBoost).
+  const waveMax = g.vitesseMaxVague * KMH * (rider.onWake ? wakeBoost() : 1);
+  const max = rider.onWave ? waveMax : g.vitesseMax * (1 + CONFIG.aspiration.gain * rider.draft) * KMH;
+  rider.speed = THREE.MathUtils.clamp(rider.speed, 0, Math.max(max, Math.min(rider.speed, Math.max(waveMax, g.vitesseMaxVague * KMH))));
   if (rider.speed > max) rider.speed -= (rider.speed - max) * Math.min(1, dt * 1.5);
 
   rider.x += fx * rider.speed * dt;
@@ -8770,7 +8786,7 @@ function aiUpdate(o, dt, chrono) {
           o.bigWave = sl.sx * fx + sl.sz * fz < -g.penteVague;
           if (o.bigWave) target *= 1 + HP.bonusAdversaires * (d.vagues ?? 0.5);
         } }
-      if (o.onWake) target = Math.max(target, Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH));   // porté à la vitesse des vagues
+      if (o.onWake) target = Math.max(target, Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH * wakeBoost()));   // porté à la vitesse des vagues (v2-45c : selon leur taille)
       if (o.onFoam) target = Math.max(target, Math.min(foamWaves.c / Math.max(0.85, fx * foamWaves.dx + fz * foamWaves.dz), g.vitesseMaxVague * KMH));
       o.speed += (target - o.speed) * Math.min(1, dt * 0.8);
       o.height += (g.hauteurCroisiere + 0.015 * Math.sin(simTime * 1.3 + o.i) - o.height) * Math.min(1, dt * 2);
