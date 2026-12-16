@@ -78,7 +78,7 @@ async function agir(req, res) {
     cmd.push(['HDEL', C.cle.pseudos(), d.id]);
     if (pseudo && pseudo[0]) cmd.push(['SADD', C.cle.bloques(), C.aPlat(pseudo[0])]);
     const r = await C.base(cmd);
-    const efface = r.filter((x, i) => i % 2 === 0 && i < 20).reduce((a, x) => a + Number(x), 0);
+    const efface = r.filter((x, i) => i % 2 === 0 && i < 2 * Object.keys(C.COURSES).length).reduce((a, x) => a + Number(x), 0);   // v2-45a : 7 courses (avant : 20 = 10 courses écrit en dur)
     return C.repondre(res, 200, { ok: true, efface, bloque: pseudo && pseudo[0] ? C.aPlat(pseudo[0]) : null });
   }
   if (d.action === 'debloquer') {

@@ -12,13 +12,13 @@ const crypto = require('node:crypto');
 
 // C11 : une « saison » par réglage du vol. Si un jour le vol change (et que les records sont remis à zéro), on passe à 2 ici
 // ET dans CONFIG.classement.saison du jeu : l'ancien classement reste dans la base, à part, sans se mélanger.
-const SAISON = 1;
+const SAISON = 2;   // v2-45a (D4 de plan/PLAN-DEUX-COURSES.md) : nouveaux parcours, le classement repart à zéro
 const PREFIXE = `fr:s${SAISON}:`;
 
-// C1 : les 10 courses. Le nombre = le temps de l'or en secondes (CONFIG.medailles.temps du jeu, à garder pareil).
+// C1 : les courses (v2-45a : 7, deux par lieu + l'entraînement). Le nombre = le temps de l'or en secondes (CONFIG.medailles.temps du jeu, à garder pareil).
 // C9 : un temps de moins de 80 % de l'or est impossible (le robot sans faute fait à peu près l'or) : refusé.
 const COURSES = {
-  entrainement: 45, lac1: 72, lac2: 79, lac3: 82, port1: 72, port2: 75, port3: 82, course1: 68, course2: 76, course3: 82,
+  entrainement: 45, lac1: 72, lac2: 82, port1: 77, port2: 88, course1: 68, course2: 84,
 };
 const PART_MINI_OR = 0.8;
 const TEMPS_MAXI = 900;          // s : au-delà, ce n'est plus une course
