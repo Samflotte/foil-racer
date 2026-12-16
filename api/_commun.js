@@ -3,7 +3,7 @@
 // Le « _ » devant le nom dit à Vercel que ce fichier n'est pas une adresse du site.
 //
 // Aucun secret ici : le dépôt est public. L'adresse et la clé de la base (Upstash Redis, branchée par Sam dans Vercel)
-// arrivent par les variables KV_REST_API_URL et KV_REST_API_TOKEN, que Vercel remplit tout seul. Pas de npm : on parle à
+// arrivent par les variables KV_REST_API_URL et KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_URL et _TOKEN), que Vercel remplit tout seul. Pas de npm : on parle à
 // la base avec fetch (API « REST » d'Upstash).
 
 'use strict';
@@ -30,15 +30,18 @@ const ATTENTE_ENVOI = 10;        // s entre deux envois d'un même appareil (C9)
 
 // ----- Base de données (Upstash Redis, API REST) -----
 
+// Vercel les nomme KV_REST_API_* ; une base reliée autrement (ou avec un autre préfixe) peut les nommer UPSTASH_REDIS_REST_*.
+function adresseBase() { return process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || ''; }
+function cleBase() { return process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || ''; }
 function baseReglee() {
-  return !!(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+  return !!(adresseBase() && cleBase());
 }
 
 // Envoie plusieurs commandes d'un coup ; rend la liste des résultats (une erreur arrête tout).
 async function base(commandes) {
-  const rep = await fetch(process.env.KV_REST_API_URL.replace(/\/$/, '') + '/pipeline', {
+  const rep = await fetch(adresseBase().replace(/\/$/, '') + '/pipeline', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${cleBase()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(commandes.map(c => c.map(String))),
   });
   if (!rep.ok) throw new Error(`base : ${rep.status}`);
