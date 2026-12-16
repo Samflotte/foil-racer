@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateFoilForces, calculateWeight, evaluatePolar } from './aerofoil.mjs';
+import { createFixedStepper } from './fixed-step.mjs';
+import { createRigidBody, gravityForce, integrateRigidBody } from './rigid-body.mjs';
+import { vec3 } from './vector.mjs';
+
+test('incidence positive : coefficient de portance positif', () => {
+  assert.ok(evaluatePolar(5 * Math.PI / 180).cl > 0);
+});
+test('décrochage progressif : traînée accrue après décrochage', () => {
+  const a = evaluatePolar(8 * Math.PI / 180), b = evaluatePolar(24 * Math.PI / 180);
+  assert.ok(b.stall > a.stall);
+  assert.ok(b.cd > a.cd);
+});
+test('aucune force sans vitesse ou sans immersion', () => {
+  const z = calculateFoilForces({ velocity: vec3(), areaM2: .2, angleRad: .1 });
+  assert.equal(z.lift, 0);
+  const d = calculateFoilForces({ velocity: vec3(0, 0, 5), areaM2: .2, angleRad: .1, immersion: 0 });
+  assert.deepEqual(d.force, vec3());
+});
+test('portance positive dirigée vers le haut selon la convention Y+', () => {
+  const r = calculateFoilForces({ velocity: vec3(0, 0, 8), normal: vec3(0, 1, 0), areaM2: .2, angleRad: .1 });
+  assert.ok(r.lift > 0);
+  assert.ok(r.force.y > 0);
+  assert.ok(r.drag > 0);
+});
+test('une normale parallèle au flux est rejetée', () => {
+  assert.throws(() => calculateFoilForces({
+    velocity: vec3(0, 0, 5), normal: vec3(0, 0, 1), areaM2: .2, angleRad: .1
+  }), /parallèle/);
+});
+test('la force augmente avec le carré de la vitesse', () => {
+  const a = calculateFoilForces({ velocity: vec3(0, 0, 4), areaM2: .2, angleRad: .1 });
+  const b = calculateFoilForces({ velocity: vec3(0, 0, 8), areaM2: .2, angleRad: .1 });
+  assert.ok(b.lift > a.lift * 3.99 && b.lift < a.lift * 4.01);
+});
+test('poids calculé en unités SI', () => {
+  const w = calculateWeight(81);
+  assert.ok(Math.abs(w.y + 81 * 9.80665) < 1e-9);
+});
+test('pas fixe : même durée simulée, même nombre de pas', () => {
+  const a = createFixedStepper(), b = createFixedStepper();
+  let na = 0, nb = 0;
+  for (let i = 0; i < 60; i++) a.advance(1 / 60, () => na++);
+  for (let i = 0; i < 30; i++) b.advance(1 / 30, () => nb++);
+  assert.equal(na, 60);
+  assert.equal(nb, 60);
+});
+test('temps perdu : plafond de sous-pas et grande pause comptabilisés', () => {
+  const s = createFixedStepper({ maxSubSteps: 2, maxFrameDelta: .25 });
+  const r = s.advance(.4, () => {});
+  assert.equal(r.steps, 2);
+  assert.ok(Math.abs(r.droppedSeconds - (0.4 - 2/60)) < 1e-9);
+  assert.equal(r.totalDroppedSeconds, r.droppedSeconds);
+});
+test('corps rigide : accélération et déplacement semi-implicite', () => {
+  const body = createRigidBody({
+    massKg: 10, inertiaKgM2: { x: 2, y: 2, z: 2 }
+  });
+  const next = integrateRigidBody(body, { force: vec3(10, 0, 0) }, .1);
+  assert.ok(Math.abs(next.velocity.x - .1) < 1e-12);
+  assert.ok(Math.abs(next.position.x - .01) < 1e-12);
+});
+test('corps rigide : couple et quaternion normalisé', () => {
+  const body = createRigidBody({
+    massKg: 10, inertiaKgM2: { x: 2, y: 2, z: 2 }
+  });
+  const next = integrateRigidBody(body, { torque: vec3(0, 2, 0) }, 1/60);
+  assert.ok(next.angularVelocity.y > 0);
+  const q = next.orientation;
+  assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-12);
+});
+test('gravité exprimée comme force en newtons', () => {
+  assert.ok(Math.abs(gravityForce(81).y + 81 * 9.80665) < 1e-9);
+});
