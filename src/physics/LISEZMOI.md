@@ -3,9 +3,10 @@
 Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kilogrammes, newtons, radians.
 
 - `constants.mjs` : fréquence 60 Hz, gravité, densités de référence et masses initiales.
-- `vector.mjs` : fonctions vectorielles pures.
+- `vector.mjs` : fonctions vectorielles pures, dont le produit vectoriel.
 - `aerofoil.mjs` : polaire analytique provisoire, portance, traînée et poids.
 - `rigid-body.mjs` : état 3D, intégration semi-implicite, orientation quaternion et accélération angulaire.
+- `forces.mjs` : somme des forces et calcul des moments par produit vectoriel au point d'application.
 - `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation de tout le temps non simulé.
 - `aerofoil.test.mjs` et `physics-core.test.mjs` : tests Node.js avec `node:test`.
 
