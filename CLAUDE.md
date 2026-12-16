@@ -16,6 +16,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés. **v2-42d** (même jour) : plus de zoom de la page au doigt (balise viewport, `preventDefault` des événements `touch` en course, `resetPageZoom`).
 
+– **Plus belle image sur PC, v2-44a à v2-44c (Sam du 15-16.12.2026, recos Q1-Q4 acceptées, `plan/PLAN-QUALITE-PC.md`)** : d'abord alléger à image égale (v2-44a : `niveaux.*.anisoEau` 8, eau dessinée après le décor), puis embellir selon la marge mesurée (v2-44b : rides fines, puis vagues plus rondes), « Qualité de l'image » dans Options sur PC (v2-44c). Téléphone et vol inchangés. Le fil « deux courses par map » prend les numéros v2-45.
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.
