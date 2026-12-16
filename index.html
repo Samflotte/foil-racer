@@ -4907,7 +4907,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-44b Fond du lagon préparé – 16.12.2026',
+  version: 'V2-45b Lumière et météo par course – 16.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5066,7 +5066,10 @@ const CONFIG = {
     actif: true,
     // v2-26a (Sam, 10.12.2026 : « commence le coucher de soleil dès la course 1 », lu : à Bora Bora, le soleil descend de course
     // en course) : course 1 en fin d'après-midi, course 2 soleil bas, course 3 coucher. Le lac et Annecy ne changent pas.
-    parCourse: { course1: 'apresMidi', course2: 'crepuscule', port2: 'coucher' },   // v2-45a : 2 courses par lieu, la finale (course 2) garde la lumière de l'ancienne course 3   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
+    // v2-45b (Sam, 15.12.2026 : « change aussi l'ensoleillement et la météo d'une course à l'autre » ; D5) : 6 lumières toutes
+    // différentes. Lac 1 au matin, lac 2 à midi, Annecy 1 de jour, Annecy 2 au coucher, Bora Bora 1 en fin d'après-midi,
+    // Bora Bora 2 au crépuscule. L'entraînement (au lac) reste de jour.
+    parCourse: { lac1: 'matin', lac2: 'midi', port1: 'jour', port2: 'coucher', course1: 'apresMidi', course2: 'crepuscule' },   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
@@ -5086,6 +5089,15 @@ const CONFIG = {
       crepuscule: { nom: 'Crépuscule', dans: ', au crépuscule (soleil couché)', hauteur: 1.5, disque: false, hauteurLampe: 18, direction: 100, trouble: 6, rayleigh: 2.6, mie: 0.006, soleil: [0.95, 0.55, 0.45], forceSoleil: 0.9,
                     ambiance: [0.46, 0.44, 0.66], forceAmbiance: 0.55, lampe: [0.95, 0.66, 0.66], forceLampe: 1.0, exposition: 0.6, brume: [0.50, 0.40, 0.48], remplissage: 1.4,
                     ciel2: [0.52, 0.48, 0.78], sol2: [0.40, 0.28, 0.28], forceCiel2: 2.6, eau: 0.85, eclat: [0.6, 0.25] },
+      // v2-45b (D5) : 2 lumières nouvelles (dessin seulement, le vol ne change pas). matin : soleil bas qui se lève à l'est,
+      // lumière dorée pâle, ciel bleu frais, brume légère qui traîne sur l'eau (brumeFois : brume du lieu × ce nombre).
+      // midi : soleil presque au-dessus de la tête, lumière blanche et dure, ciel bleu profond, ombres courtes, eau très claire.
+      matin: { nom: 'Matin', dans: ', au petit matin', hauteur: 11, hauteurLampe: 22, direction: 70, trouble: 3.0, rayleigh: 2.4, mie: 0.004, soleil: [1, 0.80, 0.60], forceSoleil: 2.3,
+               ambiance: [0.50, 0.58, 0.78], forceAmbiance: 0.50, lampe: [1, 0.83, 0.66], forceLampe: 2.0, exposition: 0.50, brume: [0.80, 0.80, 0.84], brumeFois: 1.8, remplissage: 1.0,
+               ciel2: [0.62, 0.68, 0.84], sol2: [0.48, 0.42, 0.34], forceCiel2: 1.6, eau: 0.95, eclat: [1.5, 0.3] },
+      midi: { nom: 'Midi', dans: ', à midi (soleil haut)', hauteur: 64, direction: 190, trouble: 1.4, rayleigh: 2.8, mie: 0.0025, soleil: [1, 0.97, 0.92], forceSoleil: 2.8,
+              ambiance: [0.32, 0.55, 0.92], forceAmbiance: 0.58, lampe: [1, 0.97, 0.92], forceLampe: 2.4, exposition: 0.37, brume: [0.62, 0.74, 0.88], remplissage: 0.7,
+              ciel2: [0.50, 0.65, 0.90], sol2: [0.45, 0.42, 0.34], forceCiel2: 0, eau: 1.05, eclat: [1.1, 0] },
       coucher: { nom: 'Coucher de soleil', dans: ', au coucher du soleil', hauteur: 9, direction: 262, trouble: 4.0, rayleigh: 2.2, mie: 0.005, soleil: [1.0, 0.60, 0.30], forceSoleil: 2.4,
                  ambiance: [0.55, 0.50, 0.62], forceAmbiance: 0.38, lampe: [1.0, 0.64, 0.38], forceLampe: 2.1, exposition: 0.55, brume: [0.86, 0.64, 0.52], remplissage: 1.2,
                  ciel2: [0.72, 0.62, 0.78], sol2: [0.55, 0.40, 0.30], forceCiel2: 3.0, eau: 0.55, eclat: [2.0, 0.5] },
@@ -5107,7 +5119,9 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'calme', lac1: 'calme', lac2: 'calme', port1: 'clapot', port2: 'calme' },   // v2-45a : 2 courses par lieu (la course 2 garde la météo de l'ancienne course 3)   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    // v2-45b (D5) : 6 météos toutes différentes. Lac 1 calme (eau miroir du matin), lac 2 vent sur le lac, Annecy 1 clapot,
+    // Annecy 2 brise du soir, Bora Bora 1 houle, Bora Bora 2 grosse houle (la finale, avec les vagues à mousse de la passe).
+    parCourse: { entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
@@ -5123,6 +5137,16 @@ const CONFIG = {
       // seulementPort : jamais tirée au hasard pour le lagon en course libre.
       clapot: { nom: 'Clapot', texte: 'Petites vagues serrées dans tous les sens : elles aident un peu, sans porter longtemps', houle: 0.3,
                 houleParVague: [0.3, 1.2, 1.5, 1.7, 1.4], pointe: 0.4, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35, seulementPort: true },
+      // v2-45b (D5) : 3 météos nouvelles. ventLac : du vent sur un lac (pas de houle de large : la houle reste celle du calme,
+      // mais l'eau ride fort, moutons et drapeaux qui claquent) : même glisse que le calme. brise : petit vent du soir, rides
+      // légères : même glisse que le calme. grosseHoule : la houle × 1,4 (plus de vagues à prendre, qui portent plus) : à
+      // Bora Bora. pasAuHasard : jamais tirée au hasard pour le lagon en course libre (ce sont des météos de lac).
+      ventLac: { nom: 'Vent', texte: 'Du vent sur le lac : l\'eau ride, des moutons blancs, les drapeaux claquent (il ne te pousse pas, il faut pomper)',
+                 houle: 0.3, pointe: 0.3, rides: 2.0, moutons: 1, vent: 1, medailles: 1.03, pasAuHasard: true },
+      brise: { nom: 'Brise du soir', texte: 'Un petit vent du soir : l\'eau frise un peu, peu de vagues, il faut pomper',
+               houle: 0.3, pointe: 0.3, rides: 1.2, moutons: 0, vent: 0.45, medailles: 1.03, pasAuHasard: true },
+      grosseHoule: { nom: 'Grosse houle', texte: 'Une grosse houle : des vagues plus hautes à prendre, qui portent plus longtemps',
+                     houle: 1.4, rides: 1.2, moutons: 0.3, vent: 0.5, medailles: 0.97 },
     },
   },
   // Les vagues de houle arrivent en séries (comme en vrai) : une série de grosses vagues, puis des plus petites.
@@ -5472,7 +5496,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
-    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [84, 94, 105], lac1: [72, 81, 91], lac2: [82, 92, 103], port1: [77, 86, 96], port2: [88, 99, 110] },   // v2-45a : 4 nouveaux parcours (lac 2, Annecy 1 et 2, Bora Bora 2) : temps du robot + 1 s (or), + 12 % (argent), + 25 % (bronze)   // v2-22c : Annecy = temps du robot (or), + 12 % (argent), + 25 % (bronze)   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [80, 90, 100], lac1: [72, 81, 91], lac2: [82, 92, 103], port1: [77, 86, 96], port2: [88, 99, 110] },   // v2-45a : 4 nouveaux parcours (lac 2, Annecy 1 et 2, Bora Bora 2) : temps du robot + 1 s (or), + 12 % (argent), + 25 % (bronze) ; v2-45b : Bora Bora 2 en grosse houle (robot 79,2 s)   // v2-22c : Annecy = temps du robot (or), + 12 % (argent), + 25 % (bronze)   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
   },
   // v2-17 (idée 23, R28) : public sur la passerelle de départ de l'hôtel et sur la place du podium, et 6 drapeaux aux couleurs
   // des coureurs (sans logo). Les spectateurs sont simplifiés (comme les tortues et les raies) et dessinés tous d'un coup.
@@ -5794,13 +5818,13 @@ const CONFIG = {
     // plus de vagues à mousse (elles entrent par la passe), le plus d'obstacles. ≈ 464 m, 5 bouées.
     course2: {
       nom: 'Course 2', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.975,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe
+      vitesseAdversaires: 1.0,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe ; v2-45b : 0,975 → 1, grosse houle (le robot va 4 % plus vite)
       mousse: { intervalle: 17, trajet: 250 },  // une série de vagues à mousse toutes les 17 s au lieu de 25 ; trajet 250 m (jamais plus de 2 séries à la fois)
       bouees: [[32,  30],  [200,  48],  [214,  24],  [120,  -62],  [96,  -62]],
       arrivee: [48,  -8],
-      noix: [[1,  0.26,  1],  [1,  0.32,  1],  [1,  0.37,  1.5],  [1,  0.43,  0.5],  [1,  0.46,  0],  [1,  0.54,  -1],  [1,  0.57,  1],  [1,  0.63,  1.5],  [1,  0.68,  0.5],  [1,  0.74,  -1.5],  [1,  0.77,  1],  [2,  0.68,  -1],  [3,  0.27,  1.5],  [3,  0.42,  0.5],  [3,  0.57,  -1.5],  [3,  0.72,  -1],  [3,  0.79,  1],  [5,  0.31,  0],  [5,  0.38,  0.5],  [5,  0.51,  -1.5],  [5,  0.64,  -1],  [5,  0.77,  -1]],
-      tortues: [[1,  0.29,  10],  [1,  0.4,  12],  [1,  0.51,  9],  [1,  0.6,  10],  [1,  0.71,  11],  [2,  0.51,  9],  [3,  0.34,  12],  [3,  0.64,  10],  [4,  0.61,  10],  [5,  0.44,  12],  [5,  0.71,  9]],
-      raies: [[1,  0.34,  18],  [1,  0.48,  16],  [1,  0.65,  20],  [1,  0.79,  18],  [3,  0.49,  16],  [4,  0.8,  18],  [5,  0.57,  20]],
+      noix: [[1,  0.26,  1],  [1,  0.37,  -1],  [1,  0.41,  1.5],  [1,  0.48,  0.5],  [1,  0.59,  1],  [1,  0.63,  -1],  [1,  0.7,  -1],  [1,  0.77,  0],  [2,  0.65,  1],  [3,  0.37,  1],  [3,  0.56,  1.5],  [3,  0.66,  -1],  [5,  0.5,  -1.5],  [5,  0.67,  -1],  [5,  0.76,  1],  [5,  0.58,  0.5]],
+      tortues: [[1,  0.3,  10],  [1,  0.45,  12],  [1,  0.55,  9],  [1,  0.66,  10],  [2,  0.43,  11],  [3,  0.47,  9],  [3,  0.76,  12],  [5,  0.59,  10],  [5,  0.68,  10]],
+      raies: [[1,  0.34,  18],  [1,  0.52,  16],  [1,  0.74,  20],  [3,  0.27,  18],  [4,  0.57,  16],  [5,  0.59,  18]],
     },
     // v2-21c : les 3 courses du lac de montagne (R31, R33 ; obstacles choisis par Sam le 09.12.2026 : bois flotté, cygnes,
     // canards). Même départ et même podium qu'au lagon. Eau calme (R31 : houle faible, on pompe beaucoup), pas de vagues à
@@ -6547,7 +6571,7 @@ function weatherOf(key, libre = !game.champ) {
 }
 // v2-12 : nouveau tirage de la météo des courses 1 à 3 (en arrivant sur l'écran de la course libre).
 function drawFreeWeather() {
-  const ids = Object.keys(CONFIG.meteo.types).filter(id => !CONFIG.meteo.types[id].seulementPort);   // v2-22b : pas de clapot au lagon
+  const ids = Object.keys(CONFIG.meteo.types).filter(id => !CONFIG.meteo.types[id].seulementPort && !CONFIG.meteo.types[id].pasAuHasard);   // v2-22b : pas de clapot au lagon ; v2-45b : ni vent de lac, ni brise
   game.meteoLibre = {};
   for (const k of COURSES) if (k !== 'entrainement') game.meteoLibre[k] = ids[Math.floor(Math.random() * ids.length)];
 }
@@ -13455,7 +13479,7 @@ function updateFog() {
   if (!scene.fog) return;
   const B = placeId === 'lagon' ? CONFIG.decor.brume : placeId === 'port' ? CONFIG.port.brume : CONFIG.lac.brume;
   scene.fog.color.setRGB(...(lightId === 'jour' ? B.couleur : (CONFIG.lumiere.types[lightId] || CONFIG.lumiere.types.jour).brume));
-  scene.fog.density = B.densite;
+  scene.fog.density = B.densite * (lightId === 'jour' ? 1 : ((CONFIG.lumiere.types[lightId] || {}).brumeFois ?? 1));   // v2-45b : brume du matin
 }
 
 function createDecor() {
@@ -15347,7 +15371,7 @@ async function rankingBest() {
   rankingState.meilleursAt = performance.now();
   if (code === 200 && d && d.courses) { rankingState.meilleurs = d.courses; rankingRefresh(); }
 }
-const WEATHER_ICONS = { calme: '🌤️', houle: '🌊', vent: '💨', clapot: '〰️' };
+const WEATHER_ICONS = { calme: '🌤️', houle: '🌊', vent: '💨', clapot: '〰️', ventLac: '💨', brise: '🍃', grosseHoule: '🌊🌊' };   // v2-45b : 3 météos nouvelles
 function wingShort(k) { return CONFIG.ailes[k] ? CONFIG.ailes[k].nom.replace(/^Aile /, '').replace(/ \d+$/, '') : '—'; }
 function rankingTable(list, compact) {
   return `<table class="resultats classement-monde${compact ? ' compact' : ''}">` + list.map(r => `<tr class="${r.moi ? 'moi' : ''}"><td>${placeText(r.rang)}</td><td>${esc(r.pseudo)}</td><td>${fmtTime(r.temps)}</td>`
