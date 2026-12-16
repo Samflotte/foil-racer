@@ -425,7 +425,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-43c Classement mondial – 15.12.2026',
+  version: 'V2-45a Deux courses par lieu – 16.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -579,7 +579,7 @@ const CONFIG = {
     actif: true,
     // v2-26a (Sam, 10.12.2026 : « commence le coucher de soleil dès la course 1 », lu : à Bora Bora, le soleil descend de course
     // en course) : course 1 en fin d'après-midi, course 2 soleil bas, course 3 coucher. Le lac et Annecy ne changent pas.
-    parCourse: { course1: 'apresMidi', course2: 'soleilBas', course3: 'crepuscule', port3: 'coucher' },   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
+    parCourse: { course1: 'apresMidi', course2: 'crepuscule', port2: 'coucher' },   // v2-45a : 2 courses par lieu, la finale (course 2) garde la lumière de l'ancienne course 3   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
                  ambiance: [0.35, 0.55, 0.85], forceAmbiance: 0.55, lampe: [1.0, 0.945, 0.863], forceLampe: 2.2, exposition: 0.40, brume: [0.62, 0.72, 0.82], remplissage: 0.75,
@@ -620,7 +620,7 @@ const CONFIG = {
   // dessin (drapeaux, cocotiers). Le vent ne pousse pas (Q7 : visuel seulement). parCourse : météo fixée en carrière (Q8).
   meteo: {
     actif: true,
-    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'vent', course3: 'calme', lac1: 'calme', lac2: 'calme', lac3: 'calme', port1: 'clapot', port2: 'clapot', port3: 'calme' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { entrainement: 'calme', course1: 'houle', course2: 'calme', lac1: 'calme', lac2: 'calme', port1: 'clapot', port2: 'calme' },   // v2-45a : 2 courses par lieu (la course 2 garde la météo de l'ancienne course 3)   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
@@ -982,7 +982,7 @@ const CONFIG = {
   // Or ≈ course sans faute, argent ≈ + 12 %, bronze ≈ + 25 %. Le niveau ne change rien (même vitesse) ;
   // avec une autre aile, les temps sont multipliés par CONFIG.ailes.*.medailles (v2-13 ; Découverte 1,10).
   medailles: {
-    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [76, 85, 95], course3: [82, 92, 103], lac1: [72, 81, 91], lac2: [79, 89, 100], lac3: [82, 92, 103], port1: [72, 81, 90], port2: [75, 84, 94], port3: [82, 92, 102] },   // v2-22c : Annecy = temps du robot (or), + 12 % (argent), + 25 % (bronze)   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
+    temps: { entrainement: [45, 50, 56], course1: [68, 76, 86], course2: [84, 94, 105], lac1: [72, 81, 91], lac2: [82, 92, 103], port1: [77, 86, 96], port2: [88, 99, 110] },   // v2-45a : 4 nouveaux parcours (lac 2, Annecy 1 et 2, Bora Bora 2) : temps du robot + 1 s (or), + 12 % (argent), + 25 % (bronze)   // v2-22c : Annecy = temps du robot (or), + 12 % (argent), + 25 % (bronze)   // v2-21h : pump un peu plus doux, entraînement et lac 1 − 1 s (robot 44,8 et 71,0 s)   // v2-21f : glisse plus courte, temps du robot + 3 à 4 % (entraînement, courses 1 et 2), le reste ne bouge pas   // v2-21c : lac = temps du robot (or), + 12 % (argent), + 25 % (bronze), comme au lagon   // v2-02 : course 1 − 1 s (pompe parfaite) ; v2-06 : courses 1 et 2 − 1 s (vagues prenables : robot ≈ 0,9 s plus rapide) ; v2-07 : entraînement calme (R13, R14) + 1 s (robot 45,1 s au lieu de 43,6 s). Chaque course a sa météo, donc ses temps
   },
   // v2-17 (idée 23, R28) : public sur la passerelle de départ de l'hôtel et sur la place du podium, et 6 drapeaux aux couleurs
   // des coureurs (sans logo). Les spectateurs sont simplifiés (comme les tortues et les raies) et dessinés tous d'un coup.
@@ -1001,9 +1001,9 @@ const CONFIG = {
   // v2-43 (Sam, 15.12.2026 : « comment enregistrer les scores des personnes et faire un tableau ? », recos C1-C13 acceptées,
   // plan/PLAN-CLASSEMENT.md) : classement mondial en ligne. Le SEUL appel réseau du jeu (C12) ; sans internet, tout marche
   // comme avant et les temps attendent la prochaine connexion (C10). Pseudo seul, jamais de nom ni d'e-mail (C6).
-  //   adresse : la boîte aux lettres du site (api/scores.js sur Vercel) · saison : à changer AVEC api/_commun.js si le vol change (C11)
+  //   adresse : la boîte aux lettres du site (api/scores.js sur Vercel) · saison : à changer AVEC api/_commun.js si le vol change (C11) ; v2-45a (D4) : 2, nouveaux parcours
   //   topArrivee / topEcran : lignes montrées à l'arrivée et sur l'écran Classements (C2, C5) · attente : s max pour une réponse
-  classement: { actif: true, adresse: 'https://foil-racer.vercel.app/api/scores', saison: 1, topArrivee: 5, topEcran: 10, attente: 8 },
+  classement: { actif: true, adresse: 'https://foil-racer.vercel.app/api/scores', saison: 2, topArrivee: 5, topEcran: 10, attente: 8 },
   // v2-12 : carrière (idée 1, R23, R24) : une carte dessinée avec 3 étapes. Lac et port « bientôt » tant qu'ils ne sont pas faits.
   // v2-21d (Q9 de Sam du 07.12.2026 : « top 3 au général ouvre l'île suivante ») : finir dans les 3 premiers du classement
   // général de la Coupe du club ouvre le lac ; dans les 3 premiers du Championnat d'Europe, le port. (v2-12 à v2-21c : il
@@ -1025,14 +1025,14 @@ const CONFIG = {
     points: [10, 8, 6, 4, 2],                     // R19 : points de la 1re à la 5e place ; égalité : la dernière course départage
     // R20 : 3 vies perdues = 0 point pour le joueur, le championnat continue. R21 : sauvegardé, on reprend à la course suivante.
     coupe: { hauteur: 0.6, couleur: 0xe8b830, decalage: 0.5 },   // R22 : coupe dorée posée sur la 1re marche du podium (decalage : à côté du champion, en m)
-    ouvre: 3,                                     // v2-21d (Q9) : dans les 3 premiers du classement général, l'étape suivante s'ouvre
+    ouvre: 3,                                     // v2-45a (D2) : dans les 3 premiers de CHACUNE des courses d'un lieu, le lieu suivant s'ouvre (v2-21d : au général de la Coupe)
     // v2-22d : un championnat par étape de la carrière, dans l'ordre (mêmes points, même coupe). courses : dans l'ordre ;
     // champion / championne : « Tu es … ! » à la fin ; adversaires : leur vitesse × ce nombre dans ce championnat seulement
     // (Sam : Bora Bora + 6 % en carrière ; le lac et Annecy ont déjà leur niveau dans leurs courses).
     etapes: {
-      lac: { nom: 'Coupe du club', courses: ['lac1', 'lac2', 'lac3'], champion: 'champion du club', championne: 'championne du club' },
-      port: { nom: 'Coupe d\'Europe', courses: ['port1', 'port2', 'port3'], champion: 'champion d\'Europe', championne: 'championne d\'Europe' },
-      lagon: { nom: 'Coupe du monde', courses: ['course1', 'course2', 'course3'], champion: 'champion du monde', championne: 'championne du monde', adversaires: 1.06 },
+      lac: { nom: 'Coupe du club', courses: ['lac1', 'lac2'], champion: 'champion du club', championne: 'championne du club' },
+      port: { nom: 'Coupe d\'Europe', courses: ['port1', 'port2'], champion: 'champion d\'Europe', championne: 'championne d\'Europe' },
+      lagon: { nom: 'Coupe du monde', courses: ['course1', 'course2'], champion: 'champion du monde', championne: 'championne du monde', adversaires: 1.06 },
     },
   },
   pontons: { rayonContact: 0.5, message: 'Tu as heurté le ponton : on ne passe pas à travers !' },
@@ -1297,42 +1297,20 @@ const CONFIG = {
       tortues: [[0, 0.55, 10], [1, 0.5, 12], [3, 0.6, 9], [4, 0.5, 12], [5, 0.6, 10], [6, 0.4, 10], [8, 0.6, 8]],
       raies: [[1, 0.85, 20], [3, 0.5, 18], [5, 0.3, 20], [7, 0.5, 16]],
     },
-    // 1t (Sam, 06.12.2026 : « une fois qu'on a gagné la course 1 et qu'on a été dans le top 3, la course 2 doit être débloquée » ;
-    // recos validées Q2-Q3 : nouveau tracé, 2 virages en épingle, même départ et podium, un peu plus dure ; Q7 : sur le modèle
-    // de la course 1, un peu plus longue). Tracé en spirale : on part vers l'est en longeant le nord, épingle au bout, près du
-    // trou bleu (bouée 4), retour par le sud, 2e épingle (bouée 7) et dernière ligne droite au milieu, vers l'arrivée. 418 m.
+    // v2-45a (Sam, 15.12.2026 : « deux courses et pas trois par map », « chaque course a un parcours différent de bouées » ;
+    // D1 de plan/PLAN-DEUX-COURSES.md) : la course 2 devient la finale de Bora Bora, un GRAND TRIANGLE vers la passe du récif
+    // (avant : la course 2 en spirale et la course 3, deux boucles comme la course 1). 3 longs bords : la grande ligne droite
+    // vers la passe (≈ 170 m), le retour en biais, puis le dernier bord vers l'arrivée. Elle garde ce qu'avait la course 3 :
+    // plus de vagues à mousse (elles entrent par la passe), le plus d'obstacles. ≈ 464 m, 5 bouées.
     course2: {
       nom: 'Course 2', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.99,    // adversaires plus rapides que dans la course 1 (Q3 : + 3 % ; v2-06 : 4,5 % pour garder l'écart avec les vagues prenables ; v2-21f : 1,045 → 0,99, glisse plus courte, robot + 3,3 %, 24 courses)
-      bouees: [[36, 40], [88, 52], [134, 56], [166, 40], [132, 2], [84, -14], [45, 8], [96, 27]],
-      arrivee: [124, 29],
-      // Q3 : 1,5 fois plus d'obstacles que la course 1 (13 noix, 7 tortues, 4 raies → 20, 10, 6).
-      noix: [[0, 0.35, 1], [0, 0.7, -1], [1, 0.3, -1], [1, 0.7, 1.5], [2, 0.4, 0], [2, 0.75, -1.5], [3, 0.5, 1], [4, 0.3, -1],
-             [4, 0.6, 1.5], [4, 0.85, 0], [5, 0.3, 1], [5, 0.6, -1], [5, 0.85, 1.5], [6, 0.3, 0], [6, 0.6, -1.5], [6, 0.85, 1],
-             [7, 0.55, -1], [7, 0.8, 1], [8, 0.4, 0], [3, 0.8, -1]],
-      tortues: [[0, 0.5, 10], [1, 0.5, 12], [2, 0.5, 10], [3, 0.4, 9], [4, 0.5, 12], [5, 0.45, 10], [5, 0.8, 9], [6, 0.5, 10],
-                [7, 0.55, 10], [8, 0.6, 8]],
-      raies: [[1, 0.8, 18], [2, 0.6, 16], [4, 0.4, 20], [5, 0.6, 18], [6, 0.7, 18], [7, 0.4, 16]],
-    },
-    // v2-10 (R18 de Sam du 08.12.2026) : course 3, cap à l'est vers la passe du récif, d'où entrent les vagues à mousse.
-    // 8 bouées, ≈ 1:20, un peu plus dure que la course 2 (adversaires + 3 %, plus d'obstacles, plus de vagues à mousse).
-    // On sort vers l'est au nord, épingle près du trou bleu (bouée 4), retour par le sud, arrivée au milieu. ≈ 435 m.
-    course3: {
-      nom: 'Course 3', adversaires: true, viesIllimitees: false,
-      // R18 disait « adversaires + 3 % » (1,076) pour une course un peu plus dure que la course 2. Mais l'eau calme (R13) te
-      // ralentit déjà (≈ 3,5 %, pas eux) : à 1,076, le robot finissait 9 s derrière le meilleur. Réglé au robot (40 courses)
-      // pour un écart un peu plus grand qu'en course 2 : 0,97 → + 2,6 s (course 2 : + 1,5 à + 2 s).
-      vitesseAdversaires: 0.97,
-      mousse: { intervalle: 17, trajet: 250 },  // une série de vagues à mousse toutes les 17 s au lieu de 25 (elles arrivent par la passe) ;
-                                                // trajet plus court (250 m au lieu de 320) : jamais plus de 2 séries à la fois (l'eau n'en dessine que 2)
-      bouees: [[36, 32], [86, 47], [140, 50], [189, 27], [180, -18], [131, -34], [86, -32], [50, -5]],
-      arrivee: [81, 18],
-      noix: [[0, 0.35, 1], [0, 0.7, -1], [1, 0.3, -1], [1, 0.6, 1.5], [1, 0.85, 0], [2, 0.3, 1], [2, 0.6, -1.5], [2, 0.85, 1],
-             [3, 0.4, -1], [3, 0.75, 1.5], [4, 0.35, 0], [4, 0.7, -1], [5, 0.3, 1], [5, 0.6, -1.5], [5, 0.85, 0], [6, 0.3, 1.5],
-             [6, 0.65, -1], [7, 0.35, 0], [7, 0.7, 1], [8, 0.45, -1], [3, 0.55, 0], [6, 0.9, 0]],
-      tortues: [[0, 0.5, 10], [1, 0.45, 12], [2, 0.5, 10], [3, 0.5, 9], [4, 0.5, 10], [5, 0.45, 12], [5, 0.8, 9], [6, 0.5, 10],
-                [7, 0.55, 10], [8, 0.6, 8], [2, 0.8, 9]],
-      raies: [[1, 0.7, 18], [2, 0.4, 16], [3, 0.6, 18], [4, 0.6, 16], [5, 0.6, 18], [6, 0.4, 18], [7, 0.6, 16]],
+      vitesseAdversaires: 0.975,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe
+      mousse: { intervalle: 17, trajet: 250 },  // une série de vagues à mousse toutes les 17 s au lieu de 25 ; trajet 250 m (jamais plus de 2 séries à la fois)
+      bouees: [[32,  30],  [200,  48],  [214,  24],  [120,  -62],  [96,  -62]],
+      arrivee: [48,  -8],
+      noix: [[1,  0.26,  1],  [1,  0.32,  1],  [1,  0.37,  1.5],  [1,  0.43,  0.5],  [1,  0.46,  0],  [1,  0.54,  -1],  [1,  0.57,  1],  [1,  0.63,  1.5],  [1,  0.68,  0.5],  [1,  0.74,  -1.5],  [1,  0.77,  1],  [2,  0.68,  -1],  [3,  0.27,  1.5],  [3,  0.42,  0.5],  [3,  0.57,  -1.5],  [3,  0.72,  -1],  [3,  0.79,  1],  [5,  0.31,  0],  [5,  0.38,  0.5],  [5,  0.51,  -1.5],  [5,  0.64,  -1],  [5,  0.77,  -1]],
+      tortues: [[1,  0.29,  10],  [1,  0.4,  12],  [1,  0.51,  9],  [1,  0.6,  10],  [1,  0.71,  11],  [2,  0.51,  9],  [3,  0.34,  12],  [3,  0.64,  10],  [4,  0.61,  10],  [5,  0.44,  12],  [5,  0.71,  9]],
+      raies: [[1,  0.34,  18],  [1,  0.48,  16],  [1,  0.65,  20],  [1,  0.79,  18],  [3,  0.49,  16],  [4,  0.8,  18],  [5,  0.57,  20]],
     },
     // v2-21c : les 3 courses du lac de montagne (R31, R33 ; obstacles choisis par Sam le 09.12.2026 : bois flotté, cygnes,
     // canards). Même départ et même podium qu'au lagon. Eau calme (R31 : houle faible, on pompe beaucoup), pas de vagues à
@@ -1353,68 +1331,48 @@ const CONFIG = {
       cygnes: [[1, 0.6, 6], [2, 0.5, 9], [4, 0.4, 6], [5, 0.4, 10], [7, 0.4, 9], [8, 0.5, 9]],
       canards: [[2, 0.5, 11], [3, 0.6, 9], [5, 0.5, 14], [6, 0.7, 13], [7, 0.7, 13], [8, 0.5, 12]],
     },
+    // v2-45a (D1) : la course 2 du lac (la finale de la Coupe du club) devient une DOUBLE BANANE, comme une vraie régate :
+    // on file vers le large, épingle, retour vers le ponton, on passe devant le départ, et un 2e aller-retour plus à l'est.
+    // ≈ 486 m, 8 bouées. (Avant : une spirale et une 3e course, deux boucles comme la course 1.)
     lac2: {
       nom: 'Lac – course 2', lieu: 'lac', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.984, mousse: false,   // v2-22d : − 3 % (1,014 → 0,984)
-      // En spirale, avec deux virages en épingle (bouées 3 et 6), comme la course 2 du lagon. ≈ 427 m.
-      bouees: [[42, -8], [115, -17], [156, -47], [134, -89], [75, -96], [37, -75], [51, -47], [109, -52]],
-      arrivee: [128, -64],
+      vitesseAdversaires: 1.02, mousse: false,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe
+      bouees: [[50,  -10],  [62,  -68],  [40,  -80],  [25,  -30],  [85,  -22],  [100,  -76],  [78,  -88],  [65,  -38]],
+      arrivee: [100,  -34],
       noix: [], tortues: [], raies: [],
-      bois: [[0, 0.55, -1.5], [1, 0.3, 0], [1, 0.6, 1.5], [2, 0.4, 0], [2, 0.8, 1.5], [3, 0.3, 0], [3, 0.5, 1.5], [3, 0.7, 0], [4, 0.4, 1.5], [4, 0.6, 0], [5, 0.3, 1.5], [5, 0.6, 1], [6, 0.6, 1.5], [6, 0.8, -1], [7, 0.6, 1], [8, 0.4, -1], [8, 0.8, 1.5]],
-      cygnes: [[1, 0.5, 9], [2, 0.7, 8], [3, 0.5, 10], [4, 0.6, 9], [5, 0.7, 9], [6, 0.6, 9], [7, 0.6, 9], [8, 0.5, 8]],
-      canards: [[1, 0.4, 9], [2, 0.7, 11], [3, 0.4, 11], [4, 0.4, 11], [5, 0.5, 12], [6, 0.4, 10], [7, 0.6, 11], [8, 0.6, 14]],
+      bois: [[1,  0.27,  1],  [1,  0.76,  -1],  [2,  0.45,  1.5],  [3,  0.27,  1],  [3,  0.33,  -1.5],  [3,  0.46,  -1],  [3,  0.59,  -1],  [3,  0.72,  0],  [4,  0.29,  1],  [4,  0.4,  1],  [4,  0.51,  1.5],  [4,  0.62,  0.5],  [4,  0.73,  -1.5],  [5,  0.33,  -1],  [6,  0.49,  -1],  [6,  0.76,  0],  [7,  0.29,  0.5],  [8,  0.37,  1],  [8,  0.47,  -1],  [8,  0.76,  0.5]],
+      cygnes: [[1,  0.39,  8],  [2,  0.72,  9],  [3,  0.53,  7],  [3,  0.79,  10],  [4,  0.45,  8],  [4,  0.68,  9],  [5,  0.45,  8],  [7,  0.69,  9],  [8,  0.56,  8]],
+      canards: [[1,  0.33,  11],  [2,  0.59,  13],  [3,  0.4,  12],  [3,  0.66,  14],  [4,  0.34,  10],  [4,  0.57,  13],  [4,  0.79,  12],  [6,  0.62,  11],  [7,  0.76,  11],  [8,  0.66,  13]],
     },
-    lac3: {
-      nom: 'Lac – course 3', lieu: 'lac', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.971, mousse: false,   // v2-22d : − 3 % (1,0 → 0,971)
-      // La plus longue : loin vers l'est, puis retour par le sud et une épingle (bouée 7) vers l'arrivée. ≈ 456 m.
-      bouees: [[42, -8], [112, -18], [184, -66], [164, -106], [112, -118], [62, -110], [34, -84], [60, -58]],
-      arrivee: [94, -66],
-      noix: [], tortues: [], raies: [],
-      bois: [[0, 0.45, 1.5], [0, 0.75, 1.5], [1, 0.7, -1], [2, 0.5, 1.5], [2, 0.8, -1], [3, 0.4, -1], [3, 0.6, 1.5], [3, 0.8, 1], [4, 0.3, 1.5], [4, 0.5, 1.5], [4, 0.7, 1], [5, 0.3, 1], [5, 0.6, -1], [5, 0.8, -1.5], [6, 0.5, 1.5], [6, 0.8, -1.5], [7, 0.4, -1], [8, 0.3, 0], [8, 0.6, -1], [8, 0.8, 1]],
-      cygnes: [[1, 0.4, 8], [1, 0.7, 10], [2, 0.5, 8], [3, 0.4, 6], [4, 0.5, 8], [5, 0.4, 7], [6, 0.7, 9], [7, 0.4, 8], [8, 0.6, 8]],
-      canards: [[1, 0.6, 13], [2, 0.5, 9], [3, 0.4, 13], [3, 0.7, 11], [4, 0.6, 13], [5, 0.6, 12], [6, 0.4, 12], [7, 0.4, 12], [8, 0.4, 10], [8, 0.7, 9]],
-    },
-    // v2-22c : les 3 courses du port d'Annecy (Sam, 09.12.2026 : cygnes, mouettes, bouées d'amarrage, grèbe huppé qui plonge
-    // et ressort plus loin). Même départ et même podium qu'au lagon et au lac. Les tracés tournent vers le sud-ouest (le lac
-    // tourne vers le sud-est). Adversaires comme au lac : le port sera « + 3 % » par rapport au lac quand le lac deviendra la
-    // Coupe du club (v2-22d). amarrages et mouettes : [tronçon, position 0 à 1, décalage sur le côté (m)] ; cygnes et grèbes :
-    // [tronçon, position, demi-trajet (m)].
+    // v2-22c : les courses du port d'Annecy (Sam, 09.12.2026 : cygnes, mouettes, bouées d'amarrage, grèbe huppé qui plonge
+    // et ressort plus loin). Même départ et même podium qu'au lagon et au lac. amarrages et mouettes : [tronçon, position 0 à 1,
+    // décalage sur le côté (m)] ; cygnes et grèbes : [tronçon, position, demi-trajet (m)].
+    // v2-45a (D1 de plan/PLAN-DEUX-COURSES.md) : 2 courses au lieu de 3, deux formes nouvelles.
+    // Course 1 : LE TOUR DU QUAI. On part vers l'ouest, on remonte vers la vieille ville, on longe le quai (à ≈ 100 m des
+    // pontons de bois), puis on redescend vers l'arrivée, à l'ouest du ponton de départ. ≈ 469 m, 7 bouées.
     port1: {
       nom: 'Annecy – course 1', lieu: 'port', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.955, mousse: false,   // robot : 0,94 → écart − 1,1 s (lac 1 : + 0,3 s)
-      // Le tour du port, vers le sud-ouest. ≈ 400 m.
-      bouees: [[42, -8], [84, -32], [80, -80], [32, -108], [-24, -104], [-60, -72], [-56, -36], [-20, -28]],
-      arrivee: [8, -24],
+      vitesseAdversaires: 0.971, mousse: false,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe
+      bouees: [[42,  -8],  [48,  -45],  [-50,  -50],  [-88,  -15],  [-85,  55],  [-42,  62],  [-42,  15]],
+      arrivee: [-30,  -26],
       noix: [], tortues: [], raies: [],
-      amarrages: [[1, 0.5, 1.5], [2, 0.4, -1], [3, 0.6, 1.5], [4, 0.3, -1.5], [5, 0.5, 1], [6, 0.4, -1], [6, 0.75, 1], [7, 0.6, 1.5]],
-      mouettes: [[0, 0.7, -1], [2, 0.7, 1], [3, 0.3, -1], [4, 0.7, 1], [5, 0.8, -1.5], [7, 0.3, 0]],
-      cygnes: [[1, 0.75, 7], [3, 0.5, 9], [4, 0.5, 8], [6, 0.6, 9], [7, 0.5, 8]],
-      grebes: [[2, 0.55, 6], [4, 0.85, 7], [5, 0.3, 6], [6, 0.3, 7]],
+      amarrages: [[1,  0.37,  1],  [2,  0.42,  0.5],  [2,  0.8,  1],  [4,  0.29,  0],  [4,  0.47,  1],  [5,  0.3,  0.5],  [5,  0.73,  1],  [6,  0.57,  0],  [7,  0.73,  1.5]],
+      mouettes: [[1,  0.53,  -1],  [2,  0.55,  1],  [3,  0.48,  0.5],  [4,  0.65,  0.5],  [5,  0.44,  1],  [6,  0.44,  -1.5],  [7,  0.59,  0]],
+      cygnes: [[1,  0.7,  8],  [2,  0.67,  9],  [4,  0.38,  7],  [4,  0.74,  10],  [6,  0.31,  8],  [7,  0.44,  9]],
+      grebes: [[2,  0.29,  6],  [3,  0.36,  7],  [4,  0.56,  6],  [5,  0.59,  7],  [6,  0.7,  6]],
     },
+    // Course 2 (la finale de la Coupe d'Europe, au coucher du soleil) : L'ESCARGOT. Un grand tour, puis un petit tour à
+    // l'intérieur, de plus en plus serré, et l'arrivée au milieu. ≈ 524 m, 9 bouées.
     port2: {
       nom: 'Annecy – course 2', lieu: 'port', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 1.014, mousse: false,
-      // En spirale, avec un virage en épingle (bouée 7) qui rentre dans la boucle. ≈ 428 m.
-      bouees: [[42, -8], [88, -26], [104, -70], [62, -110], [0, -110], [-44, -79], [-35, -44], [18, -62]],
-      arrivee: [40, -70],
+      vitesseAdversaires: 1.03, mousse: false,   // v2-45a : réglé au robot (24 courses) : même écart qu'avant pour cette place dans la Coupe
+      bouees: [[42,  -8],  [92,  -32],  [88,  -98],  [12,  -108],  [-18,  -68],  [8,  -36],  [56,  -52],  [50,  -80],  [22,  -78]],
+      arrivee: [28,  -56],
       noix: [], tortues: [], raies: [],
-      amarrages: [[1, 0.4, 1], [1, 0.75, -1.5], [2, 0.3, 0], [2, 0.55, 1.5], [3, 0.5, -1], [4, 0.4, 1.5], [4, 0.7, -1], [5, 0.6, 1], [6, 0.5, -1.5], [7, 0.4, 1]],
-      mouettes: [[0, 0.7, 1], [1, 0.6, 0], [2, 0.5, -1.5], [3, 0.3, 1], [4, 0.55, 0], [5, 0.3, -1], [6, 0.8, 1], [7, 0.7, -1]],
-      cygnes: [[1, 0.55, 8], [2, 0.6, 9], [3, 0.7, 8], [5, 0.5, 9], [6, 0.4, 8], [7, 0.55, 9]],
-      grebes: [[2, 0.4, 6], [3, 0.4, 7], [4, 0.3, 6], [5, 0.8, 7], [6, 0.65, 6], [7, 0.25, 7]],
-    },
-    port3: {
-      nom: 'Annecy – course 3', lieu: 'port', adversaires: true, viesIllimitees: false,
-      vitesseAdversaires: 0.99, mousse: false,   // robot : 1,0 → écart + 6 s, 0,98 → + 1,6 s (lac 3 : + 4,5 s)
-      // La plus longue, au coucher du soleil (Sam, 09.12.2026) : loin vers le sud-ouest, retour le long du ponton. ≈ 464 m.
-      bouees: [[42, -8], [81, -30], [89, -81], [47, -128], [-21, -136], [-81, -110], [-98, -64], [-55, -38]],
-      arrivee: [-26, -34],
-      noix: [], tortues: [], raies: [],
-      amarrages: [[1, 0.35, 1.5], [1, 0.7, -1], [2, 0.3, -1.5], [2, 0.65, 1], [3, 0.4, 0], [3, 0.75, 1.5], [4, 0.35, -1], [4, 0.7, 1.5], [5, 0.4, 1], [5, 0.75, -1.5], [6, 0.5, 1], [7, 0.6, -1]],
-      mouettes: [[0, 0.7, -1], [1, 0.55, 0], [2, 0.8, -1], [3, 0.55, -1.5], [4, 0.5, 0], [5, 0.6, 1.5], [6, 0.3, -1], [6, 0.75, 0], [7, 0.35, 1]],
-      cygnes: [[1, 0.8, 8], [2, 0.5, 9], [3, 0.3, 8], [4, 0.6, 9], [5, 0.3, 8], [6, 0.6, 9], [7, 0.7, 8]],
-      grebes: [[2, 0.2, 6], [3, 0.6, 7], [4, 0.25, 6], [4, 0.8, 7], [5, 0.55, 6], [6, 0.4, 7], [7, 0.45, 6], [8, 0.4, 6]],
+      amarrages: [[1,  0.29,  1],  [1,  0.66,  0.5],  [2,  0.35,  1],  [2,  0.58,  0],  [3,  0.26,  -1],  [3,  0.66,  0.5],  [4,  0.44,  1],  [5,  0.56,  0],  [6,  0.35,  -1],  [6,  0.65,  0.5],  [7,  0.63,  1],  [9,  0.69,  -1.5]],
+      mouettes: [[1,  0.38,  -1],  [1,  0.75,  1],  [2,  0.51,  0.5],  [3,  0.4,  0.5],  [4,  0.34,  -1],  [5,  0.43,  -1.5],  [6,  0.45,  -1.5],  [7,  0.45,  0],  [8,  0.75,  1.5]],
+      cygnes: [[1,  0.57,  8],  [2,  0.43,  9],  [2,  0.74,  7],  [3,  0.79,  10],  [5,  0.68,  8],  [6,  0.55,  9],  [8,  0.39,  8]],
+      grebes: [[1,  0.47,  6],  [2,  0.28,  7],  [2,  0.66,  6],  [3,  0.53,  7],  [5,  0.31,  6],  [6,  0.25,  7],  [6,  0.75,  6],  [8,  0.57,  7]],
     },
   },
   // Obstacles (V3 : comme la fiche, en petit nombre). rayon : distance de contact (m) ; vitesse en m/s.
@@ -1474,23 +1432,21 @@ const CONFIG = {
       // le bateau longe le tracé à 6 m au lieu de 12 : sa 1re vague croise le tracé ≈ 17 m derrière lui au lieu de ≈ 34 m
       // (bord du V de Kelvin à 19,5° : 6 / tan 19,5° ≈ 17 m). La coque passe toujours à plus de 3 m du tracé.
       course1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
-      // 1t : même gros bateau dans la course 2, le long des bouées 1 → 2 → 3 (presque en ligne droite, ≈ 100 m).
-      course2: [ { longe: 1, debut: 0.4, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
+      // v2-45a : la course 2 (grand triangle vers la passe) : le gros bateau longe le retour en biais (bouée 3 → 4, ≈ 127 m).
+      course2: [ { longe: 3, debut: 0.15, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.5 } ],
       // v2-21b (R31) : au lac, un bateau de ski nautique qui tire un wakeboarder longe la même ligne droite. Ses vagues sont
       // celles du gros bateau de la course 1 (même vitesse, même hauteur) : seul le dessin change. modele : 'ski'.
-      // v2-21c : un passage dans chaque course du lac (lac 3 : le long du tronçon bouée 2 → 3, le plus long).
+      // v2-45a : course 2 du lac (double banane) : il longe le 2e aller (bouée 5 → 6).
       lac1: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac2: [ { longe: 1, debut: 0.25, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      lac3: [ { longe: 2, debut: 0.2, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
-      // v2-22b (R32) : au port, 2 bateaux de passage dans la même course : le canot vernis le long de la ligne droite bouée 1 → 2,
-      // puis le bateau de promenade le long du tronçon bouée 5 → 6. Mêmes vagues que les autres (vitesse, hauteur, nombre).
-      // v2-22c : une course 1 : le canot le long du tronçon bouée 1 → 2, puis le bateau de promenade le long du tronçon 4 → 5.
-      port1: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
+      lac2: [ { longe: 5, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'ski' } ],
+      // v2-22b (R32) : au port, 2 bateaux de passage dans la même course, le canot vernis et le bateau de promenade.
+      // v2-45a : course 1 (tour du quai) : le canot le long de la grande ligne droite (bouée 2 → 3), le bateau de promenade
+      // quand on remonte vers le quai (bouée 4 → 5). Course 2 (escargot) : le canot au 1er bord (1 → 2), le bateau de
+      // promenade au bord du fond (bouée 3 → 4).
+      port1: [ { longe: 2, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
                { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
       port2: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
-               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
-      port3: [ { longe: 1, debut: 0.1, ecart: 6, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1.3, modele: 'canot' },
-               { longe: 4, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
+               { longe: 3, debut: 0.1, ecart: 7, avance: 32, approche: 45, vitesse: 28.5, commun: true, hauteur: 0.9, vagues: 6, taille: 1, modele: 'promenade' } ],
     },
     // v2-22b (R32) : les 2 bateaux du port, inventés (aucune marque ni logo). Mesures en m ; francBord : hauteur du pont
     // au-dessus de l'eau ; son : Hz du moteur. Canot automobile en bois vernis (6-8 m, classique des lacs suisses et savoyards) ;
@@ -2816,12 +2772,12 @@ let save = null;          // sauvegarde (section 10)
 const opponents = [];     // adversaires : créés une fois, cachés à l'entraînement
 const DEG = Math.PI / 180;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const COURSES = ['entrainement', 'course1', 'course2', 'course3'];
-const LAC = ['lac1', 'lac2', 'lac3'];   // v2-21c : les courses du lac de montagne
-const PORT = ['port1', 'port2', 'port3'];   // v2-22c : les courses du port d'Annecy
+const COURSES = ['entrainement', 'course1', 'course2'];   // v2-45a : 2 courses par lieu
+const LAC = ['lac1', 'lac2'];   // v2-21c : les courses du lac de montagne
+const PORT = ['port1', 'port2'];   // v2-22c : les courses du port d'Annecy
 // v2-21c : toutes les courses (médailles, étoiles, sauvegarde, course libre). v2-22d : dans l'ordre de la carrière :
 // entraînement (au lac), lac, Annecy, Bora Bora.
-const TOUTES = ['entrainement', ...LAC, ...PORT, 'course1', 'course2', 'course3'];
+const TOUTES = ['entrainement', ...LAC, ...PORT, 'course1', 'course2'];
 const LIBRE = TOUTES;
 
 // Temps de course : 2:31,4
@@ -3905,16 +3861,15 @@ function playerFinish(chrono, note = '') {
   race.unlock = '';
   // v2-22d : l'entraînement (au lac) ouvre la course 1 du lac et la carrière.
   if (race.key === 'entrainement' && !save.debloque.lac1) { save.debloque.lac1 = true; race.unlock = 'Lac – course 1 débloquée, et la carrière est ouverte !'; }
+  // Course libre : top 3 de la course 1 d'un lieu = sa course 2 (1t, v2-21c, v2-22c).
   if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Bora Bora – course 2 débloquée !'; }
-  if (race.key === 'course2' && place <= 3 && !save.debloque.course3) { save.debloque.course3 = true; race.unlock = 'Bora Bora – course 3 débloquée !'; }   // v2-10
-  for (const [last, id] of [['lac3', 'lac'], ['port3', 'port'], ['course3', 'lagon']]) {   // v2-22d : les 3 courses d'un lieu finies : sa coupe
-    const C = save[CHAMP_SAVE[id]];
-    if (race.key === last && place <= 3 && !race.champ && !(C && C.fini)) race.unlock = `Tu as fini les 3 courses : tente la ${champDef(id).nom}, dans « Carrière » !`;
-  }
-  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }   // v2-21c
-  if (race.key === 'lac2' && place <= 3 && !save.debloque.lac3) { save.debloque.lac3 = true; race.unlock = 'Lac – course 3 débloquée !'; }
-  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }   // v2-22c
-  if (race.key === 'port2' && place <= 3 && !save.debloque.port3) { save.debloque.port3 = true; race.unlock = 'Annecy – course 3 débloquée !'; }
+  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }
+  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }
+  // v2-45a (Sam, 15.12.2026 : « on doit être dans les trois premiers des deux courses de chaque map pour accéder à la map
+  // suivante » ; D2) : chaque course finie dans les 3 premiers est cochée pour toujours (save.top3), en carrière comme en
+  // course libre. Les 2 courses d'un lieu cochées : le lieu suivant s'ouvre. (Avant : top 3 au général de la Coupe.)
+  if (race.def.adversaires && place <= 3) save.top3[race.key] = true;
+  { const u = stageUnlockAfter(race.key, place); if (u) race.unlock = race.unlock ? `${race.unlock}<br>${u}` : u; }
   rankingFinish(race.key, chrono, race.meteo ? race.meteo.id : weatherId(race.key));   // v2-43 : classement mondial (part en arrière-plan)
   writeSave(save);
 }
@@ -3973,6 +3928,21 @@ function champStandings(C = champSave()) {
 // v2-21d : l'étape d'après sur la carte, et si elle est ouverte.
 const NEXT_STAGE = { lac: 'port', port: 'lagon' };   // v2-22d : nouvel ordre
 function stageOpen(id) { return id === 'lac' || !!save.carriere[id] || !!CONFIG.carriere.toutOuvert; }
+// v2-45a (D2) : le lieu d'une course de la carrière ('lac', 'port', 'lagon'), ou '' (entraînement).
+function stageOfCourse(key) { return Object.keys(CHAMP_SAVE).find(id => champDef(id).courses.includes(key)) || ''; }
+// v2-45a (D2) : les courses d'un lieu pas encore finies dans les 3 premiers.
+function stageMissing(id) { return champDef(id).courses.filter(k => !save.top3[k]); }
+// v2-45a (D2) : après une course finie : ouvre le lieu suivant si les 2 courses du lieu sont cochées, et renvoie le texte
+// du podium (vide sinon). Dans les 3 premiers sans tout avoir : dit quelle course il reste.
+function stageUnlockAfter(key, place) {
+  const id = stageOfCourse(key), nx = NEXT_STAGE[id];
+  if (!CONFIG.carriere.actif || !id || !nx || place > 3) return '';
+  const E = CONFIG.carriere.etapes.find(e => e.id === nx);
+  if (!E || save.carriere[nx]) return '';
+  const miss = stageMissing(id);
+  if (!miss.length) { save.carriere[nx] = true; return `${E.lieu} ouvert : tu as fini dans les ${CONFIG.championnat.ouvre} premiers des ${champDef(id).courses.length} courses ! La ${E.titre} t'attend dans « Carrière ».`; }
+  return `Pour ouvrir ${E.lieu} : finis aussi dans les ${CONFIG.championnat.ouvre} premiers de la course ${champDef(id).courses.indexOf(miss[0]) + 1}.`;
+}
 // Fin d'une course du championnat : on donne les points (R19, R20) et on sauvegarde (R21). Une seule fois par course.
 function champAward() {
   const C = champSave(), P = CONFIG.championnat.points, id = champId(), L = champDef().courses;
@@ -3986,11 +3956,7 @@ function champAward() {
   if (C.fini && CONFIG.carriere.actif) {
     const me = champOrder(C).findIndex(r => r.id === 'joueur') + 1, B = save.carriere.meilleur;
     B[id] = Math.min(B[id] || 99, me);
-    const nx = NEXT_STAGE[id], E = CONFIG.carriere.etapes.find(e => e.id === nx);
-    if (me <= CONFIG.championnat.ouvre && E && !save.carriere[nx]) {   // v2-21d (Q9) : top 3 au général = l'étape suivante s'ouvre
-      save.carriere[nx] = true;
-      race.champUnlock = `${E.lieu} ouvert : la ${E.titre} t'attend ! Va voir la carte de la carrière.`;
-    }
+    // v2-45a (D2) : la Coupe n'ouvre plus rien (le lieu suivant s'ouvre avec le top 3 de chaque course, stageUnlockAfter).
   }
   writeSave(save);
 }
@@ -9311,65 +9277,66 @@ const swatch = (col) => `<span class="pastille" style="background:${col}"></span
 function portOpen() { return stageOpen('port'); }   // v2-22d : la Coupe du club (top 3) ouvre Annecy
 function courseOpen(key) {
   if (key === 'entrainement') return true;
-  // v2-22d (Q2 de Sam) : les courses d'un lieu s'ouvrent quand la carrière a ouvert le lieu, puis top 3 d'une course = la
-  // suivante. Le lac : après l'entraînement. Les courses déjà ouvertes avant la v2-22d le restent (debloque.course1…).
+  // v2-22d (Q2 de Sam) : les courses d'un lieu s'ouvrent quand la carrière a ouvert le lieu, puis top 3 de la course 1 = la
+  // course 2. Le lac : après l'entraînement. Les courses déjà ouvertes avant la v2-22d le restent (debloque.course1…).
   const T = !!CONFIG.carriere.toutOuvert;
   if (key === 'course1') return stageOpen('lagon') || !!save.debloque.course1;
   if (key === 'course2') return !!save.debloque.course2 || T;   // 1t : top 3 de la course 1
-  if (key === 'course3') return !!save.debloque.course3 || T;   // v2-10 : top 3 de la course 2
   if (key === 'lac1') return !!save.debloque.lac1 || T;
   if (key === 'lac2') return !!save.debloque.lac2 || T;
-  if (key === 'lac3') return !!save.debloque.lac3 || T;
-  if (key === 'port1') return portOpen();   // v2-22c : puis top 3 d'une course d'Annecy = la suivante
-  if (key === 'port2') return portOpen() && (!!save.debloque.port2 || !!CONFIG.carriere.toutOuvert);
-  if (key === 'port3') return portOpen() && (!!save.debloque.port3 || !!CONFIG.carriere.toutOuvert);
+  if (key === 'port1') return portOpen();   // v2-22c : puis top 3 de la course 1 d'Annecy = la course 2
+  if (key === 'port2') return portOpen() && (!!save.debloque.port2 || T);
   return false;
 }
+// v2-45a (D2) : ✔ = course finie une fois dans les 3 premiers (il en faut 2 pour ouvrir le lieu suivant).
+const top3Mark = (key) => save.top3 && save.top3[key] ? ' ✔' : '';
 function courseLabel(key) {
   const med = save.medailles[key] ? ' ' + medalIcon(save.medailles[key]) : '';   // v2-01 : ta meilleure médaille
   if (key === 'entrainement') return 'Entraînement' + med;
-  if (key === 'course1') return (courseOpen('course1') ? '' : '🔒 ') + 'Bora Bora – course 1' + med;   // v2-22d : comme « Lac – » et « Annecy – »
-  if (key === 'course2') return (courseOpen('course2') ? '' : '🔒 ') + 'Bora Bora – course 2' + med;
-  if (LAC.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-21c
-  if (PORT.includes(key)) return (courseOpen(key) ? '' : '🔒 ') + CONFIG.parcours[key].nom + med;   // v2-22c
-  return (courseOpen('course3') ? '' : '🔒 ') + 'Bora Bora – course 3' + med;
+  const nom = COURSES.includes(key) ? `Bora Bora – ${CONFIG.parcours[key].nom.toLowerCase()}` : CONFIG.parcours[key].nom;   // v2-22d : comme « Lac – » et « Annecy – »
+  return (courseOpen(key) ? '' : '🔒 ') + nom + med + top3Mark(key);
+}
+// v2-45a (D2) : ce qu'il reste à faire pour ouvrir le lieu suivant (vide au lagon, dernier lieu).
+function stageGoalText(key) {
+  const id = stageOfCourse(key), nx = NEXT_STAGE[id], E = CONFIG.carriere.etapes.find(e => e.id === nx);
+  if (!CONFIG.carriere.actif || !E) return '';
+  if (save.carriere[nx]) return `<br>${E.lieu} : ouvert.`;
+  const n = champDef(id).courses.length;
+  return `<br>${save.top3[key] ? '✔ Tu as déjà fini cette course dans les 3 premiers.' : 'Pas encore dans les 3 premiers ici.'} Pour ouvrir ${E.lieu} : les ${n} courses dans les 3 premiers.`;
 }
 function courseInfo(key) {
   const rec = save.records[key];
-  let recTxt = (rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record') + worldRecordText(key);   // v2-43
+  let recTxt = (rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record') + worldRecordText(key);
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
   const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
   recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightText(key)}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
-  if (PORT.includes(key)) {   // v2-22c
-    const n = PORT.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
-    if (!courseOpen(key)) return n === 1 ? `Finis dans les ${CONFIG.championnat.ouvre} premiers de la Coupe du club (dans « Carrière ») pour ouvrir le port d'Annecy.` : `Finis dans les 3 premiers de la course ${n - 1} d'Annecy pour la débloquer.`;
-    const txt = [`Le port d'Annecy : clapot, bouées d'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.`,
-      `En spirale, avec un virage en épingle. Adversaires plus rapides, plus d'obstacles.`,
-      `La plus longue et la plus dure d'Annecy, au coucher du soleil.`][n - 1];
-    return `${txt} ${nb} bouées à garder à gauche, 3 vies.${n < 3 ? `<br>Finis dans les 3 premiers pour débloquer la course ${n + 1} d'Annecy.` : ''}<br>${recTxt}`;
-  }
   if (key === 'entrainement') return `Au lac de montagne, seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1 du lac et la carrière.<br>${recTxt}`;
-  if (key === 'course1') {
-    if (!courseOpen(key)) return `Finis dans les ${CONFIG.championnat.ouvre} premiers de la Coupe d'Europe (dans « Carrière ») pour ouvrir le lagon de Bora Bora.`;
-    const adv = CONFIG.adversaires.map(a => `<div class="adv"><i style="background:${a.haut}"></i><b>${a.nom}</b> : ${a.caractere}</div>`).join('');
-    return `Contre 4 adversaires. ${CONFIG.parcours.course1.bouees.length} bouées à garder à gauche, 3 vies.<br>Finis dans les 3 premiers pour débloquer la course 2.<br>${recTxt}${adv}`;
+  const nb = CONFIG.parcours[key].bouees.length, goal = stageGoalText(key);
+  const fin = (n) => `${nb} bouées à garder à gauche, 3 vies.${n === 1 ? '<br>Finis dans les 3 premiers pour débloquer la course 2.' : ''}${goal}<br>${recTxt}`;
+  // v2-45a (D1) : 2 courses par lieu, 2 formes différentes.
+  if (PORT.includes(key)) {   // v2-22c
+    const n = PORT.indexOf(key) + 1;
+    if (!courseOpen(key)) return n === 1 ? `Finis dans les 3 premiers des 2 courses du lac pour ouvrir le port d'Annecy.` : `Finis dans les 3 premiers de la course 1 d'Annecy pour la débloquer.`;
+    const txt = [`Le tour du quai : on longe la vieille ville. Clapot, bouées d'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.`,
+      `L'escargot : un grand tour, puis un petit tour à l'intérieur, de plus en plus serré. La finale d'Annecy, au coucher du soleil.`][n - 1];
+    return `${txt} ${fin(n)}`;
   }
   if (LAC.includes(key)) {   // v2-21c
-    const n = LAC.indexOf(key) + 1, nb = CONFIG.parcours[key].bouees.length;
-    if (!courseOpen(key)) return n === 1 ? 'Termine l\'entraînement pour débloquer la course 1 du lac.' : `Finis dans les 3 premiers de la course ${n - 1} du lac pour la débloquer.`;
-    const txt = [`Le lac de montagne : eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
-      `En spirale, avec deux virages en épingle. Adversaires plus rapides, plus d'obstacles.`,
-      `La plus longue et la plus dure du lac.`][n - 1];
-    return `${txt} ${nb} bouées à garder à gauche, 3 vies.${n < 3 ? `<br>Finis dans les 3 premiers pour débloquer la course ${n + 1} du lac.` : ''}<br>${recTxt}`;
+    const n = LAC.indexOf(key) + 1;
+    if (!courseOpen(key)) return n === 1 ? 'Termine l\'entraînement pour débloquer la course 1 du lac.' : `Finis dans les 3 premiers de la course 1 du lac pour la débloquer.`;
+    const txt = [`La boucle du lac : eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
+      `La double banane, comme une vraie régate : deux allers-retours vers le large, avec 4 virages en épingle. La finale du lac.`][n - 1];
+    return `${txt} ${fin(n)}`;
   }
-  if (key === 'course3') {   // v2-10
-    if (!courseOpen('course3')) return 'Finis dans les 3 premiers de la course 2 pour la débloquer.';
-    return `Cap à l'est, vers la passe du récif : les vagues à mousse y entrent plus souvent. ${CONFIG.parcours.course3.bouees.length} bouées à garder à gauche, 3 vies.<br>La plus dure : eau calme (il faut pomper), le plus d'obstacles.<br>${recTxt}`;
+  if (key === 'course1') {
+    if (!courseOpen(key)) return `Finis dans les 3 premiers des 2 courses d'Annecy pour ouvrir le lagon de Bora Bora.`;
+    const adv = CONFIG.adversaires.map(a => `<div class="adv"><i style="background:${a.haut}"></i><b>${a.nom}</b> : ${a.caractere}</div>`).join('');
+    return `La boucle du gros bateau, contre 4 adversaires. ${fin(1)}${adv}`;
   }
   if (!courseOpen('course2')) return 'Finis dans les 3 premiers de la course 1 pour la débloquer.';
-  return `Plus loin vers le trou bleu, avec deux virages en épingle. ${CONFIG.parcours.course2.bouees.length} bouées à garder à gauche, 3 vies.<br>Adversaires plus rapides et plus d'obstacles.<br>${recTxt}`;
+  return `Le grand triangle : cap à l'est vers la passe du récif, d'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d'obstacles. ${fin(2)}`;
 }
 const LEVEL_INFO = {
   decouverte: 'L\'aile porte plus tôt, les jambes se fatiguent moins, adversaires plus lents.',
@@ -9752,8 +9719,9 @@ function screenHeader() {
   return '';
 }
 // ---------- v2-13 : garage (R25, R26) ----------
-function starsOf(medals = save.medailles) { return TOUTES.reduce((n, k) => n + (CONFIG.garage.etoiles[medals[k]] || 0), 0); }
-const starsMax = () => TOUTES.length * CONFIG.garage.etoiles.or;
+// v2-45a (D3) : jamais moins que les étoiles déjà gagnées avant le passage à 2 courses par lieu (save.etoilesAcquises).
+function starsOf(medals = save.medailles) { return Math.max(TOUTES.reduce((n, k) => n + (CONFIG.garage.etoiles[medals[k]] || 0), 0), save.etoilesAcquises || 0); }
+const starsMax = () => Math.max(TOUTES.length * CONFIG.garage.etoiles.or, starsOf());
 function itemOpen(item, stars = starsOf()) { return !CONFIG.garage.actif || !item || !item.etoiles || stars >= item.etoiles; }
 // Tout ce qui s'ouvre avec des étoiles, du moins cher au plus cher.
 function garageItems() {
@@ -9800,7 +9768,9 @@ function careerStatus(e) {
   if (!stageOpen(e.id)) return '🔒 fermé';   // v2-21d
   const C = champSave(e.id), best = save.carriere.meilleur[e.id];
   if (C && !C.fini && C.manches.length) return `course ${C.manches.length + 1} sur ${champDef(e.id).courses.length}`;
-  return best === 1 ? '🏆 gagné' : best ? `meilleur : ${placeText(best)}` : 'à jouer';
+  // v2-45a (D2) : ✔ = courses finies dans les 3 premiers (les 2 = le lieu suivant s'ouvre)
+  const L = champDef(e.id).courses, ok = L.filter(k => save.top3[k]).length;
+  return `✔ ${ok}/${L.length}` + (best === 1 ? ' · 🏆' : '');
 }
 // Carte dessinée, vue du ciel : le lagon, le lac de montagne, le port, reliés par une route en pointillés.
 // L'étape choisie (ligne du menu) est entourée ; celles pas encore faites sont pâles avec « bientôt ».
@@ -9920,12 +9890,13 @@ function screenFooter() {
   if (s === 'carriere') {   // v2-12
     const e = CONFIG.carriere.etapes.find(x => x.id === (rows[game.row] || {}).id);
     if (!e) return '';
-    // v2-21d (Q9) : top 3 au général ouvre l'étape suivante
+    // v2-45a (D2) : dans les 3 premiers des 2 courses d'un lieu (en carrière ou en course libre) = le lieu suivant s'ouvre
     const E = CONFIG.carriere.etapes, k = E.indexOf(e), prev = E[k - 1], next = E[k + 1], top = CONFIG.championnat.ouvre;
-    if (e.pret && !stageOpen(e.id)) return `<div class="info petit"><b>${e.titre}</b> : finis dans les ${top} premiers de la ${prev.titre} pour l'ouvrir.</div>`;
+    if (e.pret && !stageOpen(e.id)) return `<div class="info petit"><b>${e.titre}</b> : finis dans les ${top} premiers des ${champDef(prev.id).courses.length} courses de la ${prev.titre} (${prev.lieu}) pour l'ouvrir.</div>`;
     if (e.pret) {
-      const best = save.carriere.meilleur[e.id];
-      return `<div class="info petit"><b>${e.titre}</b> : ${champDef(e.id).courses.length} courses à points.${best ? ` Ton meilleur classement : ${placeText(best)}.` : ''}${next ? (save.carriere[next.id] ? ` ${next.lieu} : ouvert.` : ` Finis dans les ${top} premiers pour ouvrir : ${next.lieu}.`) : ''}</div>`;
+      const best = save.carriere.meilleur[e.id], L = champDef(e.id).courses;
+      const coches = L.map((c, i) => `course ${i + 1} ${save.top3[c] ? '✔' : '·'}`).join(', ');
+      return `<div class="info petit"><b>${e.titre}</b> : ${L.length} courses à points.${best ? ` Ton meilleur classement : ${placeText(best)}.` : ''}<br>Dans les ${top} premiers : ${coches}.${next ? (save.carriere[next.id] ? ` ${next.lieu} : ouvert.` : ` Les ${L.length} cochées = ${next.lieu} s'ouvre.`) : ''}</div>`;
     }
     const ouvert = save.carriere[e.id];
     return `<div class="info petit"><b>${e.titre}</b> : arrive dans une prochaine version.${ouvert ? ' Tu l\'as déjà ouvert : tu pourras y aller dès qu\'il sera prêt.' : ` Il s'ouvrira quand tu auras fini dans les ${top} premiers du ${prev.titre}.`}</div>`;
@@ -10534,7 +10505,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, records: {}, medailles: {}, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 8, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -10543,7 +10514,7 @@ function fillSave(data) {
   const s = Object.assign(d, data);
   s.test = Object.assign(newSave().test, data.test || {});
   s.joueur = Object.assign(newSave().joueur, data.joueur || {});
-  s.debloque = Object.assign({ course1: false, course2: false, course3: false, lac1: false, lac2: false, lac3: false, port2: false, port3: false }, data.debloque || {});
+  s.debloque = Object.assign({ course1: false, course2: false, lac1: false, lac2: false, port2: false }, data.debloque || {});
   if (s.debloque.course1) s.debloque.lac1 = true;   // v2-22d : avant, « course1 » voulait dire « entraînement fini » ; les courses déjà ouvertes le restent (Sam)
   s.records = Object.assign({}, data.records || {});
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
@@ -10561,9 +10532,26 @@ function fillSave(data) {
   if ((data.tour || 1) < 6) s.records = {};      // 1c : tours raccourcis ; 1j et 1n : jeu 10 % plus rapide ; 1m : parcours devant l'hôtel. Les anciens records ne comptent plus
   if ((data.tour || 1) < 7 && s.records) delete s.records.course1;   // 1s : nouveau tracé de la course 1, son record repart à zéro
   if ((data.tour || 1) < 8) { s.records = {}; s.medailles = {}; }   // v2-07 (R3) : fin du bloc B (le vol a changé), records et médailles remis à zéro une fois
+  // v2-45a (D2) : courses finies une fois dans les 3 premiers (✔), seulement les courses qui existent
+  s.top3 = {};
+  for (const [k, v] of Object.entries(data.top3 || {})) if (TOUTES.includes(k) && v === true) s.top3[k] = true;
+  s.etoilesAcquises = Math.max(0, Math.round(Number(data.etoilesAcquises) || 0));
+  if ((data.tour || 1) === 8) {
+    // v2-45a (D1, D3) : 2 courses par lieu. Les étoiles déjà gagnées restent (même celles des courses 3 qui n'existent plus),
+    // sinon le garage se refermerait. Records et médailles des 4 nouveaux parcours remis à zéro ; Coupes en cours remises
+    // à zéro (3 courses → 2) ; les lieux et les courses déjà ouverts le restent. Top 3 déjà fait sur les 2 parcours gardés
+    // (lac 1 et Bora Bora 1) : on le sait parce qu'il a ouvert leur course 2.
+    const avant = ['entrainement', 'lac1', 'lac2', 'lac3', 'port1', 'port2', 'port3', 'course1', 'course2', 'course3'];
+    s.etoilesAcquises = Math.max(s.etoilesAcquises, avant.reduce((n, k) => n + (CONFIG.garage.etoiles[(data.medailles || {})[k]] || 0), 0));
+    for (const k of ['lac2', 'port1', 'port2', 'course2']) { delete s.records[k]; delete s.medailles[k]; }
+    for (const id of Object.keys(CHAMP_SAVE)) s[CHAMP_SAVE[id]] = null;
+    if (s.debloque.lac2) s.top3.lac1 = true;
+    if (s.debloque.course2) s.top3.course1 = true;
+  }
   // v2-31 : volumes de l'écran Options, entre 0 et 10
   s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';
   s.classement = rankingCheck(data.classement);   // v2-43 : propre à chaque joueur (numéro, accord, temps qui attendent)   // v2-42c : qualité choisie sur l'écran tactile
+  if ((data.tour || 1) === 8) s.classement.attente = {};   // v2-45a (D4) : saison 2, les temps d'avant qui attendaient ne partent plus
   s.options = {};
   for (const [k, v] of Object.entries(CONFIG.son.optionsDepart)) { const x = Math.round(Number((data.options || {})[k])); s.options[k] = x >= 0 && x <= 10 ? x : v; }
   // v2-33 : touches choisies ; si une touche manque, est réservée ou sert deux fois, on remet les touches d'origine
@@ -10576,7 +10564,7 @@ function fillSave(data) {
     used.add(t.code); s.touches[a.id] = { code: t.code, nom: String(t.nom || keyLabel(t.code)).slice(0, 16) };
   }
   if (!keysOk) s.touches = defaultKeys();
-  s.tour = 8;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8
+  s.tour = 9;                                     // 1r : jeu 5 % plus lent, records remis à zéro ; v2-07 : 8 ; v2-45a : 9 (2 courses par lieu)
   const Ch = CONFIG.choixPerso, j = s.joueur;   // valeurs hors limites (réglages changés entre deux versions) : on corrige
   j.peau = j.peau % Ch.peaux.length; j.tenue = j.tenue % Ch.tenues.length; j.planche = j.planche % Ch.planches.length;
   j.cheveux = j.cheveux % Ch.cheveux.length; j.casque = j.casque % Ch.casques.length;

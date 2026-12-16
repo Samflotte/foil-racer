@@ -20,7 +20,7 @@ const score = (course, temps) => ({ course, temps, aile: 'course', niveau: 'norm
 }
 const s = await serveurEssai(0, { codeAdmin: CODE });
 for (const [id, p, t] of [['joueur000000001', 'Maël', 80], ['joueur000000002', 'Tricheur', 60], ['joueur000000003', 'Gentil', 85]])
-  await appel(s, '/api/scores', { saison: 1, id, pseudo: p, scores: [score('lac1', t), score('lac2', t + 8)] });
+  await appel(s, '/api/scores', { saison: 2, id, pseudo: p, scores: [score('lac1', t), score('lac2', t + 8)] });
 let r = await appel(s, '/api/admin?course=lac1', undefined, 'mauvais-code');
 ok(r.code === 403, 'mauvais code : 403', r);
 r = await appel(s, '/api/admin?course=lac1');
@@ -35,12 +35,12 @@ r = await appel(s, '/api/admin', { action: 'effacerJoueur', id: 'joueur000000002
 ok(r.code === 200 && r.d.efface === 1 && r.d.bloque === 'tricheur', 'effacer le joueur partout et bloquer son pseudo', r);
 r = await appel(s, '/api/scores?course=lac2');
 ok(r.d.total === 2, 'plus aucun temps du joueur', r.d);
-r = await appel(s, '/api/scores', { saison: 1, id: 'joueur000000009', pseudo: 'TRICHEUR', scores: [score('lac1', 90)] });
+r = await appel(s, '/api/scores', { saison: 2, id: 'joueur000000009', pseudo: 'TRICHEUR', scores: [score('lac1', 90)] });
 ok(r.code === 422, 'pseudo bloqué : refusé, même écrit autrement', r);
 r = await appel(s, '/api/admin?bloques=1');
 ok(r.d.bloques.length === 1 && r.d.bloques[0] === 'tricheur', 'liste des pseudos bloqués', r.d);
 r = await appel(s, '/api/admin', { action: 'debloquer', plat: 'tricheur' });
-r = await appel(s, '/api/scores', { saison: 1, id: 'joueur000000009', pseudo: 'Tricheur', scores: [score('lac1', 90)] });
+r = await appel(s, '/api/scores', { saison: 2, id: 'joueur000000009', pseudo: 'Tricheur', scores: [score('lac1', 90)] });
 ok(r.code === 200, 'débloqué : de nouveau accepté', r);
 r = await appel(s, '/api/admin', { action: 'effacer', course: 'lune', id: 'x' });
 ok(r.code === 400, 'demande mal formée : 400', r);

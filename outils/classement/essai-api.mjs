@@ -14,7 +14,7 @@ async function appel(s, chemin, corps, { memeAppareil = false, entetes = {} } = 
   return { code: r.status, d: await r.json().catch(() => null), h: r.headers };
 }
 const score = (course, temps, plus = {}) => ({ course, temps, aile: 'course', niveau: 'normal', meteo: 'calme', ...plus });
-const envoi = (id, pseudo, scores) => ({ saison: 1, id, pseudo, scores });
+const envoi = (id, pseudo, scores) => ({ saison: 2, id, pseudo, scores });
 
 // 1. Sans base branchée : réponse 503, le jeu sait qu'il doit garder ses temps.
 {
@@ -49,12 +49,12 @@ ok(r.d.haut[0].pseudo === 'Maël2', 'nouveau pseudo : changé partout', r.d.haut
 r = await appel(s, '/api/scores', envoi('joueur000000003', 'Nina', [score('lac2', 85), score('course1', 70), score('entrainement', 46)]));
 ok(r.code === 200 && r.d.resultats.length === 3 && r.d.resultats.every(x => x.rang === 1), '3 temps d\'un coup', r);
 r = await appel(s, '/api/scores?meilleurs=1');
-ok(r.code === 200 && r.d.courses.lac1.pseudo === 'Maël2' && r.d.courses.lac1.total === 2 && r.d.courses.course3 === null
-  && Object.keys(r.d.courses).length === 10, 'meilleur temps de chaque course', r.d);
+ok(r.code === 200 && r.d.courses.lac1.pseudo === 'Maël2' && r.d.courses.lac1.total === 2 && r.d.courses.course2 === null
+  && Object.keys(r.d.courses).length === 7, 'meilleur temps de chaque course', r.d);
 
 // 4. Triche et erreurs (C9).
-r = await appel(s, '/api/scores', envoi('joueur000000004', 'Rapide', [score('lac1', 72 * 0.79), score('lac3', 90)]));
-ok(r.code === 200 && r.d.resultats.find(x => x.course === 'lac1').erreur === 'temps' && r.d.resultats.find(x => x.course === 'lac3').rang === 1,
+r = await appel(s, '/api/scores', envoi('joueur000000004', 'Rapide', [score('lac1', 72 * 0.79), score('port2', 90)]));
+ok(r.code === 200 && r.d.resultats.find(x => x.course === 'lac1').erreur === 'temps' && r.d.resultats.find(x => x.course === 'port2').rang === 1,
   'temps impossible (< 80 % de l\'or) refusé, l\'autre passe', r);
 r = await appel(s, '/api/scores?course=lac1');
 ok(r.d.total === 2, 'le temps impossible n\'est pas dans la base', r.d);
