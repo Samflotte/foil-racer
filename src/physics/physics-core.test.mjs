@@ -74,3 +74,19 @@ test('corps rigide : couple et quaternion normalisé', () => {
 test('gravité exprimée comme force en newtons', () => {
   assert.ok(Math.abs(gravityForce(81).y + 81 * 9.80665) < 1e-9);
 });
+
+import { addCentralForce, addForceAtPoint, createForceMomentAccumulator, resolveForces } from './forces.mjs';
+
+test('force décentrée : le moment est le produit vectoriel r × F', () => {
+  const sum = createForceMomentAccumulator();
+  addForceAtPoint(sum, vec3(0, 10, 0), vec3(2, 0, 0), vec3());
+  const result = resolveForces(sum);
+  assert.deepEqual(result.force, vec3(0, 10, 0));
+  assert.deepEqual(result.torque, vec3(0, 0, 20));
+  assert.equal(result.contributions, 1);
+});
+test('force au centre de gravité : aucun moment parasite', () => {
+  const sum = createForceMomentAccumulator();
+  addCentralForce(sum, vec3(0, -100, 0));
+  assert.deepEqual(resolveForces(sum).torque, vec3());
+});
