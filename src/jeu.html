@@ -1055,6 +1055,9 @@ const CONFIG = {
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
     toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
+    // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
+    courseLibreOuverte: true,
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -3913,11 +3916,11 @@ function playerFinish(chrono, note = '') {
   if (race.newRecord) save.records[race.key] = { temps: chrono, aile: wingKey, niveau: levelKey, date: new Date().toISOString().slice(0, 10) };
   race.unlock = '';
   // v2-22d : l'entraînement (au lac) ouvre la course 1 du lac et la carrière.
-  if (race.key === 'entrainement' && !save.debloque.lac1) { save.debloque.lac1 = true; race.unlock = 'Lac – course 1 débloquée, et la carrière est ouverte !'; }
+  if (race.key === 'entrainement' && !save.debloque.lac1) { save.debloque.lac1 = true; race.unlock = CONFIG.carriere.courseLibreOuverte ? 'La carrière est ouverte !' : 'Lac – course 1 débloquée, et la carrière est ouverte !'; }   // v2-45d
   // Course libre : top 3 de la course 1 d'un lieu = sa course 2 (1t, v2-21c, v2-22c).
-  if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Bora Bora – course 2 débloquée !'; }
-  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }
-  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }
+  if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Bora Bora – course 2 débloquée !'; }
+  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Lac – course 2 débloquée !'; }
+  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Annecy – course 2 débloquée !'; }
   // v2-45a (Sam, 15.12.2026 : « on doit être dans les trois premiers des deux courses de chaque map pour accéder à la map
   // suivante » ; D2) : chaque course finie dans les 3 premiers est cochée pour toujours (save.top3), en carrière comme en
   // course libre. Les 2 courses d'un lieu cochées : le lieu suivant s'ouvre. (Avant : top 3 au général de la Coupe.)
@@ -9391,7 +9394,7 @@ const swatch = (col) => `<span class="pastille" style="background:${col}"></span
 // v2-21c : le lac est ouvert quand la carrière l'a ouvert (ou pour tester : CONFIG.carriere.toutOuvert).
 function portOpen() { return stageOpen('port'); }   // v2-22d : la Coupe du club (top 3) ouvre Annecy
 function courseOpen(key) {
-  if (key === 'entrainement') return true;
+  if (key === 'entrainement' || CONFIG.carriere.courseLibreOuverte) return true;   // v2-45d : course libre toute ouverte
   // v2-22d (Q2 de Sam) : les courses d'un lieu s'ouvrent quand la carrière a ouvert le lieu, puis top 3 de la course 1 = la
   // course 2. Le lac : après l'entraînement. Les courses déjà ouvertes avant la v2-22d le restent (debloque.course1…).
   const T = !!CONFIG.carriere.toutOuvert;
