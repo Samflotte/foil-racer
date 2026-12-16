@@ -16,6 +16,10 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Téléphone et tablette, v2-42a à v2-42c livrées le 15.12.2026** (= `main`, plan `plan/PLAN-MOBILE.md`, recos M1-M9 acceptées) : boutons tactiles qui appuient sur les mêmes touches que le clavier (`CONFIG.tactile`, `touchKeyDown`), affichage réduit dans `#ui` (`applyUiScale`), plein écran et largeur, niveaux « Léger » et « Très léger » réglés tout seuls (`CONFIG.qualiteTactile`). PC strictement inchangé (à garder ainsi). Appareils de test de Sam : Galaxy Tab S10 Lite et Galaxy A15. Pas encore mesurés. **v2-42d** (même jour) : plus de zoom de la page au doigt (balise viewport, `preventDefault` des événements `touch` en course, `resetPageZoom`).
 
+– **Plus belle image sur PC, v2-44a à v2-44c (Sam du 15-16.12.2026, recos Q1-Q4 acceptées, `plan/PLAN-QUALITE-PC.md`)** : d'abord alléger à image égale (v2-44a : `niveaux.*.anisoEau` 8, eau dessinée après le décor), puis embellir selon la marge mesurée (v2-44b : rides fines, puis vagues plus rondes), « Qualité de l'image » dans Options sur PC (v2-44c). Téléphone et vol inchangés. Le fil « deux courses par map » prend les numéros v2-45.
+
+– **Deux courses par lieu, v2-45a à v2-45c (Sam du 15-16.12.2026, recos D1-D7 acceptées, `plan/PLAN-DEUX-COURSES.md`)** : 2 courses par lieu (`LAC`, `PORT`, `COURSES`), 6 parcours de 6 formes (lac : boucle, double banane ; Annecy : tour du quai, escargot ; Bora Bora : boucle du gros bateau, grand triangle vers la passe). Le lieu suivant s'ouvre quand les 2 courses du lieu ont été finies une fois dans les 3 premiers (`save.top3`, `stageUnlockAfter`, carrière ou course libre) ; la Coupe (2 courses à points) n'ouvre plus rien. Étoiles d'avant gardées (`save.etoilesAcquises`), classement saison 2 (7 courses). **v2-45a livrée le 16.12.2026** (= `main`). À suivre : v2-45b lumière et météo différentes par course, v2-45c bateaux (endroit et taille des vagues). Numéros v2-44 = fil « plus belle image sur PC ».
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.
@@ -103,6 +107,8 @@ Obstacles : noix de coco qui flottent, tortues et raies qui se déplacent. Sous 
 – **Garage (v2-13, R25-R27 de Sam du 08.12.2026)** : chaque course rapporte des étoiles selon la meilleure médaille (or 3, argent 2, bronze 1), jamais dépensées. Aile Polyvalente 4 étoiles, Aile Fusée 8, planches Or 3 et Étoile 6, tenues Médaille 2 et Champion 5. Seules les ailes changent le vol (chiffres de vraies ailes, `recherche/AILES.md`).
 
 – **Carrière (v2-22d, Sam du 09.12.2026)** : entraînement au lac, puis Coupe du club (lac), Coupe d'Europe (Annecy), Coupe du monde (Bora Bora, adversaires + 6 % en carrière) ; top 3 au général ouvre l'étape suivante ; gagner la Coupe du monde : « Champion du monde ! » et confettis. Course libre : les courses d'un lieu s'ouvrent avec le lieu, puis top 3 = la suivante.
+
+– **2 courses par lieu (v2-45a)** : dans les 3 premiers des 2 courses d'un lieu = le lieu suivant s'ouvre (remplace « top 3 au général » ci-dessus et les 3 courses par lieu).
 
 – Progression : course d'entraînement (apprendre à pomper, tourner, sauter), puis 5 courses de plus en plus difficiles (plus d'obstacles, adversaires plus rapides, parcours plus tordus). Finir dans les 3 premiers débloque la course suivante. Les courses débloquées sont sauvegardées.
 

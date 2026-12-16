@@ -36,6 +36,11 @@
                    undo() { quality = this.q; applyReflectionQuality(); } },
     eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
                    undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
+    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
+    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
+    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
+    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
     ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
                    undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
   };
@@ -44,8 +49,12 @@
   // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
   // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
   // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
-  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
+  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
+  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
+  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
+  const PLUS = ['base', 'avant', 'avantAniso', 'avantOrdre', 'detail3', 'eauFine'];
+  const PLAN = [['course1', [...PLUS, 'fondGratuit']], ['lac1', PLUS], ['port1', PLUS]];
+  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
   // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
   let saved = null;
   function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }

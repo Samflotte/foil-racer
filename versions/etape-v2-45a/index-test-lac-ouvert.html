@@ -5026,8 +5026,11 @@ const CONFIG = {
     // à « Ultra » ce qui ne coûte presque rien à la carte graphique : les coureurs se reflètent (+ 0,0 / 0,2 / 0,6 ms au
     // lagon / lac / port) et les reflets du soleil au fond plus fins (− 0,2 / + 0,1 / + 0,1 ms). Pas les rides fines (+ 0,5 à
     // 1,3 ms), les vagues plus rondes (+ 1,7 à 2,3 ms) ni le reflet du décor plus net (+ 0,3 à 0,9 ms, presque invisible).
-    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true },
-    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC », plan/PLAN-QUALITE-PC.md) : anisoEau = netteté des rides de l'eau au loin
+    // (filtrage « anisotrope »). 16 → 8 : même image à l'œil (< 0,1 % des points changent un peu), mais beaucoup moins de lectures
+    // pour la carte graphique sur l'eau vue de biais. Le temps gagné sert à garder l'image à 100 % de finesse, puis à l'embellir.
+    beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true, anisoEau: 8 },
+    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true, anisoEau: 8 },
     // v2-42c (M5, M6 ; téléphone de test de Sam : Galaxy A15, puce graphique d'entrée de gamme) : niveaux des téléphones et tablettes.
     // En plus : reflets (false = l'eau ne reflète que le ciel, pas de 2e image du décor), poissons (bancs dessinés sous l'eau, 0 = aucun),
     // ombrePoissons, fondDouble (fond calculé deux fois, plus joli près de soi), caustiques (reflets du soleil au fond).
@@ -9925,6 +9928,9 @@ function lagonGLSL() {
   }
   // Profondeur du lagon en un point : bancs de sable, lagon qui descend vers le large, chenal près de l'île, barrière, océan.
   float floorDepth(vec2 p) {
+    #if FLOOR_FAST   // v2-44a : banc d'essai seulement (touche B du fichier de test) : ce que coûte ce calcul ; le jeu normal ne passe pas ici
+      return uDepth + 0.9 * sin(p.x * 0.043 + 1.3) * sin(p.y * 0.037 + 0.4);
+    #endif
     float d = uDepth
       + 0.9 * sin(p.x * 0.043 + 1.3) * sin(p.y * 0.037 + 0.4)
       + 0.45 * sin(p.x * 0.11 - p.y * 0.083 + 2.0)
@@ -10276,7 +10282,7 @@ function createWater(detailTex, causticsTex) {
     defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
                CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, LAC: 0,
                // v2-21g : réglages du banc d'essai de la carte graphique (les valeurs ci-dessous = le jeu normal)
-               FISH_USE: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, FISH_SHADOW: CONFIG.poissons.ombre > 0 ? 1 : 0, FLOOR2: 1, CAUSTICS: 1 },   // v2-21 : LAC = 1 au lac
+               FISH_USE: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, FISH_SHADOW: CONFIG.poissons.ombre > 0 ? 1 : 0, FLOOR2: 1, CAUSTICS: 1, FLOOR_FAST: 0 },   // v2-21 : LAC = 1 au lac
     uniforms: {
       uTime: { value: 0 },
       uSteep: { value: CONFIG.pointeHoule },
@@ -10322,6 +10328,9 @@ function createWater(detailTex, causticsTex) {
   });
   water = new THREE.Mesh(new THREE.BufferGeometry(), material);
   water.frustumCulled = false;
+  // v2-44a : l'eau est dessinée après l'île, l'hôtel, les pontons et les coureurs (objets opaques) : la carte graphique ne calcule
+  // plus l'eau qui est cachée derrière eux. Même image, moins de travail.
+  water.renderOrder = 1;
   scene.add(water);
 }
 
@@ -13488,6 +13497,11 @@ function applyQuality(key, reason) {
   D.FLOOR2 = quality.fondDouble === false ? 0 : 1;
   D.CAUSTICS = quality.caustiques === false ? 0 : 1;
   water.material.needsUpdate = true;
+  // v2-44a : netteté des rides au loin (téléphones : valeur d'avant, la plus haute que permet l'appareil).
+  const aniso = Math.min(quality.anisoEau || 99, renderer.capabilities.getMaxAnisotropy());
+  for (const tex of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) {
+    if (tex.anisotropy !== aniso) { tex.anisotropy = aniso; tex.needsUpdate = true; }
+  }
   applyReflectionQuality();   // v2-14
   updateSkyReflection();
   updateEnvironmentLighting();
@@ -15965,6 +15979,11 @@ start();
                    undo() { quality = this.q; applyReflectionQuality(); } },
     eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
                    undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
+    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
+    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
+    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
+    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
     ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
                    undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
   };
@@ -15973,8 +15992,12 @@ start();
   // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
   // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
   // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  const PLUS = ['base', 'detail3', 'caustFines', 'refletNet', 'refletCour', 'eauFine', 'ultra'];
-  const PLAN = [['course1', PLUS], ['lac1', PLUS], ['port1', PLUS]];
+  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
+  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
+  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
+  const PLUS = ['base', 'avant', 'avantAniso', 'avantOrdre', 'detail3', 'eauFine'];
+  const PLAN = [['course1', [...PLUS, 'fondGratuit']], ['lac1', PLUS], ['port1', PLUS]];
+  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
   // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
   let saved = null;
   function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
