@@ -425,7 +425,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-45c Vagues des bateaux par course – 16.12.2026',
+  version: 'V2-44d Ultra en Auto – 16.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -530,6 +530,11 @@ const CONFIG = {
   // En 'auto', un PC qui a l'air puissant essaie « Ultra » : s'il fait moins que ce nombre d'images
   // par seconde pendant l'essai, le jeu repasse en « Beau ».
   ultraIpsMin: 55,
+  // v2-44d (Sam, 16.12.2026 : « autant la laisser en Ultra », carte : « Auto essaie Ultra partout ») : en « Auto », tous les PC partent
+  // en « Ultra » (avant : seulement les cartes graphiques puissantes). En course, si l'image est déjà à la finesse la plus basse
+  // et qu'il y a encore moins de ultraIpsMin images par seconde pendant « fenetresLentes » bilans de « fenetre » secondes de suite,
+  // le jeu repasse en « Beau » et s'en souvient sur ce PC (save.ultraLent ; choisir « Auto » dans Options redonne sa chance à Ultra).
+  ultraAuto: { tousLesPC: true, fenetre: 3, fenetresLentes: 2 },
   dureeEssaiUltra: 4,      // durée de l'essai Ultra, en secondes (après 2 s de mise en route)
   dureeMesure: 30,         // durée de la mesure de fluidité affichée dans le panneau, en secondes
   trouMax: 1.0,            // une image plus longue que ça (en s) veut dire que la fenêtre a été quittée : mesure relancée
@@ -1050,6 +1055,9 @@ const CONFIG = {
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
     toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
+    // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
+    courseLibreOuverte: true,
   },
   // v2-11 : championnat du lagon (idée 13, R19-R22 de Sam du 08.12.2026). Les 3 courses enchaînées, des points à chaque course.
   championnat: {
@@ -3908,11 +3916,11 @@ function playerFinish(chrono, note = '') {
   if (race.newRecord) save.records[race.key] = { temps: chrono, aile: wingKey, niveau: levelKey, date: new Date().toISOString().slice(0, 10) };
   race.unlock = '';
   // v2-22d : l'entraînement (au lac) ouvre la course 1 du lac et la carrière.
-  if (race.key === 'entrainement' && !save.debloque.lac1) { save.debloque.lac1 = true; race.unlock = 'Lac – course 1 débloquée, et la carrière est ouverte !'; }
+  if (race.key === 'entrainement' && !save.debloque.lac1) { save.debloque.lac1 = true; race.unlock = CONFIG.carriere.courseLibreOuverte ? 'La carrière est ouverte !' : 'Lac – course 1 débloquée, et la carrière est ouverte !'; }   // v2-45d
   // Course libre : top 3 de la course 1 d'un lieu = sa course 2 (1t, v2-21c, v2-22c).
-  if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; race.unlock = 'Bora Bora – course 2 débloquée !'; }
-  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; race.unlock = 'Lac – course 2 débloquée !'; }
-  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; race.unlock = 'Annecy – course 2 débloquée !'; }
+  if (race.key === 'course1' && place <= 3 && !save.debloque.course2) { save.debloque.course2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Bora Bora – course 2 débloquée !'; }
+  if (race.key === 'lac1' && place <= 3 && !save.debloque.lac2) { save.debloque.lac2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Lac – course 2 débloquée !'; }
+  if (race.key === 'port1' && place <= 3 && !save.debloque.port2) { save.debloque.port2 = true; if (!CONFIG.carriere.courseLibreOuverte) race.unlock = 'Annecy – course 2 débloquée !'; }
   // v2-45a (Sam, 15.12.2026 : « on doit être dans les trois premiers des deux courses de chaque map pour accéder à la map
   // suivante » ; D2) : chaque course finie dans les 3 premiers est cochée pour toujours (save.top3), en carrière comme en
   // course libre. Les 2 courses d'un lieu cochées : le lieu suivant s'ouvre. (Avant : top 3 au général de la Coupe.)
@@ -9386,7 +9394,7 @@ const swatch = (col) => `<span class="pastille" style="background:${col}"></span
 // v2-21c : le lac est ouvert quand la carrière l'a ouvert (ou pour tester : CONFIG.carriere.toutOuvert).
 function portOpen() { return stageOpen('port'); }   // v2-22d : la Coupe du club (top 3) ouvre Annecy
 function courseOpen(key) {
-  if (key === 'entrainement') return true;
+  if (key === 'entrainement' || CONFIG.carriere.courseLibreOuverte) return true;   // v2-45d : course libre toute ouverte
   // v2-22d (Q2 de Sam) : les courses d'un lieu s'ouvrent quand la carrière a ouvert le lieu, puis top 3 de la course 1 = la
   // course 2. Le lac : après l'entraînement. Les courses déjà ouvertes avant la v2-22d le restent (debloque.course1…).
   const T = !!CONFIG.carriere.toutOuvert;
@@ -9590,13 +9598,36 @@ function pcQualityLabel() {
   return k === 'auto' ? `Auto (${quality ? quality.nom : ''})` : CONFIG.niveaux[k].nom;
 }
 function applyPcQuality(k) {
-  ultraTrial = null;
+  ultraTrial = null; ultraWatch.on = false;
+  let key = k, why = 'choisie dans Options';
   if (k === 'auto') {
-    if (looksPowerful(gpuName)) { applyQuality('ultra', 'essai en cours'); ultraTrial = { time: 0, frames: 0, measured: 0 }; }
-    else applyQuality('beau', softwareRendering ? 'rendu logiciel' : 'puce graphique intégrée');
-  } else if (k !== qualityKey) applyQuality(k, 'choisie dans Options');
-  else qualityReason = 'choisie dans Options';
+    const tryUltra = CONFIG.ultraAuto.tousLesPC ? !softwareRendering && !save.ultraLent : looksPowerful(gpuName);   // v2-44d
+    if (tryUltra) { key = 'ultra'; why = 'essai en cours'; }
+    else { key = 'beau'; why = softwareRendering ? 'rendu logiciel' : save.ultraLent ? 'Ultra trop lent sur ce PC' : 'puce graphique intégrée'; }
+  }
+  if (key !== qualityKey) applyQuality(key, why); else qualityReason = why;
+  if (k === 'auto' && key === 'ultra') { ultraTrial = { time: 0, frames: 0, measured: 0 }; ultraWatch.reset(); ultraWatch.on = true; }
 }
+// v2-44d : en « Auto », Ultra est surveillé en course (CONFIG.ultraAuto) ; trop lent même à la finesse la plus basse → Beau, gardé en mémoire.
+const ultraWatch = {
+  on: false, t: 0, n: 0, slow: 0, skip: 1,
+  reset() { this.t = 0; this.n = 0; this.slow = 0; this.skip = 1; },
+  update(dtMs) {
+    if (!this.on || qualityKey !== 'ultra') return;
+    if (game.screen !== 'course' || !race || race.drone) { this.reset(); return; }   // seulement en course (pas les menus, ni le drone)
+    this.t += dtMs / 1000; this.n++;
+    if (this.t < CONFIG.ultraAuto.fenetre) return;
+    const fps = this.n / this.t; this.t = 0; this.n = 0;
+    if (this.skip > 0) { this.skip--; return; }   // 1er bilan de la course : mise en route, on l'ignore
+    const floor = autoRes.scale <= CONFIG.resolutionAuto.finesseMin + 1e-6;
+    this.slow = floor && fps < CONFIG.ultraIpsMin ? this.slow + 1 : 0;
+    if (this.slow >= CONFIG.ultraAuto.fenetresLentes) {
+      this.on = false;
+      save.ultraLent = true; writeSave(save);
+      applyQuality('beau', `Ultra trop lent en course (${fmt(fps)} i/s)`);
+    }
+  },
+};
 function optionsRows() {
   const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
   return [
@@ -9621,7 +9652,7 @@ function optionsRows() {
       // v2-44c : sur PC, la qualité de l'image (Auto = choisie par le jeu, comme avant)
       { id: 'qualitePC', label: 'Qualité de l\'image', type: 'choix', valeur: pcQualityLabel(), change: d => {
         const k = PC_QUALITIES[cycle(PC_QUALITIES.indexOf(save.qualitePC || 'auto'), d, PC_QUALITIES.length)];
-        save.qualitePC = k; writeSave(save); applyPcQuality(k); } },
+        save.qualitePC = k; if (k === 'auto') save.ultraLent = false; writeSave(save); applyPcQuality(k); } },
     ]),
     ...(touch.on ? [] : [{ id: 'touches', label: '⌨️ Touches', valeur: 'changer', action: () => { game.sub = 'touches'; game.row = 0; game.keyMsg = ''; } }]),   // v2-33 ; v2-42a : pas sur l'écran tactile
     ...(game.screen === 'accueil' && paintedOn() ? [{ id: 'effacer', label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } }] : []),   // v2-38
@@ -10001,7 +10032,7 @@ function screenFooter() {
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
   }
   if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'qualitePC') {   // v2-44c : ce que veut dire chaque qualité
-    return `<div class="info petit"><b>Auto</b> : le jeu choisit (Beau sur une puce graphique intégrée, Ultra sur une carte graphique puissante) · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).<br>← → : changer · Échap : retour</div>`;
+    return `<div class="info petit"><b>Auto</b> : Ultra, et Beau tout seul si l'image saccade en course · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).<br>← → : changer · Échap : retour</div>`;
   }
   if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
@@ -10684,6 +10715,7 @@ function fillSave(data) {
   // v2-31 : volumes de l'écran Options, entre 0 et 10
   s.qualiteTactile = TOUCH_QUALITIES.includes(data.qualiteTactile) ? data.qualiteTactile : 'auto';
   s.qualitePC = PC_QUALITIES.includes(data.qualitePC) ? data.qualitePC : 'auto';   // v2-44c
+  s.ultraLent = data.ultraLent === true;   // v2-44d
   s.classement = rankingCheck(data.classement);   // v2-43 : propre à chaque joueur (numéro, accord, temps qui attendent)   // v2-42c : qualité choisie sur l'écran tactile
   if ((data.tour || 1) === 8) s.classement.attente = {};   // v2-45a (D4) : saison 2, les temps d'avant qui attendaient ne partent plus
   s.options = {};
@@ -10754,7 +10786,7 @@ function readProfiles() {
 function writeProfiles(list) {
   try { localStorage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, autres: list })); } catch (err) { /* rien */ }
 }
-function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)), qualiteTactile: sv.qualiteTactile || 'auto', qualitePC: sv.qualitePC || 'auto' }; }
+function sharedSettings(sv) { return { options: { ...sv.options }, muet: !!sv.muet, touches: JSON.parse(JSON.stringify(sv.touches)), qualiteTactile: sv.qualiteTactile || 'auto', qualitePC: sv.qualitePC || 'auto', ultraLent: !!sv.ultraLent }; }
 // Tous les joueurs (celui en cours compris), rangés par pseudo
 function playerList() {
   const all = [save, ...readProfiles()].filter(x => x === save || x.joueur.pseudo.trim());
@@ -11541,6 +11573,7 @@ function frame(now) {
     bench.add(dtMs, now);
     checkUltraTrial(dtMs);
     if (!ultraTrial) autoRes.update(now, dtMs);   // 1v
+    ultraWatch.update(dtMs);   // v2-44d
   }
   updateHud();
   updateTouchControls();   // v2-42a
@@ -11561,7 +11594,7 @@ function start() {
   const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // v2-42c : téléphone ou tablette
   if (key === 'auto' && coarse) { key = CONFIG.qualiteTactile.niveau; reason = 'téléphone ou tablette'; game.qualiteAuto = true; }
   else if (key === 'auto') {
-    if (looksPowerful(gpuName)) { key = 'ultra'; reason = 'essai en cours'; ultraTrial = { time: 0, frames: 0, measured: 0 }; }
+    if (CONFIG.ultraAuto.tousLesPC ? !softwareRendering : looksPowerful(gpuName)) { key = 'ultra'; reason = 'essai en cours'; ultraTrial = { time: 0, frames: 0, measured: 0 }; }   // v2-44d : tous les PC
     else { key = 'beau'; reason = softwareRendering ? 'rendu logiciel' : 'puce graphique intégrée'; }
   }
   applyQuality(key, reason);
@@ -11573,7 +11606,7 @@ function start() {
   setupTouchControls();
   if (touch.device) setTouchOn(true);
   if (touch.device && save.qualiteTactile && save.qualiteTactile !== 'auto') applyTouchQuality(save.qualiteTactile);   // v2-42c : choix d'Options
-  if (!touch.device && save.qualitePC && save.qualitePC !== 'auto') applyPcQuality(save.qualitePC);   // v2-44c : choix d'Options sur PC
+  if (!touch.device && (save.qualitePC !== 'auto' || CONFIG.ultraAuto.tousLesPC)) applyPcQuality(save.qualitePC || 'auto');   // v2-44c : choix d'Options sur PC ; v2-44d : Auto = Ultra essayé
   requestAnimationFrame(frame);
 }
 
