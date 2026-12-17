@@ -5837,18 +5837,28 @@ const WATER_FRAGMENT = /* glsl */`
     // 1l : mousse des vagues à mousse (crête blanche, mousse en lambeaux derrière).
     if (foamWave > 0.01) {
       // V3 : troisième échelle de bruit pour déchirer les nappes de mousse en petits filaments.
-      float fm = texture2D(uDetail, vParam * 0.19 + vec2(0.0, uTime * 0.03)).a * 0.55
-               + texture2D(uDetail, vParam * 0.57).a * 0.30
-               + texture2D(uDetail, vParam * 1.42 + uTime * vec2(-0.055, 0.041)).a * 0.15;
+      float fm = texture2D(uDetail, vParam * 0.19 + vec2(0.0, uTime * 0.03)).a * 0.6471
+               + texture2D(uDetail, vParam * 0.57).a * 0.3529;
+      // Les filaments haute fréquence ne sont utiles qu'à proximité : éviter leur aliasing à l'horizon.
+      if (dist < 150.0) {
+        float fineFade = 1.0 - smoothstep(70.0, 150.0, dist);
+        float fine = texture2D(uDetail, vParam * 1.42 + uTime * vec2(-0.055, 0.041)).a;
+        fm = mix(fm, fm * 0.85 + fine * 0.15, fineFade);
+      }
       float bw2 = 1.0 + dist * 0.006;
       float wf2 = clamp(foamWave * smoothstep(0.62 - 0.4 * min(foamWave, 1.0) / bw2, 0.8, fm + 0.1 * (bw2 - 1.0)), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wf2 * 0.9);
     }
     // 1k : écume du sillage (bande derrière le bateau, crêtes des premières vagues).
     if (wakeCrest + wakeTrail > 0.01) {
-      float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.52
-               + texture2D(uDetail, vParam * 0.71).a * 0.33
-               + texture2D(uDetail, vParam * 1.65 + uTime * vec2(-0.038, 0.052)).a * 0.15;
+      float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6118
+               + texture2D(uDetail, vParam * 0.71).a * 0.3882;
+      // Même transition de distance pour garder une écume lisible et stable au loin.
+      if (dist < 150.0) {
+        float fineFade = 1.0 - smoothstep(70.0, 150.0, dist);
+        float fine = texture2D(uDetail, vParam * 1.65 + uTime * vec2(-0.038, 0.052)).a;
+        fn = mix(fn, fn * 0.85 + fine * 0.15, fineFade);
+      }
       float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.55 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wfoam * 0.85);   // écume bien blanche
     }
