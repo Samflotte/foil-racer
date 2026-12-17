@@ -17,7 +17,8 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `mass-properties.mjs` : centre de masse et inerties combinées rider/planche/foil par théorème des axes parallèles ; masses de référence 75 + 3 + 3 kg.
 - `flight-assist.mjs` : assistance débutant/standard/expert par couples de rappel en tangage et roulis, sans hauteur ni vitesse imposées.
 - `rider-state-adapter.mjs` : conversion des champs de course V2 vers le corps rigide V3 et retour.
-- `v3-pilot-controller.mjs` : contrôleur de transition à pas fixe, pilotage 6-DOF, pompage longitudinal et niveaux d'assistance ; désactivé par défaut, nécessite une géométrie et des inerties fournies.
+- `v3-pilot-controller.mjs` : contrôleur de transition à pas fixe, pilotage 6-DOF, pompage longitudinal et niveaux d'assistance ; `enable({ calibration })` refuse toute activation sans dossier de calibration validé.
+- `calibration-gate.mjs` : porte de validation traçable (source, méthode et incertitude) pour les six familles de données nécessaires au raccordement.
 
 ## Ventilation et immersion
 
@@ -43,4 +44,4 @@ node --test src/physics/*.test.mjs
 
 ## Contrôleur pilote de transition
 
-`createV3PilotController` regroupe l'adaptateur V2/V3, l'accumulateur à pas fixe, le solveur 6-DOF, les couples d'assistance et les impulsions de pompage. Il reste opt-in : `enable()` est obligatoire, et l'arrêt ou le reset ne modifie pas les autres systèmes de course. Le contrôleur exige des inerties, une aile avant et un champ d'eau explicites. Il ne doit pas être branché au gameplay public avant calibration des inerties, positions des surfaces, polaires, contacts de planche et validation navigateur.
+`createV3PilotController` regroupe l'adaptateur V2/V3, l'accumulateur à pas fixe, le solveur 6-DOF, les couples d'assistance et les impulsions de pompage. Il reste opt-in : `enable()` est obligatoire, et l'arrêt ou le reset ne modifie pas les autres systèmes de course. Le contrôleur exige des inerties, une aile avant et un champ d'eau explicites. Son activation exige également `enable({ calibration })` avec un dossier complet accepté par `assertV3CalibrationReady`. Les fixtures synthétiques des tests ne sont pas des mesures réelles. Le contrôleur ne doit pas être branché au gameplay public avant calibration des inerties, positions des surfaces, polaires, contacts de planche et validation navigateur.
