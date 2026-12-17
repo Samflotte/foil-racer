@@ -20,3 +20,4 @@ export * from './flight-assist.mjs';
 export * from './rider-state-adapter.mjs';
 export * from './v3-pilot-controller.mjs';
 export * from './rider-animation.mjs';
+export * from './calibration-gate.mjs';
