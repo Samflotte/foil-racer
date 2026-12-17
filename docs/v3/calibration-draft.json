@@ -26,8 +26,8 @@
       "status": "estimate_to_weigh"
     },
     "total": {
-      "massKg": 81,
-      "status": "derived_reference_only"
+      "massKg": null,
+      "status": "not_calculable_until_rider_and_component_masses_are_measured"
     }
   },
   "wings": [
@@ -176,22 +176,20 @@
       "lengthMm": 580,
       "mastPositionAdvanceMm": 40,
       "material": "anodized aluminium (AXIS Red fuselage range)",
-      "compatibility": "Red connection system; manufacturer compatibility list includes AXIS PNG 1310",
+      "compatibility": "AXIS Red-era front wings only; confirmed match includes original PNG 1310. Not compatible with current Black-platform Fireball 1350/1160.",
       "status": "user_identification_and_manufacturer_data",
       "source": "https://axisfoils.com/collections/red-fuselages/products/red-crazyshort-advance-fuselage",
-      "notes": "Le mât est positionné 40 mm plus en avant que sur le fuselage Red standard correspondant ; la longueur effective derrière le mât augmente de 40 mm. La longueur physique annoncée est 580 mm. Masse et géométrie détaillée restent à mesurer ou obtenir."
+      "notes": "Advance moves mast 40 mm toward front wing. AXIS states this is a performance option with more connected feel and recommends considering a shorter length than the regular fuselage previously used. Red and Black masts/rear wings are cross-compatible, but front wings are not."
     },
     "stabilizer": {
       "manufacturer": "AXIS",
       "model": "Skinny 358/30",
       "spanMm": 358,
       "chordMm": 30,
-      "areaCm2": 86.32,
-      "aspectRatio": 14.88,
-      "mount": "AXIS Red/Black fuselage",
-      "status": "user_identification_and_published_reference_specs",
-      "source": "https://axisfoils.com/products/skinny-358-30-carbon-rear-hydrofoil-wing",
-      "notes": "Surface et allongement issus des spécifications catalogue consultées ; à confirmer sur la fiche fabricant de la version exacte. Masse, profil détaillé, incidence de montage et polaires propres restent à obtenir ou mesurer. AXIS présente le 358/30 comme un stabilisateur très orienté performance, destiné aux pratiquants avancés en pumping/downwind."
+      "mount": "AXIS Red/Black fuselage; standard Skinny rear wing (not Skinny Link)",
+      "status": "user_identification_and_manufacturer_reference",
+      "source": "https://axisfoils.com/pages/faq",
+      "notes": "AXIS le destine aux pratiquants très avancés en downwind et pump. Il convient à la plupart des riders avancés sur Fireball ; pour débuter le pumping sur Fireball 1350, AXIS recommande plutôt Skinny 362/50 pendant 20 à 30 sessions. Ne pas déduire surface ou allongement du seul marquage 358/30."
     },
     "rider": {
       "equippedMassKg": null,
@@ -205,7 +203,8 @@
         "spanMm": 1310,
         "aspectRatio": 8.5,
         "status": "internal_catalogue_reference_discrepancy_to_confirm",
-        "source": "recherche/AILES.md W1"
+        "source": "recherche/AILES.md W1",
+        "fuselageCompatibility": "AXIS Red; listed by AXIS for Red Advance"
       },
       {
         "reference": "Axis Fireball 1350",
@@ -213,7 +212,8 @@
         "spanMm": 1350,
         "aspectRatio": 13.93,
         "status": "manufacturer_data",
-        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350"
+        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350",
+        "fuselageCompatibility": "AXIS Black; incompatible with user's Red Crazyshort Advance"
       },
       {
         "reference": "Takoon Pump 1700",
@@ -223,7 +223,8 @@
         "thicknessMm": 24,
         "aspectRatio": 10.4,
         "status": "manufacturer_data",
-        "source": "https://takoon.com/en-eu/products/foil-pump-carbon"
+        "source": "https://takoon.com/en-eu/products/foil-pump-carbon",
+        "fuselageCompatibility": "Third-party Takoon interface; AXIS compatibility not established; do not assume it fits"
       },
       {
         "reference": "Axis Fireball 1160",
@@ -231,8 +232,15 @@
         "spanMm": null,
         "aspectRatio": 13.52,
         "status": "manufacturer_area_and_ar_manufacturer_span_not_published_in_source",
-        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350"
+        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350",
+        "fuselageCompatibility": "AXIS Black; incompatible with user's Red Crazyshort Advance"
       }
     ]
+  },
+  "compatibilityAssessment": {
+    "status": "mixed_platforms_detected",
+    "summary": "The user's AXIS Red Crazyshort Advance is not compatible with the current Black-platform AXIS Fireball 1350 or Fireball 1160. The original AXIS PNG 1310 is a Red-era match. The Takoon Pump 1700 is third-party and its fit to the AXIS fuselage is unverified.",
+    "source": "https://axisfoils.com/pages/faq",
+    "note": "AXIS confirms that front wings must match Red, Black or Ti Link platform; masts and rear wings fit both Red and Black."
   }
 }
