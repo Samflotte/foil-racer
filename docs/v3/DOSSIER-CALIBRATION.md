@@ -8,10 +8,14 @@
 |---|---|---|
 | Planche | Takoon Pump Carbon — version 80 cm | 80 × 39 × 3 cm ; 7 L ; masse constructeur 1,7 kg (sans pad/accessoires) |
 | Mât | AXIS Power Carbon High Modulus — 820 mm | Carbone haut module monobloc ; compatibilité fuselages AXIS Red/Black ; résistance à la flexion annoncée +35 % vs mât aluminium AXIS 19 mm |
-| Fuselage | Non renseigné | Marque, modèle et longueur à identifier |
+| Fuselage | AXIS Red Crazyshort Advance | 580 mm ; position du mât avancée de 40 mm ; masse et géométrie détaillée à obtenir/mesurer |
 | Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
 | Stabilisateur | Non renseigné | Marque, modèle et taille à identifier |
 | Poids équipé | Non renseigné | Pesée du rider avec équipement porté nécessaire |
+
+### Fuselage AXIS Red Crazyshort Advance — 580 mm
+
+Référence identifiée par l'utilisateur et confirmée sur la fiche constructeur AXIS. Il s'agit de la version Red Advance en longueur Crazyshort, annoncée à 580 mm. La configuration Advance déplace le mât de 40 mm vers l'aile avant par rapport au fuselage Red standard ; AXIS précise que la longueur effective derrière le mât augmente donc de 40 mm. La liste de compatibilité de la fiche inclut notamment la PNG 1310. La masse réelle, les inerties et la géométrie détaillée restent à mesurer ou à obtenir auprès du fabricant : elles ne sont pas déduites de la seule longueur nominale. Source : [AXIS — Red Crazyshort Advance Fuselage](https://axisfoils.com/collections/red-fuselages/products/red-crazyshort-advance-fuselage).
 
 ### Mât AXIS Power Carbon High Modulus — 820 mm
 
