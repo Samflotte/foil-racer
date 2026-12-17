@@ -46,3 +46,10 @@ L’intégration à la surface principale reste donc volontairement en attente. 
 6. absence de régression sur les reflets, caustiques, sillages et contacts.
 
 Le shader V3 actuel ne prétend pas fournir une réflexion d’environnement complète, une réfraction physique, des caustiques ni une mousse advectée par la simulation. Ces effets restent assurés par le rendu V2 actif jusqu’à validation de son remplacement.
+
+
+## Mousse et sillages — détail haute fréquence dans la scène active
+
+Le shader de course V2 actif utilise maintenant une troisième échelle de bruit dans le masque de mousse des vagues à mousse et dans celui des sillages. Cette variation fine, légèrement animée et décalée en diagonale, casse les aplats trop réguliers et donne des bords plus irréguliers aux filaments blancs. Elle ne modifie ni la hauteur des vagues, ni leur vitesse, ni les calculs de portance et de glisse.
+
+Les deux nouveaux échantillonnages sont placés dans les branches shader déjà conditionnées par la présence de mousse ou de sillage. Leur coût doit néanmoins être contrôlé sur les profils Beau et mobiles lors des essais GPU. Le matériau optique expérimental V3 reste distinct et non activé.
