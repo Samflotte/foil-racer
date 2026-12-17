@@ -15,6 +15,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `fixed-step.mjs` : accumulateur à pas fixe et mesure du temps non simulé.
 - `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale sans portance artificielle.
 - `mass-properties.mjs` : centre de masse et inerties combinées rider/planche/foil par théorème des axes parallèles ; masses de référence 75 + 3 + 3 kg.
+- `flight-assist.mjs` : assistance débutant/standard/expert par couples de rappel en tangage et roulis, sans hauteur ni vitesse imposées.
 
 ## Ventilation et immersion
 
