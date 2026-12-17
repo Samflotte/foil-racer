@@ -112,7 +112,14 @@ export function createV3PilotController({
         burstIndex,
         energy,
         timeInStateSeconds,
-        startGlideSeconds
+        startGlideSeconds,
+        workModel: {
+          effectiveMassKg: configuration.pumpModel?.effectiveMassKg ?? massKg,
+          forwardSpeedMps: Math.max(0, Number(currentRider.speed) || 0),
+          strokeWorkJ: configuration.pumpModel?.strokeWorkJ ?? 120,
+          efficiency: configuration.pumpModel?.efficiency ?? 0.55,
+          maxDeltaSpeedMps: configuration.pumpModel?.maxDeltaSpeedMps ?? 0.32
+        }
       });
       body = applyPumpVelocityImpulse(body, currentRider.heading, stroke);
       energy = stroke.energyAfter;
