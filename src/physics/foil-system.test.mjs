@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRigidBody } from './rigid-body.mjs';
-import { evaluateFoilAssembly, evaluateFoilElement, velocityAtWorldPoint } from './foil-system.mjs';
+import { evaluateFoilAssembly, evaluateFoilAssemblyLocal, evaluateFoilElement, velocityAtWorldPoint } from './foil-system.mjs';
 import { vec3 } from './vector.mjs';
 
 const body = () => createRigidBody({
@@ -58,4 +58,20 @@ test('stabilisateur peut produire un moment de tangage distinct', () => {
   };
   const result = evaluateFoilAssembly({ body: body(), frontWing, stabilizer });
   assert.notEqual(result.torque.x, 0);
+});
+
+
+test('géométrie locale : orientation du corps transforme position et axes', () => {
+  const rotatedBody = createRigidBody({
+    massKg: 81, inertiaKgM2: { x: 10, y: 12, z: 8 },
+    orientation: { x: 0, y: Math.sin(Math.PI/4), z: 0, w: Math.cos(Math.PI/4) }
+  });
+  const localWing = {
+    ...frontWing, positionM: vec3(0, 0, -0.5),
+    chordAxis: vec3(0, 0, 1), spanAxis: vec3(1, 0, 0)
+  };
+  const result = evaluateFoilAssemblyLocal({ body: rotatedBody, frontWing: localWing });
+  assert.ok(Math.abs(result.elements[0].positionM.x + 0.5) < 1e-10);
+  assert.ok(Math.abs(result.elements[0].positionM.z) < 1e-10);
+  assert.ok(Math.abs(result.elements[0].kinematics.chordAxis.x - 1) < 1e-10);
 });
