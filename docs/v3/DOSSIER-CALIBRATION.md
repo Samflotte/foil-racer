@@ -7,11 +7,15 @@
 | Élément | Identification actuelle | État |
 |---|---|---|
 | Planche | Takoon Pump Carbon — version 80 cm | 80 × 39 × 3 cm ; 7 L ; masse constructeur 1,7 kg (sans pad/accessoires) |
-| Mât | Non renseigné | Marque, modèle, longueur et profil à identifier |
+| Mât | AXIS Power Carbon High Modulus — 820 mm | Carbone haut module monobloc ; compatibilité fuselages AXIS Red/Black ; résistance à la flexion annoncée +35 % vs mât aluminium AXIS 19 mm |
 | Fuselage | Non renseigné | Marque, modèle et longueur à identifier |
 | Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
 | Stabilisateur | Non renseigné | Marque, modèle et taille à identifier |
 | Poids équipé | Non renseigné | Pesée du rider avec équipement porté nécessaire |
+
+### Mât AXIS Power Carbon High Modulus — 820 mm
+
+Référence confirmée par l'utilisateur. AXIS décrit une construction monobloc en carbone haut module, un profil renforcé près de la platine et une connexion fuselage agrandie. Le fabricant annonce 35 % de résistance à la flexion supplémentaire par rapport à son mât aluminium de 19 mm. Compatibilité annoncée avec les fuselages AXIS Red et Black ; fixation au fuselage par deux vis M8 de 30 mm, montage en engageant d'abord le bord d'attaque puis en faisant pivoter le mât. Ces données ne donnent ni la masse réelle, ni les inerties, ni la rigidité torsionnelle chiffrée du mât : ces valeurs restent à mesurer ou à obtenir dans une fiche d'ingénierie. Source : [AXIS — Power Carbon High Modulus 820 mm](https://axisfoils.com/collections/all-surf/products/power-carbon-high-modulus-foil-mast-base-plate-82).
 
 ### Planche Takoon Pump Carbon — fiche constructeur
 
