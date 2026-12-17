@@ -7157,10 +7157,11 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _k = new THREE.Vector3
 // tiltOverride : penché du buste imposé (au ponton) ; hold : mains sur le bord de la planche tenue (au ponton).
 // run : { feet: {1: Vector3, -1: Vector3} } position de chaque pied (x, levée, z) pendant la course et le saut (2a4-2a5) ; hold.pts : mains [avant, arrière] en coordonnées du coureur, hold.w : 0 à 1.
 // turnArms : 0 à 1, bras grands ouverts du virage (1f) ; jumpGrab : 0 à 1, grab du saut (1f).
-function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, armExt = ext, balance = 0, grab = 0, run = null, turnArms = 0, jumpGrab = 0) {
+function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, armExt = ext, balance = 0, grab = 0, run = null, turnArms = 0, jumpGrab = 0, riderPose = null) {
   const P = riderParts, deck = boardParts.deckTop, G = CONFIG.gestes;
   const L1 = 0.44, L2 = 0.43;                        // mollet, cuisse
-  const bend = 0.22 + 0.95 * crouch;                 // angle du genou (radians) : de presque tendu à bien plié
+  let bend = 0.22 + 0.95 * crouch;                 // angle du genou (radians) : de presque tendu à bien plié
+  if (riderPose?.legs) bend = THREE.MathUtils.lerp(bend, (riderPose.legs.leftKnee + riderPose.legs.rightKnee) * 0.5, 0.32);
   const feet = { 1: G.piedAvant, [-1]: G.piedArriere };   // pied avant (gauche) et pied arrière : largeur des hanches
   const heel = G.talonArriere * ext;                 // le talon arrière se lève quand on se redresse (allège la planche)
   const hipsPts = [];
@@ -7187,7 +7188,7 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
   if (grab > 0) tilt = THREE.MathUtils.lerp(tilt, Math.max(tilt, G.grabBuste), grab);
   if (jumpGrab > 0) tilt = THREE.MathUtils.lerp(tilt, Math.max(tilt, G.sautBuste), jumpGrab);
   P.torso.position.copy(pelvis).add(new THREE.Vector3(0, 0.05, 0));
-  P.torso.rotation.set(tilt, G.rotationTronc * (flex - ext), lean * 0.5);
+  P.torso.rotation.set(tilt + (riderPose?.torso?.pitch || 0) * 0.28, G.rotationTronc * (flex - ext), lean * 0.5 + (riderPose?.torso?.roll || 0) * 0.32);
   const top = new THREE.Vector3(0, 0.445, 0).applyEuler(P.torso.rotation).add(P.torso.position);
   const neckTop = new THREE.Vector3(0, 0.09, 0.02).applyEuler(P.torso.rotation).add(top);
   placeLimb(P.neck, top.clone().add(new THREE.Vector3(0, -0.03, 0)), neckTop);
@@ -7199,7 +7200,9 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
   const S = G.balancierBras, A0 = G.brasGlisse, AF = G.brasFlexion, AE = G.brasExtension;
   const fl = Math.min(1, armFlex), ex = Math.pow(Math.max(0, Math.min(1, armExt)), G.tenueBras);
   const mixA = k => THREE.MathUtils.lerp(A0[k] + S * ((AF[k] - A0[k]) * fl + (AE[k] - A0[k]) * ex), G.brasVirage[k], turnArms);
-  const elev = mixA('elevation'), open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude'));
+  const poseShoulder = riderPose?.arms ? (riderPose.arms.leftShoulder + riderPose.arms.rightShoulder) * 0.5 : 0;
+  const poseElbow = riderPose?.arms ? (riderPose.arms.leftElbow + riderPose.arms.rightElbow) * 0.5 : 0;
+  const elev = mixA('elevation') + poseShoulder * 0.18, open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude') + poseElbow * 0.12);
   for (const arm of P.arms) {
     const sh = new THREE.Vector3(0.15 * arm.side, 0.37, 0).applyEuler(P.torso.rotation).add(P.torso.position);
     let elbow, hand;
@@ -11539,8 +11542,18 @@ function animateRacer(r, vis, dt) {
   let crouchG = THREE.MathUtils.lerp(crouch, Math.max(crouch, G.grabFlexion), r.grab);
   crouchG = THREE.MathUtils.lerp(crouchG, Math.max(crouchG, G.sautFlexion), jumpGrab);
   const turnArms = r.state === 'vol' ? Math.abs(r.turn) * (1 - jumpGrab) : 0;   // 1f : bras grands ouverts en virage
+  // Pose procédurale V3 : ajoute une micro-variation articulée sans remplacer les gestes historiques du jeu.
+  const riderPoseV3 = globalThis.FoilPhysics?.deriveRiderAnimationPose
+    ? globalThis.FoilPhysics.deriveRiderAnimationPose(r, {
+        pumpIntensity: Math.min(1, Math.abs(pumpWave)),
+        pumpPhase: (r.pumpAnim || 0) / (2 * Math.PI),
+        grab: Math.max(r.grab || 0, jumpGrab),
+        turn: r.turn,
+        airborne: r.state === 'vol' || r.jumpY > 0
+      })
+    : null;
   poseRider(THREE.MathUtils.clamp(crouchG, 0, 1), r.turn * mir, pumpWave, ext * r.pumpPower, undefined, undefined,
-            armFlex, armExt, r.state === 'vol' ? r.balance : 0, r.grab, null, turnArms, jumpGrab);
+            armFlex, armExt, r.state === 'vol' ? r.balance : 0, r.grab, null, turnArms, jumpGrab, riderPoseV3);
   P.rotation.y = 0; P.rotation.z = 0;
   if (r.state === 'arrive' && r.stateTime >= CONFIG.course.arrivee.glisse) {
     arrivalPose(r, P);
