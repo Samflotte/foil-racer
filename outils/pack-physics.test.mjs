@@ -14,6 +14,8 @@ test('le bundle physique est autonome et expose les modules V3 principaux', () =
   assert.equal(typeof api.evaluatePumpStroke, 'function');
   assert.equal(typeof api.evaluateFlightAssist, 'function');
   assert.equal(typeof api.gameRiderToRigidBody, 'function');
+  assert.equal(typeof context.globalThis.FoilRendering.createWaterOpticsMaterial, 'function');
+  assert.equal(typeof context.globalThis.FoilRendering.applyWaterOpticsToMesh, 'function');
   const body = api.createRigidBody({
     massKg: 81, inertiaKgM2: { x: 10, y: 12, z: 8 },
     velocity: api.vec3(0, 0, 4)
