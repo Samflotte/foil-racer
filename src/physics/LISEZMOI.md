@@ -16,7 +16,8 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale sans portance artificielle.
 - `mass-properties.mjs` : centre de masse et inerties combinées rider/planche/foil par théorème des axes parallèles ; masses de référence 75 + 3 + 3 kg.
 - `flight-assist.mjs` : assistance débutant/standard/expert par couples de rappel en tangage et roulis, sans hauteur ni vitesse imposées.
-- `rider-state-adapter.mjs` : conversion testée des champs de course V2 vers le corps rigide V3 et retour ; non activée dans le jeu tant que la calibration n'est pas validée.
+- `rider-state-adapter.mjs` : conversion des champs de course V2 vers le corps rigide V3 et retour.
+- `v3-pilot-controller.mjs` : contrôleur de transition à pas fixe, pilotage 6-DOF, pompage longitudinal et niveaux d'assistance ; désactivé par défaut, nécessite une géométrie et des inerties fournies.
 
 ## Ventilation et immersion
 
@@ -39,3 +40,7 @@ Les surfaces et dimensions géométriques reprennent les valeurs de référence 
 ```sh
 node --test src/physics/*.test.mjs
 ```
+
+## Contrôleur pilote de transition
+
+`createV3PilotController` regroupe l'adaptateur V2/V3, l'accumulateur à pas fixe, le solveur 6-DOF, les couples d'assistance et les impulsions de pompage. Il reste opt-in : `enable()` est obligatoire, et l'arrêt ou le reset ne modifie pas les autres systèmes de course. Le contrôleur exige des inerties, une aile avant et un champ d'eau explicites. Il ne doit pas être branché au gameplay public avant calibration des inerties, positions des surfaces, polaires, contacts de planche et validation navigateur.
