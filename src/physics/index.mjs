@@ -14,3 +14,4 @@ export * from './water-surface.mjs';
 export * from './water-contact.mjs';
 export * from './ventilation.mjs';
 export * from './foil-presets.mjs';
+export * from './pump-mechanics.mjs';
