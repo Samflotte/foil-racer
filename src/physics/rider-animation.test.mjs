@@ -43,3 +43,20 @@ test('les entrées extrêmes ne produisent pas de pose instable', () => {
 test('un état rider absent est refusé', () => {
   assert.throws(() => deriveRiderAnimationPose(null), TypeError);
 });
+
+test('la hauteur du foil au-dessus de l’eau ne déclenche pas un faux état aérien', () => {
+  const pose = deriveRiderAnimationPose(
+    { speed: 10, height: 0.8, jumpY: 0, heightVel: 0, boardPitch: 0, boardRoll: 0, state: 'glisse' },
+    { airborne: false }
+  );
+  assert.equal(pose.airborne, 0);
+  assert.equal(pose.landing, 0);
+});
+
+test('le vol en course donne une pose aérienne même sans hauteur de saut séparée', () => {
+  const pose = deriveRiderAnimationPose(
+    { speed: 12, height: 0.1, jumpY: 0, heightVel: 0, boardPitch: 0, boardRoll: 0, state: 'vol' },
+    { airborne: true }
+  );
+  assert.equal(pose.airborne, 1);
+});
