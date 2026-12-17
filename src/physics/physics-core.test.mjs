@@ -109,6 +109,7 @@ test('incidence positive déduite d’une corde inclinée', () => {
   });
   assert.ok(Math.abs(r.incidenceRad - a) < 1e-12);
   assert.ok(r.normal.y > 0);
+  assert.deepEqual(r.foilVelocityRelativeWater, vec3(0, Math.sin(a) * 0, 8));
 });
 test('vitesse relative eau/foil tient compte du courant', () => {
   const r = calculateRelativeWaterVelocity(vec3(0, 0, 8), vec3(0, 0, 1));
@@ -119,4 +120,17 @@ test('axes géométriques dégénérés rejetés', () => {
     foilVelocity: vec3(0, 0, 5), waterVelocity: vec3(),
     chordAxis: vec3(), spanAxis: vec3(1, 0, 0)
   }), /corde/);
+});
+
+import { requiredLiftCoefficient, requiredSpeedForLift } from './calibration.mjs';
+
+test('calibration : vitesse calculée équilibre le poids à CL donné', () => {
+  const speed = requiredSpeedForLift({ massKg: 81, areaM2: 1.7, liftCoefficient: .7 });
+  const cl = requiredLiftCoefficient({ massKg: 81, areaM2: 1.7, speedMps: speed });
+  assert.ok(Math.abs(cl - .7) < 1e-12);
+});
+test('calibration : rejette les paramètres physiques invalides', () => {
+  assert.throws(() => requiredSpeedForLift({
+    massKg: 81, areaM2: 1.7, liftCoefficient: 0
+  }), /CL positif/);
 });
