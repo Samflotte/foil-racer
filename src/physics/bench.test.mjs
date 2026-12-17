@@ -17,3 +17,32 @@ test('banc : à incidence identique, la grande surface demande moins de vitesse'
   }
   assert.equal(WING_REFERENCE.length, 4);
 });
+
+import { simulateVerticalResponse } from '../../outils/banc-physique-v3.mjs';
+
+test('banc vertical : sous la vitesse d’équilibre, la hauteur diminue', () => {
+  const result = simulateVerticalResponse({ areaCm2: 2080, speedMps: 2.8, angleDeg: 8 });
+  assert.ok(result.verticalAccelerationMps2 < 0);
+  assert.ok(result.finalHeightM < 0);
+  assert.equal(result.model, 'CONSTANT_SPEED_TOWED_VERTICAL_RESPONSE_NOT_FREE_FLIGHT');
+});
+
+test('banc vertical : au-dessus de l’équilibre, la hauteur augmente', () => {
+  const result = simulateVerticalResponse({ areaCm2: 2080, speedMps: 3.5, angleDeg: 8 });
+  assert.ok(result.verticalAccelerationMps2 > 0);
+  assert.ok(result.finalHeightM > 0);
+});
+
+test('banc vertical : décrochage réduit la portance dans la polaire provisoire', () => {
+  const attached = simulateVerticalResponse({ areaCm2: 2080, speedMps: 3.5, angleDeg: 8 });
+  const stalled = simulateVerticalResponse({ areaCm2: 2080, speedMps: 3.5, angleDeg: 24 });
+  assert.ok(stalled.stall > attached.stall);
+  assert.ok(stalled.liftN < attached.liftN);
+});
+
+test('banc vertical : n’impose aucune hauteur cible', () => {
+  const result = simulateVerticalResponse({
+    areaCm2: 2080, speedMps: 3.5, angleDeg: 8, initialHeightM: 1.2
+  });
+  assert.notEqual(result.finalHeightM, 1.2);
+});
