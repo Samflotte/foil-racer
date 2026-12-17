@@ -139,3 +139,26 @@ export function updateWaterOpticsMaterial(material, {
   }
   return material;
 }
+
+/** Remplace le matériau d'un maillage d'eau existant sans modifier sa géométrie. */
+export function applyWaterOpticsToMesh(THREE, mesh, options = {}) {
+  if (!mesh?.isMesh || !mesh.userData) throw new TypeError('Maillage Three.js requis');
+  if (mesh.userData.foilRacerOriginalMaterial === undefined) {
+    mesh.userData.foilRacerOriginalMaterial = mesh.material;
+  }
+  const material = createWaterOpticsMaterial(THREE, options);
+  mesh.material = material;
+  mesh.userData.foilRacerWaterMaterial = material;
+  return material;
+}
+
+/** Restaure le matériau d'origine, utile pour désactiver le rendu V3 sans perdre la scène V2. */
+export function restoreWaterMeshMaterial(mesh) {
+  if (!mesh?.userData || mesh.userData.foilRacerOriginalMaterial === undefined) {
+    return false;
+  }
+  mesh.material = mesh.userData.foilRacerOriginalMaterial;
+  delete mesh.userData.foilRacerOriginalMaterial;
+  delete mesh.userData.foilRacerWaterMaterial;
+  return true;
+}
