@@ -31,8 +31,9 @@ const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?
 for (const motif of interdits) {
   if (motif.test(sortie)) throw new Error('Ressource externe trouvée (' + motif + ') : le jeu doit fonctionner hors ligne');
 }
+
 // Vérifie la syntaxe de chaque script embarqué avant d'écrire le fichier final.
-const scripts = [...sortie.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...sortie.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 if (!scripts.length) throw new Error('Aucun script JavaScript trouvé dans le HTML assemblé');
 scripts.forEach((match, index) => new Script(match[1], { filename: 'index.html:inline-script-' + index }));
 
