@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRigidBody } from './rigid-body.mjs';
+import { evaluateFoilAssembly, evaluateFoilElement, velocityAtWorldPoint } from './foil-system.mjs';
+import { vec3 } from './vector.mjs';
+
+const body = () => createRigidBody({
+  massKg: 81, inertiaKgM2: { x: 10, y: 12, z: 8 },
+  velocity: vec3(0, 0, 4)
+});
+const frontWing = {
+  name: 'front-wing',
+  positionM: vec3(0, 0, 0),
+  chordAxis: vec3(0, -Math.sin(8*Math.PI/180), Math.cos(8*Math.PI/180)),
+  spanAxis: vec3(1, 0, 0),
+  areaM2: 0.208,
+  immersion: 1
+};
+
+test('vitesse locale inclut la vitesse tangentielle omega × r', () => {
+  const b = body();
+  b.angularVelocity = vec3(0, 1, 0);
+  const v = velocityAtWorldPoint(b, vec3(1, 0, 0));
+  assert.deepEqual(v, vec3(0, 0, 3));
+});
+
+test('élément porteur : incidence, portance et traînée sont évaluées', () => {
+  const result = evaluateFoilElement({ body: body(), element: frontWing });
+  assert.ok(result.kinematics.incidenceRad > 0);
+  assert.ok(result.lift > 0);
+  assert.ok(result.drag > 0);
+  assert.ok(result.force.y > 0);
+});
+
+test('ensemble : poids, aile avant et stabilisateur ont des contributions séparées', () => {
+  const stabilizer = {
+    ...frontWing, name: 'stabilizer', areaM2: 0.04,
+    positionM: vec3(0, 0, -0.6)
+  };
+  const result = evaluateFoilAssembly({
+    body: body(), frontWing, stabilizer,
+    dragSurfaces: [{
+      name: 'mast', positionM: vec3(0, -0.2, 0),
+      projectedAreaM2: 0.012, dragCoefficient: 1.1
+    }]
+  });
+  assert.equal(result.elements.length, 3);
+  assert.equal(result.contributions, 4);
+  assert.ok(result.weight.y < 0);
+  assert.ok(Number.isFinite(result.torque.y));
+});
+
+test('stabilisateur peut produire un moment de tangage distinct', () => {
+  const stabilizer = {
+    ...frontWing, name: 'stabilizer', areaM2: 0.05,
+    positionM: vec3(0, 0, -0.5),
+    chordAxis: vec3(0, Math.sin(4*Math.PI/180), Math.cos(4*Math.PI/180))
+  };
+  const result = evaluateFoilAssembly({ body: body(), frontWing, stabilizer });
+  assert.notEqual(result.torque.x, 0);
+});
