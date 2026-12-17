@@ -171,11 +171,15 @@
       "notes": "No verified mass, detailed section geometry, elastic modulus or torsional stiffness found in the cited manufacturer page; do not infer these values."
     },
     "fuselage": {
-      "manufacturer": null,
-      "model": null,
-      "lengthMm": null,
-      "material": null,
-      "status": "user_reference_missing"
+      "manufacturer": "AXIS",
+      "model": "Red Crazyshort Advance",
+      "lengthMm": 580,
+      "mastPositionAdvanceMm": 40,
+      "material": "anodized aluminium (AXIS Red fuselage range)",
+      "compatibility": "Red connection system; manufacturer compatibility list includes AXIS PNG 1310",
+      "status": "user_identification_and_manufacturer_data",
+      "source": "https://axisfoils.com/collections/red-fuselages/products/red-crazyshort-advance-fuselage",
+      "notes": "Le mât est positionné 40 mm plus en avant que sur le fuselage Red standard correspondant ; la longueur effective derrière le mât augmente de 40 mm. La longueur physique annoncée est 580 mm. Masse et géométrie détaillée restent à mesurer ou obtenir."
     },
     "stabilizer": {
       "manufacturer": null,
