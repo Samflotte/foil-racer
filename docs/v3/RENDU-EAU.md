@@ -53,3 +53,8 @@ Le shader V3 actuel ne prétend pas fournir une réflexion d’environnement com
 Le shader de course V2 actif utilise maintenant une troisième échelle de bruit dans le masque de mousse des vagues à mousse et dans celui des sillages. Cette variation fine, légèrement animée et décalée en diagonale, casse les aplats trop réguliers et donne des bords plus irréguliers aux filaments blancs. Elle ne modifie ni la hauteur des vagues, ni leur vitesse, ni les calculs de portance et de glisse.
 
 Les deux nouveaux échantillonnages sont placés dans les branches shader déjà conditionnées par la présence de mousse ou de sillage. Leur coût doit néanmoins être contrôlé sur les profils Beau et mobiles lors des essais GPU. Le matériau optique expérimental V3 reste distinct et non activé.
+
+
+## Mousse — transition de détail selon la distance
+
+Les échantillons de bruit haute fréquence des crêtes et sillages sont maintenant réservés aux distances inférieures à 150 m, avec une atténuation progressive entre 70 et 150 m. Au-delà, le masque revient à ses deux échelles de bruit de base, dont les poids sont renormalisés. Cela évite les filaments trop fins et scintillants à l'horizon et supprime une lecture de texture par masque dans cette zone. La forme de la houle, les sillages physiques et la simulation ne sont pas modifiés. Le coût et la stabilité visuelle restent à mesurer sur navigateur et GPU réels.
