@@ -9,3 +9,4 @@ export * from './calibration.mjs';
 export * from './foil-system.mjs';
 export * from './quaternion.mjs';
 export * from './flight-step.mjs';
+export * from './immersion.mjs';
