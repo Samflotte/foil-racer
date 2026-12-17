@@ -51,7 +51,8 @@ export function createV3PilotController({
       density,
       gravity,
       waterContactSamples: configuration.waterContactSamples ?? [],
-      assist: { level: assistance }
+      assist: { level: assistance },
+      dt
     });
     body = result.body;
     const waterHeightM = waterField.heightAt(body.position.x, body.position.z, timeSeconds);
