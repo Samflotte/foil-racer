@@ -17,6 +17,10 @@ Conserver l'identité marine, lumineuse et sportive de Foil Racer, avec une pré
 
 Préserver le shader V2 comme point de départ. Améliorer par étapes rides, vagues, reflets, profondeur, mousse, sillages, remous et projections. Les effets doivent correspondre aux contacts et accélérations réels. La surface utilisée par la physique et celle affichée doivent partager les mêmes paramètres et le même temps.
 
+## Eau — premier matériau optique V3
+
+Un matériau WebGL autonome est disponible dans `src/rendering/water-optics.mjs` : Fresnel, reflets solaires, variations de normales, profondeur colorée et mousse procédurale, avec trois profils de qualité. Il est inclus dans le bundle HTML hors ligne sous `FoilRendering` et peut remplacer/rétablir réversiblement le matériau d'un maillage d'eau existant. Son application à la surface de course et sa validation visuelle GPU restent à faire ; le shader V2 demeure le rendu actif tant que cette étape n'est pas validée.
+
 ## Environnements, lumière et caméra
 
 Préserver lac de montagne, port d'Annecy et lagon de Bora Bora. Améliorer lumière, atmosphère, relief, végétation, rivages, pontons et profondeur avant de créer de nouveaux lieux. Conserver la caméra V2 derrière le rider comme vue principale ; améliorer anticipation des virages, cadrage des sauts et sensation de vitesse. Une vue éloignée est secondaire.
