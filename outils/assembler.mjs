@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildPhysicsBundle } from './pack-physics.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const etape = process.argv[2] ?? '0';
@@ -22,6 +23,16 @@ if (/<\/script/i.test(three)) {
 }
 
 let sortie = jeu.replace(REPERE, () => `<script>\n${three}\n</script>`);
+
+// Le noyau V3 est empaqueté en script classique : aucun import réseau, y compris en file://.
+const REPERE_PHYSICS = '<!-- INSERER_PHYSICS_V3 -->';
+if (sortie.split(REPERE_PHYSICS).length !== 2) {
+  throw new Error(`Le repère ${REPERE_PHYSICS} doit apparaître une seule fois dans src/jeu.html`);
+}
+const physics = buildPhysicsBundle(racine);
+if (/<\\/script/i.test(physics)) throw new Error('Le bundle physique contient une fermeture de script');
+sortie = sortie.replace(REPERE_PHYSICS, () => `<script>\\n${physics}\\n</script>`);
+
 
 // v2-38 : l'image de l'accueil peint (src/accueil-fond.jpg) est rangée dans le fichier, pour marcher sans internet.
 const REPERE_IMAGE = '%%IMAGE_ACCUEIL%%';
