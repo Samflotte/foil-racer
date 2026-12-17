@@ -71,3 +71,20 @@ test('reset restaure l’état et disable arrête le calcul', () => {
 test('la configuration physique manquante est refusée', () => {
   assert.throws(() => createV3PilotController({ rider, configuration: {}, waterField }), TypeError);
 });
+
+test('les commandes d’assiette sont bornées et restent finies', () => {
+  const controller = createV3PilotController({ rider, configuration, waterField });
+  assert.deepEqual(controller.setAttitudeTargets({ pitchRad: 2, rollRad: -2 }), {
+    pitchRad: 0.45, rollRad: -0.65
+  });
+  assert.throws(() => controller.setAttitudeTargets({ pitchRad: NaN }), TypeError);
+});
+
+test('un instantané externe ne peut pas modifier le corps interne', () => {
+  const controller = createV3PilotController({ rider, configuration, waterField });
+  const snapshot = controller.state;
+  snapshot.body.position.x = 999;
+  snapshot.body.orientation.w = 0;
+  assert.notEqual(controller.state.body.position.x, 999);
+  assert.notEqual(controller.state.body.orientation.w, 0);
+});
