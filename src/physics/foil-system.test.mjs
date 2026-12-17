@@ -77,3 +77,33 @@ test('géométrie locale : orientation du corps transforme position et axes', ()
   const result = evaluateFoilAssemblyLocal({ body: rotatedBody, frontWing: localWing });
   assert.ok(Number.isFinite(result.elements[0].kinematics.incidenceRad));
 });
+
+test('ventilation progressive réduit la portance près de la surface sans doubler l’immersion', () => {
+  const a = 8 * Math.PI / 180;
+  const fastBody = createRigidBody({
+    massKg: 81, inertiaKgM2: { x: 10, y: 12, z: 8 },
+    velocity: vec3(0, 0, 8)
+  });
+  const wing = {
+    ...frontWing,
+    positionM: vec3(0, -0.04, 0),
+    chordM: 0.4, spanM: 0.8,
+    ventilation: {
+      onsetDepthM: 0.025, recoveryDepthM: 0.14,
+      speedStartMps: 4, speedFullMps: 10,
+      incidenceStartRad: 4 * Math.PI / 180,
+      incidenceFullRad: 14 * Math.PI / 180,
+      maxSeverity: 0.68
+    }
+  };
+  const vented = evaluateFoilElement({
+    body: fastBody, element: wing, surfaceHeightAt: () => 0
+  });
+  const clean = evaluateFoilElement({
+    body: fastBody, element: { ...wing, ventilation: undefined },
+    surfaceHeightAt: () => 0
+  });
+  assert.ok(vented.ventilation.severity > 0);
+  assert.ok(vented.lift < clean.lift);
+  assert.equal(vented.immersionDetails.wetFraction, clean.immersionDetails.wetFraction);
+});
