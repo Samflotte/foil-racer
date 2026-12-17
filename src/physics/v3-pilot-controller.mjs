@@ -34,7 +34,7 @@ export function createV3PilotController({
   });
   const stepper = createFixedStepper({ stepSeconds, maxSubSteps });
   let energy = Number.isFinite(rider.energy) ? Math.max(0, Math.min(1, rider.energy)) : 1;
-  let lastPumpTime = -Infinity;
+  let lastPumpTime = -1e9;
   let burstIndex = 0;
   let timeSeconds = 0;
   let enabled = false;
