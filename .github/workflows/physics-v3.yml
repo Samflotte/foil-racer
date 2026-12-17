@@ -6,6 +6,10 @@ on:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "src/rendering/**"
+      - "docs/v3/RENDU-EAU.md"
+      - "src/rendering/**"
+      - "docs/v3/RENDU-EAU.md"
       - "src/jeu.html"
       - "outils/assembler.mjs"
       - "outils/pack-physics.mjs"
