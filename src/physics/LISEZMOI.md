@@ -13,6 +13,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `water-surface.mjs` : champ de vagues linéaires, pente et vitesses orbitales.
 - `water-contact.mjs` : flottabilité et traînée de volumes explicitement définis.
 - `fixed-step.mjs` : accumulateur à pas fixe et mesure du temps non simulé.
+- `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale sans portance artificielle.
 
 ## Ventilation et immersion
 
