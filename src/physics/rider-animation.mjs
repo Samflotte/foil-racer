@@ -24,11 +24,12 @@ export function deriveRiderAnimationPose(rider, motion = {}) {
   const pitch = clamp(finite(rider.boardPitch), -0.7, 0.7);
   const roll = clamp(finite(rider.boardRoll), -0.8, 0.8);
   const height = Math.max(0, finite(rider.height) + finite(rider.jumpY));
+  const airHeight = Math.max(0, finite(motion.airHeight, finite(rider.jumpY)));
   const heightVel = finite(rider.heightVel);
   const pump = smooth(finite(motion.pumpIntensity));
   const phase = ((finite(motion.pumpPhase) % 1) + 1) % 1;
   const grab = smooth(finite(motion.grab));
-  const airborne = rider.state === 'saut' || rider.state === 'vol' || rider.state === 'air' || rider.state === 'jump' || motion.airborne === true;
+  const airborne = motion.airborne === true || (motion.airborne !== false && (rider.state === 'saut' || rider.state === 'vol' || rider.state === 'air' || rider.state === 'jump' || height > 0.16));
   const landing = (rider.state === 'atterrissage' || (airborne && heightVel < 0))
     ? smooth((0.24 - height) / 0.24) * smooth((-heightVel + 0.4) / 0.8)
     : 0;
@@ -36,7 +37,7 @@ export function deriveRiderAnimationPose(rider, motion = {}) {
   const wave = Math.sin(phase * Math.PI * 2);
   const compression = pumping * Math.max(0, wave);
   const extension = pumping * Math.max(0, -wave);
-  const airWeight = airborne ? smooth(height / 0.55) : 0;
+  const airWeight = airborne ? (rider.state === 'vol' ? 1 : smooth(airHeight / 0.55)) : 0;
 
   return {
     weight: 1,
