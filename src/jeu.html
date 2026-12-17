@@ -344,6 +344,22 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
 @keyframes tourne-tel { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
 #saisie input { width: 12em; font: 700 20px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 6px 10px; border-radius: 8px; border: 0; color: #0b2a3a; }
 #saisie button { font: 800 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 7px 16px; border-radius: 8px; border: 0; background: #7ff3e6; color: #082c44; }
+
+  /* V3 — étalonnage visuel léger : profondeur d'image sans post-traitement coûteux. */
+  #scene { filter: saturate(1.075) contrast(1.035) brightness(1.012); }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 68% 14%, rgba(255, 226, 184, .075), transparent 38%),
+      radial-gradient(ellipse at 50% 54%, transparent 48%, rgba(2, 13, 25, .19) 100%),
+      linear-gradient(180deg, rgba(8, 28, 42, .035), transparent 20%, transparent 76%, rgba(2, 20, 31, .10));
+  }
+  .hud { z-index: 2; }
+  #ecran { z-index: 6; }
+  .carte { box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+  #titre h1 { text-shadow: 0 3px 24px rgba(30, 225, 222, .22); }
+  #vitesse { text-shadow: 0 3px 24px rgba(127, 243, 230, .18); }
+
 </style>
 </head>
 <body>
@@ -5092,7 +5108,7 @@ function updateRaceHud(chrono) {
 /* =====================================================================
    7. DÉCOR        (ciel, soleil, eau, planche, foil, personnage, écume ; étape 2 : le vrai lagon)
    ===================================================================== */
-let renderer, scene, camera, sky, water, board, sunLight, skyFill;
+let renderer, scene, camera, sky, water, board, sunLight, skyFill, rimLight;
 let envTarget, envCamera, envScene, pmrem;
 const sunDir = new THREE.Vector3();
 // v2-28 : direction d'où vient la lumière (coureurs, fond de l'eau). Le jour, c'est le soleil ; au crépuscule le soleil est
@@ -9076,6 +9092,11 @@ function createScene() {
   sunLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
   sunLight.position.copy(sunDir).multiplyScalar(50);
   scene.add(sunLight);
+  // V3 : lumière de contour froide et douce pour mieux détacher rider et foil du décor.
+  // Elle reste volontairement sans ombre dynamique pour préserver les performances mobiles.
+  rimLight = new THREE.DirectionalLight(0x9fe8f2, 0.38);
+  rimLight.position.set(-32, 18, -26);
+  scene.add(rimLight);
   // v2-16 : lumière douce du ciel, éteinte le jour (présente dès le départ pour que les dessins soient préparés une seule fois).
   skyFill = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
   skyFill.layers.enable(REFLET);
