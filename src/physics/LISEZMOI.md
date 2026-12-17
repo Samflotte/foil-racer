@@ -14,7 +14,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `rigid-body.mjs` : état 3D, intégration semi-implicite, inertie diagonale dans le repère corps et terme gyroscopique.
 - `forces.mjs` : somme des forces et calcul des moments par produit vectoriel au point d'application.
 - `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation de tout le temps non simulé.
-- `aerofoil.test.mjs` et `physics-core.test.mjs` : tests Node.js avec `node:test`.
+- `immersion.test.mjs`, `flight-step.test.mjs`, `foil-system.test.mjs`, `aerofoil.test.mjs` et `physics-core.test.mjs` : tests Node.js avec `node:test`.
 
 ## Conventions physiques
 
@@ -28,7 +28,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 
 ## Limites importantes
 
-Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pas de vol libre est maintenant disponible : il fait évoluer vitesse, position, orientation et rotation sous l’effet des forces calculées. Un premier échantillonnage spatial d'immersion est disponible : si une fonction `surfaceHeightAt(x, z)` est fournie et que l'élément décrit sa corde et son envergure, la fraction mouillée est calculée sur une grille de points avec transition progressive. Il reste un prototype : l'eau est décrite par une fonction de hauteur, sans pression hydrostatique, ventilation, cavitation ni couplage dynamique à la houle. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
+Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pas de vol libre est maintenant disponible : il fait évoluer vitesse, position, orientation et rotation sous l’effet des forces calculées. Un premier échantillonnage spatial d'immersion est disponible : si une fonction `surfaceHeightAt(x, z)` est fournie et que l'élément décrit sa corde et son envergure, la fraction mouillée est calculée sur une grille de points avec transition progressive. Il reste un prototype : l'eau est décrite par une fonction de hauteur, sans pression hydrostatique, ventilation, cavitation ni couplage dynamique à la houle. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. Sans fonction de surface d'eau ou sans dimensions géométriques de l'élément, l'immersion reste un facteur scalaire explicite.
 
 L'intégrateur semi-implicite reste une approximation à pas fixe court. Le tenseur est encore limité à ses trois moments principaux (pas de produits d'inertie), et l'intégration angulaire devra être validée sur des rotations couplées et des scénarios de conservation avant le vol libre.
 
