@@ -34,7 +34,8 @@ export function evaluatePumpStroke({
   energy,
   timeInStateSeconds = 0,
   startGlideSeconds = 0,
-  parameters = {}
+  parameters = {},
+  workModel = null
 }) {
   const p = { ...DEFAULT_PUMP_PARAMETERS, ...parameters };
   if (![intervalSeconds, burstIndex, energy, timeInStateSeconds, startGlideSeconds].every(Number.isFinite)) {
@@ -69,13 +70,30 @@ export function evaluatePumpStroke({
 
   const fatigueT = clamp(energy / p.seuilJambesLourdes, 0, 1);
   const legStrength = p.forceJambesLourdes + (1 - p.forceJambesLourdes) * smoothstep(fatigueT);
-  const deltaSpeedMps = push * legStrength;
+  let deltaSpeedMps = push * legStrength;
+  let mechanicalWorkJ = null;
+  let transferredWorkJ = null;
+  if (workModel) {
+    const { effectiveMassKg, forwardSpeedMps, strokeWorkJ = 120, efficiency = 0.55, maxDeltaSpeedMps = 0.32 } = workModel;
+    if (![effectiveMassKg, forwardSpeedMps, strokeWorkJ, efficiency, maxDeltaSpeedMps].every(Number.isFinite) ||
+        effectiveMassKg <= 0 || forwardSpeedMps < 0 || strokeWorkJ < 0 || efficiency < 0 || efficiency > 1 || maxDeltaSpeedMps <= 0) {
+      throw new RangeError('Modèle de travail mécanique invalide');
+    }
+    const effortRatio = clamp(push / (p.pousseeCoup * p.perfectBonus), 0, 1);
+    mechanicalWorkJ = strokeWorkJ * effortRatio;
+    transferredWorkJ = mechanicalWorkJ * efficiency;
+    const workBasedDelta = Math.sqrt(forwardSpeedMps ** 2 + 2 * transferredWorkJ / effectiveMassKg) - forwardSpeedMps;
+    deltaSpeedMps = Math.min(maxDeltaSpeedMps, Math.max(0, workBasedDelta));
+  }
   return {
     burst,
     rhythm,
     perfect,
     legStrength,
     deltaSpeedMps,
+    mechanicalWorkJ,
+    transferredWorkJ,
+    model: workModel ? 'work-based-provisional' : 'legacy-tuning',
     energyCost,
     energyAfter: Math.max(0, energy - energyCost)
   };
