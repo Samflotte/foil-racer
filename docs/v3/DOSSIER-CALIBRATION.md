@@ -9,13 +9,13 @@
 | Planche | Takoon Pump Carbon — version 80 cm | 80 × 39 × 3 cm ; 7 L ; masse constructeur 1,7 kg (sans pad/accessoires) |
 | Mât | AXIS Power Carbon High Modulus — 820 mm | Carbone haut module monobloc ; compatibilité fuselages AXIS Red/Black ; résistance à la flexion annoncée +35 % vs mât aluminium AXIS 19 mm |
 | Fuselage | AXIS Red Crazyshort Advance | 580 mm ; position du mât avancée de 40 mm ; masse et géométrie détaillée à obtenir/mesurer |
-| Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
-| Stabilisateur | AXIS Skinny 358/30 | Envergure 358 mm ; corde 30 mm ; surface publiée 86,32 cm² ; AR 14,88 |
+| Ailes avant | PNG 1310 ; Fireball 1350 ; Takoon Pump 1700 ; Fireball 1160 | Attention : plusieurs standards de fixation, non interchangeables |
+| Stabilisateur | AXIS Skinny 358/30 | Modèle très performant ; recommandé aux pratiquants avancés |
 | Poids équipé | Non renseigné | Pesée du rider avec équipement porté nécessaire |
 
 ### Fuselage AXIS Red Crazyshort Advance — 580 mm
 
-Référence identifiée par l'utilisateur et confirmée sur la fiche constructeur AXIS. Il s'agit de la version Red Advance en longueur Crazyshort, annoncée à 580 mm. La configuration Advance déplace le mât de 40 mm vers l'aile avant par rapport au fuselage Red standard ; AXIS précise que la longueur effective derrière le mât augmente donc de 40 mm. La liste de compatibilité de la fiche inclut notamment la PNG 1310. La masse réelle, les inerties et la géométrie détaillée restent à mesurer ou à obtenir auprès du fabricant : elles ne sont pas déduites de la seule longueur nominale. Source : [AXIS — Red Crazyshort Advance Fuselage](https://axisfoils.com/collections/red-fuselages/products/red-crazyshort-advance-fuselage).
+Référence identifiée par l'utilisateur et confirmée sur la fiche constructeur AXIS. Il s'agit de la version Red Advance en longueur Crazyshort, annoncée à 580 mm. La configuration Advance déplace le mât de 40 mm vers l'aile avant par rapport au fuselage Red standard ; AXIS précise que la longueur effective derrière le mât augmente donc de 40 mm. La PNG 1310 d'origine est une aile Red compatible. En revanche, les Fireball 1350 et 1160 appartiennent à la plateforme Black actuelle : elles ne se montent pas sur ce fuselage Red. AXIS précise que les ailes avant doivent correspondre à la plateforme du fuselage, même si les mâts et stabilisateurs arrière sont compatibles entre Red et Black. La masse et la géométrie détaillée restent à mesurer ou obtenir. Source : [AXIS — FAQ compatibilité Red/Black](https://axisfoils.com/pages/faq). Source : [AXIS — Red Crazyshort Advance Fuselage](https://axisfoils.com/collections/red-fuselages/products/red-crazyshort-advance-fuselage).
 
 ### Mât AXIS Power Carbon High Modulus — 820 mm
 
@@ -34,7 +34,7 @@ Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La versi
 
 ### Stabilisateur arrière AXIS Skinny 358/30
 
-Référence confirmée par l'utilisateur : **AXIS Skinny 358/30**. Les dimensions catalogue disponibles indiquent une envergure de 358 mm, une corde nominale de 30 mm, une surface de 86,32 cm² et un allongement de 14,88. Il s'agit d'un stabilisateur étroit et orienté faible traînée ; AXIS le destine notamment aux pratiquants avancés en pumping et downwind. La masse réelle, le profil détaillé, l'incidence de montage et les polaires propres ne sont pas établis par ces dimensions et restent à obtenir ou mesurer. Sources : [AXIS — Skinny 358/30](https://axisfoils.com/products/skinny-358-30-carbon-rear-hydrofoil-wing) ; [AXIS — guide de choix des ailes](https://axisfoils.com/pages/foil-size-and-setup-guide).
+Référence confirmée par l'utilisateur : **AXIS Skinny 358/30**. Le 358/30 est un stabilisateur très étroit, conçu pour réduire la traînée. AXIS le réserve aux pratiquants très avancés en downwind et pump. Pour un rider qui débute le pumping avec la Fireball 1350, AXIS recommande plutôt la Skinny 362/50 pendant les 20 à 30 premières sessions, avant de passer à plus fin. Ne pas inventer sa surface ou son allongement à partir du seul marquage 358/30. Sources : [AXIS — FAQ](https://axisfoils.com/pages/faq) ; [AXIS — présentation des Skinny 358](https://axisfoils.com/blogs/news/awsi-2024-boards-and-components).
 
 ### Vérification des ailes par les fabricants
 
@@ -45,15 +45,13 @@ Référence confirmée par l'utilisateur : **AXIS Skinny 358/30**. Les dimension
 
 Sources fabricant : [AXIS — Fireball 1160/1250/1350](https://axisfoils.com/blogs/news/fireball-1160-1250-1350) ; [Takoon — Foil Pump Carbon](https://takoon.com/en-eu/products/foil-pump-carbon).
 
-## Données de référence retrouvées dans le dépôt
+## Évaluation rapide du montage
 
-| Élément | Valeur de référence | Statut |
-|---|---:|---|
-| Rider | 75 kg | Hypothèse de référence, à mesurer pour le test |
-| Planche | 3 kg | Estimation |
-| Foil complet | 3 kg | Estimation |
-| Ensemble | 81 kg | Total nominal, pas une pesée |
-| Eau de mer | 1 025 kg/m³ | Valeur de référence, à confirmer selon le site |
+Le montage est orienté performance : mât carbone haut module de 820 mm, fuselage Red Advance court et stabilisateur Skinny 358/30. Le 358/30 est un choix exigeant, pas un stabilisateur d'apprentissage.
+
+**Point bloquant :** le fuselage Red Crazyshort Advance ne reçoit pas les Fireball 1350 et 1160 de la plateforme Black. La PNG 1310 d'origine est le choix AXIS Red identifié comme compatible. Le Takoon Pump 1700 est d'une autre marque : sa compatibilité mécanique avec ce fuselage n'est pas établie. Ne pas simuler ces combinaisons comme matériel réellement interchangeable.
+
+La planche Takoon 80 est une planche compacte et réactive ; Takoon la recommande jusqu'à environ 85 kg. Le poids équipé du rider reste donc une donnée importante pour évaluer le choix.
 
 ### Ailes avant — dimensions consignées
 
@@ -64,7 +62,7 @@ Sources fabricant : [AXIS — Fireball 1160/1250/1350](https://axisfoils.com/blo
 | Polyvalente 1700 | Takoon Pump 1700 | 1 700 cm² | 1 330 mm | 10,4 |
 | Fusée 1000 | Axis Fireball 1160 | 996 cm² | 1 160 mm | 13,5 |
 
-Attention : la source interne signale pour la PNG 1310 une surface projetée de 2 011 cm² et une surface annoncée/réelle de 2 080 cm². Il faut vérifier la fiche fabricant et retenir une convention unique. Les références et chiffres ci-dessus sont des données catalogue consignées dans `recherche/AILES.md`, pas des mesures des exemplaires physiques.
+Attention : la source interne signale pour la PNG 1310 une surface projetée de 2 011 cm² et une surface annoncée/réelle de 2 080 cm². Il faut vérifier la fiche fabricant et retenir une convention unique. Les références et chiffres ci-dessus sont des données catalogue, pas des mesures des exemplaires physiques. Les ailes avant Red et Black ne sont pas interchangeables.
 
 ## Feuille de collecte
 
