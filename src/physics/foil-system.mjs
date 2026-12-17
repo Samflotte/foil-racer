@@ -2,6 +2,7 @@ import { calculateFoilForces, calculateWeight } from './aerofoil.mjs';
 import { deriveFoilKinematics } from './foil-kinematics.mjs';
 import { add, cross, length, scale, subtract, vec3 } from './vector.mjs';
 import { rotateVector } from './quaternion.mjs';
+import { sampleFoilImmersion } from './immersion.mjs';
 
 /** Vitesse locale d'un point d'un corps rigide : v + omega × r. */
 export function velocityAtWorldPoint(body, pointM) {
@@ -14,7 +15,7 @@ export function velocityAtWorldPoint(body, pointM) {
  * Axes et position sont déjà exprimés dans le référentiel monde.
  * L'orientation du corps doit donc être appliquée par l'appelant.
  */
-export function evaluateFoilElement({ body, element, waterVelocity = vec3(), density }) {
+export function evaluateFoilElement({ body, element, waterVelocity = vec3(), density, surfaceHeightAt }) {
   const pointVelocity = velocityAtWorldPoint(body, element.positionM);
   const kinematics = deriveFoilKinematics({
     foilVelocity: pointVelocity,
@@ -22,13 +23,27 @@ export function evaluateFoilElement({ body, element, waterVelocity = vec3(), den
     chordAxis: element.chordAxis,
     spanAxis: element.spanAxis
   });
+  const immersionDetails = surfaceHeightAt && element.chordM > 0 && element.spanM > 0
+    ? sampleFoilImmersion({
+      positionM: element.positionM,
+      chordAxis: element.chordAxis,
+      spanAxis: element.spanAxis,
+      chordM: element.chordM,
+      spanM: element.spanM,
+      surfaceHeightAt,
+      chordSamples: element.chordSamples ?? 3,
+      spanSamples: element.spanSamples ?? 7,
+      transitionDepthM: element.immersionTransitionDepthM ?? 0.035
+    })
+    : null;
+  const immersion = immersionDetails?.wetFraction ?? element.immersion ?? 1;
   const result = calculateFoilForces({
     velocity: kinematics.foilVelocityRelativeWater,
     normal: kinematics.normal,
     areaM2: element.areaM2,
     angleRad: kinematics.incidenceRad,
     density: density ?? element.density,
-    immersion: element.immersion ?? 1,
+    immersion,
     polar: element.polar
   });
   return {
@@ -36,6 +51,7 @@ export function evaluateFoilElement({ body, element, waterVelocity = vec3(), den
     positionM: { ...element.positionM },
     pointVelocity,
     kinematics,
+    immersionDetails,
     ...result
   };
 }
@@ -69,7 +85,8 @@ export function evaluateFoilAssembly({
   dragSurfaces = [],
   waterVelocity = vec3(),
   density = 1025,
-  gravity = 9.80665
+  gravity = 9.80665,
+  surfaceHeightAt
 }) {
   const elements = [];
   const total = { force: vec3(), torque: vec3(), contributions: 0 };
@@ -80,7 +97,7 @@ export function evaluateFoilAssembly({
   };
 
   for (const element of [frontWing, stabilizer].filter(Boolean)) {
-    const result = evaluateFoilElement({ body, element, waterVelocity, density });
+    const result = evaluateFoilElement({ body, element, waterVelocity, density, surfaceHeightAt });
     elements.push(result);
     addAt(result.force, element.positionM);
   }
@@ -127,7 +144,8 @@ export function evaluateFoilAssemblyLocal({
   dragSurfaces = [],
   waterVelocity = vec3(),
   density = 1025,
-  gravity = 9.80665
+  gravity = 9.80665,
+  surfaceHeightAt
 }) {
   const worldBody = body;
   const toWorldDrag = surface => ({
@@ -141,6 +159,7 @@ export function evaluateFoilAssemblyLocal({
     dragSurfaces: dragSurfaces.map(toWorldDrag),
     waterVelocity,
     density,
-    gravity
+    gravity,
+    surfaceHeightAt
   });
 }
