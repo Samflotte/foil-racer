@@ -6,12 +6,16 @@ on:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "outils/banc-physique-v3.mjs"
+      - "docs/v3/BANC-PHYSIQUE.md"
       - ".github/workflows/physics-v3.yml"
   pull_request:
     branches:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "outils/banc-physique-v3.mjs"
+      - "docs/v3/BANC-PHYSIQUE.md"
       - ".github/workflows/physics-v3.yml"
 
 permissions:
@@ -29,3 +33,5 @@ jobs:
           node-version: 22
       - name: Run physics tests
         run: node --test src/physics/*.test.mjs
+      - name: Run physical pre-calibration bench
+        run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
