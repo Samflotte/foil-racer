@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -45,4 +47,13 @@ test('exige source, méthode et incertitude pour chaque famille de mesures', () 
 test('accepte un dossier complet et traçable', () => {
   const calibration = validCalibration();
   assert.equal(assertV3CalibrationReady(calibration).ready, true);
+});
+
+test('le dossier de préparation du dépôt reste explicitement non activable', () => {
+  const path = new URL('../../docs/v3/calibration-draft.json', import.meta.url);
+  const draft = JSON.parse(readFileSync(fileURLToPath(path), 'utf8'));
+  const report = inspectV3Calibration(draft);
+  assert.equal(draft.status, 'draft');
+  assert.equal(report.ready, false);
+  assert.ok(report.issues.length >= V3_CALIBRATION_REQUIRED_SECTIONS.length);
 });
