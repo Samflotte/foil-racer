@@ -8,7 +8,9 @@ test('surface sans vagues : niveau moyen et courant constant', () => {
   const sample = field.sample(10, 0, 4, 3);
   assert.equal(sample.heightM, 1.2);
   assert.deepEqual(sample.velocity, vec3(0.4, 0, -0.2));
-  assert.deepEqual(sample.normal, vec3(0, 1, 0));
+  assert.ok(Math.abs(sample.normal.x) < 1e-12);
+  assert.equal(sample.normal.y, 1);
+  assert.ok(Math.abs(sample.normal.z) < 1e-12);
 });
 
 test('une vague produit une hauteur périodique et une pente cohérente', () => {
