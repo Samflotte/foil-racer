@@ -46,6 +46,49 @@ export function buildPrecalibrationRows({
   return rows;
 }
 
+/**
+ * Banc vertical sur banc d'essai remorqué : vitesse horizontale et incidence
+ * maintenues constantes, la hauteur et la vitesse verticale résultent du
+ * bilan portance-poids. Ce n'est pas un vol libre (pas de traînée longitudinale
+ * couplée, de vague, de variation d'immersion ni de commande d'assiette).
+ */
+export function simulateVerticalResponse({
+  areaCm2, massKg = 81, speedMps, angleDeg = 8,
+  durationSeconds = 3, dt = 1 / 60, density = WATER_DENSITY.sea,
+  initialHeightM = 0, initialVerticalSpeedMps = 0
+}) {
+  if (!(areaCm2 > 0) || !(massKg > 0) || !(speedMps > 0) ||
+      !(durationSeconds > 0) || !(dt > 0) || !(density > 0)) {
+    throw new RangeError('Paramètres de simulation positifs requis');
+  }
+  const polar = evaluatePolar(angleDeg * Math.PI / 180);
+  const areaM2 = areaCm2 / 10000;
+  const liftN = 0.5 * density * speedMps * speedMps * areaM2 * polar.cl;
+  const weightN = massKg * STANDARD_GRAVITY;
+  const verticalAccelerationMps2 = (liftN - weightN) / massKg;
+  let heightM = initialHeightM;
+  let verticalSpeedMps = initialVerticalSpeedMps;
+  let minHeightM = heightM;
+  let maxHeightM = heightM;
+  const steps = Math.ceil(durationSeconds / dt);
+  for (let i = 0; i < steps; i++) {
+    const step = Math.min(dt, durationSeconds - i * dt);
+    verticalSpeedMps += verticalAccelerationMps2 * step;
+    heightM += verticalSpeedMps * step;
+    minHeightM = Math.min(minHeightM, heightM);
+    maxHeightM = Math.max(maxHeightM, heightM);
+  }
+  return {
+    durationSeconds, steps, massKg, areaCm2, speedMps,
+    speedKmh: speedMps * 3.6, angleDeg,
+    cl: polar.cl, cd: polar.cd, stall: polar.stall,
+    liftN, weightN, verticalAccelerationMps2,
+    finalHeightM: heightM, finalVerticalSpeedMps: verticalSpeedMps,
+    minHeightM, maxHeightM,
+    model: 'CONSTANT_SPEED_TOWED_VERTICAL_RESPONSE_NOT_FREE_FLIGHT'
+  };
+}
+
 export function validatePrecalibrationRows(rows) {
   if (rows.length !== WING_REFERENCE.length * 6) throw new Error('Nombre de scénarios inattendu');
   for (const row of rows) {
@@ -70,7 +113,13 @@ if (process.argv.includes('--json')) {
   process.stdout.write(JSON.stringify({
     classification: 'PRECALIBRATION_ANALYTICAL_NOT_MEASURED',
     assumptions: { massKg: 81, densityKgM3: WATER_DENSITY.sea, polar: 'PROVISIONAL_POLAR' },
-    rows
+    rows,
+    verticalResponses: [
+      simulateVerticalResponse({ areaCm2: 2080, speedMps: 2.8, angleDeg: 8 }),
+      simulateVerticalResponse({ areaCm2: 2080, speedMps: 3.5, angleDeg: 8 }),
+      simulateVerticalResponse({ areaCm2: 2080, speedMps: 4.2, angleDeg: 8 }),
+      simulateVerticalResponse({ areaCm2: 2080, speedMps: 3.5, angleDeg: 24 })
+    ]
   }, null, 2) + '\n');
 } else {
   process.stdout.write(columns.join(';') + '\n');
