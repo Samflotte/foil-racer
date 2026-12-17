@@ -79,7 +79,7 @@ export function evaluatePumpStroke({
         effectiveMassKg <= 0 || forwardSpeedMps < 0 || strokeWorkJ < 0 || efficiency < 0 || efficiency > 1 || maxDeltaSpeedMps <= 0) {
       throw new RangeError('Modèle de travail mécanique invalide');
     }
-    const effortRatio = clamp(push / (p.pousseeCoup * p.perfectBonus), 0, 1);
+    const effortRatio = clamp((push * legStrength) / (p.pousseeCoup * p.perfectBonus), 0, 1);
     mechanicalWorkJ = strokeWorkJ * effortRatio;
     transferredWorkJ = mechanicalWorkJ * efficiency;
     const workBasedDelta = Math.sqrt(forwardSpeedMps ** 2 + 2 * transferredWorkJ / effectiveMassKg) - forwardSpeedMps;
