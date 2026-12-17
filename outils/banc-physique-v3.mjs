@@ -2,6 +2,7 @@
 import { evaluatePolar } from '../src/physics/aerofoil.mjs';
 import { WATER_DENSITY, STANDARD_GRAVITY } from '../src/physics/constants.mjs';
 import { requiredSpeedForLift } from '../src/physics/calibration.mjs';
+import { pathToFileURL } from 'node:url';
 
 export const WING_REFERENCE = Object.freeze([
   { id: 'decouverte-2100', label: 'Découverte 2100', areaCm2: 2080, spanMm: 1310, aspectRatio: 8.5 },
