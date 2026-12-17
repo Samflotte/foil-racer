@@ -2,6 +2,37 @@
 
 **État : brouillon de préparation, non validé.** Le fichier `calibration-draft.json` accompagne ce document. Il inventorie ce que le dépôt sait déjà et ce qui doit encore être mesuré. Il ne peut pas être fourni à `enable({ calibration })` pour démarrer le pilote.
 
+## Inventaire du matériel du rider
+
+| Élément | Identification actuelle | État |
+|---|---|---|
+| Planche | Takoon Pump Carbon | Taille 80 ou 90 à confirmer |
+| Mât | Non renseigné | Marque, modèle, longueur et profil à identifier |
+| Fuselage | Non renseigné | Marque, modèle et longueur à identifier |
+| Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
+| Stabilisateur | Non renseigné | Marque, modèle et taille à identifier |
+| Poids équipé | Non renseigné | Pesée du rider avec équipement porté nécessaire |
+
+### Planche Takoon Pump Carbon — fiche constructeur
+
+La fiche Takoon donne deux variantes :
+
+| Variante | Longueur | Largeur | Épaisseur | Volume | Masse annoncée |
+|---|---:|---:|---:|---:|---:|
+| 80 | 80 cm | 39 cm | 3,0 cm | 7 L | 1,7 kg |
+| 90 | 90 cm | 42 cm | 3,9 cm | 10 L | 1,8 kg |
+
+Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La taille de la planche du rider reste à confirmer et la planche réelle devra être pesée. Source : [Takoon — Pump Carbon](https://takoon.com/products/pump-carbon).
+
+### Vérification des ailes par les fabricants
+
+- **Axis Fireball 1350** : 1 309 cm² ; allongement 13,93 (source fabricant).
+- **Axis Fireball 1160** : 996 cm² ; allongement 13,52 (source fabricant). L'envergure n'est pas fournie dans cette source ; ne pas la traiter comme une mesure confirmée.
+- **Takoon Pump 1700** : 1 700 cm² ; envergure 133 cm ; corde 182 mm ; épaisseur 24 mm ; allongement 10,4 (source fabricant).
+- **Axis PNG 1310** : le dossier interne indique 2 080 cm² de surface réelle et 2 011 cm² projetée ; cette différence de convention doit être conservée et vérifiée avant de figer la géométrie.
+
+Sources fabricant : [AXIS — Fireball 1160/1250/1350](https://axisfoils.com/blogs/news/fireball-1160-1250-1350) ; [Takoon — Foil Pump Carbon](https://takoon.com/en-eu/products/foil-pump-carbon).
+
 ## Données de référence retrouvées dans le dépôt
 
 | Élément | Valeur de référence | Statut |
