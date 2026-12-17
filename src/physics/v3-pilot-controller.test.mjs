@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createV3PilotController } from './v3-pilot-controller.mjs';
 import { FOIL_WING_PRESETS, STABILIZER_POLAR } from './foil-presets.mjs';
+import { V3_CALIBRATION_REQUIRED_SECTIONS } from './calibration-gate.mjs';
+
+const testCalibration = () => ({
+  status: 'validated', revision: 'test-fixture', validatedAt: '2026-12-17T12:00:00Z', validatedBy: 'fixture de test',
+  sections: Object.fromEntries(V3_CALIBRATION_REQUIRED_SECTIONS.map(section => [section, {
+    status: 'measured', source: 'fixture synthétique', method: 'test unitaire', uncertainty: 'non applicable au test'
+  }]))
+});
 
 const rider = {
   x: 0, z: 0, heading: 0, speed: 8, height: 0.45, waterY: 0,
@@ -33,13 +41,14 @@ const configuration = {
 test('le contrôleur V3 reste inactif tant que enable() n’est pas appelé', () => {
   const controller = createV3PilotController({ rider, configuration, waterField });
   assert.equal(controller.enabled, false);
+  assert.throws(() => controller.enable(), /Calibration V3 insuffisante/);
   assert.equal(controller.advance(1 / 30).steps, 0);
   assert.equal(controller.pump({ intervalSeconds: 0.35 }).applied, false);
 });
 
 test('le contrôleur exécute la simulation à pas fixe et renvoie un état V2', () => {
   const controller = createV3PilotController({ rider, configuration, waterField });
-  controller.enable();
+  controller.enable({ calibration: testCalibration() });
   const result = controller.advance(1 / 20);
   assert.equal(result.steps, 3);
   assert.ok(Number.isFinite(result.state.rider.x));
