@@ -2,9 +2,16 @@ import { createFixedStepper } from './fixed-step.mjs';
 import { stepFoilFlight } from './flight-step.mjs';
 import { gameRiderToRigidBody, rigidBodyToGameRider } from './rider-state-adapter.mjs';
 import { evaluatePumpStroke, applyPumpVelocityImpulse, recoverPumpEnergy } from './pump-mechanics.mjs';
-import { vec3 } from './vector.mjs';
 
 const cloneRider = rider => ({ ...rider });
+const cloneVector = value => value ? { x: value.x, y: value.y, z: value.z } : value;
+const cloneBody = body => ({
+  ...body,
+  position: cloneVector(body.position),
+  velocity: cloneVector(body.velocity),
+  angularVelocity: cloneVector(body.angularVelocity),
+  orientation: body.orientation ? { ...body.orientation } : body.orientation
+});
 
 /**
  * Contrôleur de transition V2 -> V3, désactivé par défaut.
@@ -38,6 +45,8 @@ export function createV3PilotController({
   let burstIndex = 0;
   let timeSeconds = 0;
   let enabled = false;
+  let targetPitchRad = 0;
+  let targetRollRad = 0;
 
   function simulateStep(dt) {
     timeSeconds += dt;
@@ -51,7 +60,7 @@ export function createV3PilotController({
       density,
       gravity,
       waterContactSamples: configuration.waterContactSamples ?? [],
-      assist: { level: assistance },
+      assist: { level: assistance, targetPitchRad, targetRollRad },
       dt
     });
     body = result.body;
@@ -67,7 +76,7 @@ export function createV3PilotController({
     get state() {
       return {
         rider: cloneRider(currentRider),
-        body: { ...body, position: { ...body.position }, velocity: { ...body.velocity } },
+        body: cloneBody(body),
         energy,
         timeSeconds
       };
@@ -80,6 +89,12 @@ export function createV3PilotController({
       enabled = false;
       stepper.reset();
       return this.state;
+    },
+    setAttitudeTargets({ pitchRad = 0, rollRad = 0 } = {}) {
+      if (!Number.isFinite(pitchRad) || !Number.isFinite(rollRad)) throw new TypeError('Cibles d’assiette finies requises');
+      targetPitchRad = Math.max(-0.45, Math.min(0.45, pitchRad));
+      targetRollRad = Math.max(-0.65, Math.min(0.65, rollRad));
+      return { pitchRad: targetPitchRad, rollRad: targetRollRad };
     },
     setAssistance(level) {
       if (!['beginner', 'standard', 'expert'].includes(level)) throw new RangeError('Assistance inconnue');
@@ -121,7 +136,9 @@ export function createV3PilotController({
         boardHeightOffsetM: configuration.boardHeightOffsetM ?? 0.03
       });
       energy = Number.isFinite(nextRider.energy) ? Math.max(0, Math.min(1, nextRider.energy)) : 1;
-      lastPumpTime = -Infinity;
+      lastPumpTime = -1e9;
+      targetPitchRad = 0;
+      targetRollRad = 0;
       burstIndex = 0;
       timeSeconds = 0;
       stepper.reset();
