@@ -14,12 +14,12 @@
   },
   "referenceMasses": {
     "rider": {
-      "massKg": 75,
-      "status": "reference_assumption_not_user_measurement"
+      "massKg": null,
+      "status": "user_equipped_mass_not_provided"
     },
     "board": {
-      "massKg": 3,
-      "status": "estimate_to_weigh"
+      "massKg": null,
+      "status": "manufacturer_options_1.7kg_80_or_1.8kg_90_without_pad_accessories_size_unknown_physical_weighing_required"
     },
     "foil": {
       "massKg": 3,
@@ -121,5 +121,98 @@
     "Les vitesses de décollage et vitesses de jeu dans recherche/AILES.md sont des réglages/hypothèses, pas des mesures de laboratoire.",
     "Le champ de vagues linéaire est un modèle analytique, pas une mesure du plan d'eau."
   ],
-  "activation": "Interdite tant que toutes les sections requises ne sont pas mesurées, documentées et validées. Remplir ce dossier après campagne de mesure ; ne pas transformer une estimation en statut measured."
+  "activation": "Interdite tant que toutes les sections requises ne sont pas mesurées, documentées et validées. Remplir ce dossier après campagne de mesure ; ne pas transformer une estimation en statut measured.",
+  "equipmentInventory": {
+    "board": {
+      "manufacturer": "Takoon",
+      "model": "Pump Carbon",
+      "size": null,
+      "publishedOptions": [
+        {
+          "size": "80",
+          "lengthCm": 80,
+          "widthCm": 39,
+          "thicknessCm": 3,
+          "volumeL": 7,
+          "publishedMassKg": 1.7
+        },
+        {
+          "size": "90",
+          "lengthCm": 90,
+          "widthCm": 42,
+          "thicknessCm": 3.9,
+          "volumeL": 10,
+          "publishedMassKg": 1.8
+        }
+      ],
+      "construction": "100% molded carbon, full-carbon foil boxes",
+      "publishedMassNote": "Manufacturer value without pad or accessories, stated tolerance +/-5%.",
+      "status": "manufacturer_data_size_to_confirm_and_physical_mass_to_weigh",
+      "source": "https://takoon.com/products/pump-carbon"
+    },
+    "mast": {
+      "manufacturer": null,
+      "model": null,
+      "lengthCm": null,
+      "profile": null,
+      "thicknessMm": null,
+      "status": "user_reference_missing"
+    },
+    "fuselage": {
+      "manufacturer": null,
+      "model": null,
+      "lengthMm": null,
+      "material": null,
+      "status": "user_reference_missing"
+    },
+    "stabilizer": {
+      "manufacturer": null,
+      "model": null,
+      "size": null,
+      "areaCm2": null,
+      "spanMm": null,
+      "status": "user_reference_missing"
+    },
+    "rider": {
+      "equippedMassKg": null,
+      "status": "user_measurement_missing"
+    },
+    "frontWings": [
+      {
+        "reference": "Axis PNG 1310",
+        "areaCm2": 2080,
+        "projectedAreaCm2": 2011,
+        "spanMm": 1310,
+        "aspectRatio": 8.5,
+        "status": "internal_catalogue_reference_discrepancy_to_confirm",
+        "source": "recherche/AILES.md W1"
+      },
+      {
+        "reference": "Axis Fireball 1350",
+        "areaCm2": 1309,
+        "spanMm": 1350,
+        "aspectRatio": 13.93,
+        "status": "manufacturer_data",
+        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350"
+      },
+      {
+        "reference": "Takoon Pump 1700",
+        "areaCm2": 1700,
+        "spanMm": 1330,
+        "chordMm": 182,
+        "thicknessMm": 24,
+        "aspectRatio": 10.4,
+        "status": "manufacturer_data",
+        "source": "https://takoon.com/en-eu/products/foil-pump-carbon"
+      },
+      {
+        "reference": "Axis Fireball 1160",
+        "areaCm2": 996,
+        "spanMm": null,
+        "aspectRatio": 13.52,
+        "status": "manufacturer_area_and_ar_manufacturer_span_not_published_in_source",
+        "source": "https://axisfoils.com/blogs/news/fireball-1160-1250-1350"
+      }
+    ]
+  }
 }
