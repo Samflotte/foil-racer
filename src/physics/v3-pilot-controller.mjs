@@ -2,6 +2,7 @@ import { createFixedStepper } from './fixed-step.mjs';
 import { stepFoilFlight } from './flight-step.mjs';
 import { gameRiderToRigidBody, rigidBodyToGameRider } from './rider-state-adapter.mjs';
 import { evaluatePumpStroke, applyPumpVelocityImpulse, recoverPumpEnergy } from './pump-mechanics.mjs';
+import { assertV3CalibrationReady } from './calibration-gate.mjs';
 
 const cloneRider = rider => ({ ...rider });
 const cloneVector = value => value ? { x: value.x, y: value.y, z: value.z } : value;
@@ -81,7 +82,9 @@ export function createV3PilotController({
         timeSeconds
       };
     },
-    enable() {
+    enable({ calibration } = {}) {
+      // Pas de prise de contrôle possible tant que les paramètres réels ne sont pas validés.
+      assertV3CalibrationReady(calibration);
       enabled = true;
       return this.state;
     },
