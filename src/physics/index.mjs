@@ -17,3 +17,4 @@ export * from './foil-presets.mjs';
 export * from './pump-mechanics.mjs';
 export * from './mass-properties.mjs';
 export * from './flight-assist.mjs';
+export * from './rider-state-adapter.mjs';
