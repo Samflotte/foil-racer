@@ -1,6 +1,7 @@
 import { calculateFoilForces, calculateWeight } from './aerofoil.mjs';
 import { deriveFoilKinematics } from './foil-kinematics.mjs';
 import { add, cross, length, scale, subtract, vec3 } from './vector.mjs';
+import { rotateVector } from './quaternion.mjs';
 
 /** Vitesse locale d'un point d'un corps rigide : v + omega × r. */
 export function velocityAtWorldPoint(body, pointM) {
@@ -102,4 +103,44 @@ export function evaluateFoilAssembly({
     dragSurfaces: dragResults,
     contributions: total.contributions
   };
+}
+
+
+/**
+ * Transforme la géométrie d'un élément défini dans le repère local du corps
+ * vers le monde. La position locale est relative au centre de masse.
+ */
+export function transformFoilElementToWorld(body, element) {
+  return {
+    ...element,
+    positionM: add(body.position, rotateVector(body.orientation, element.positionM)),
+    chordAxis: rotateVector(body.orientation, element.chordAxis),
+    spanAxis: rotateVector(body.orientation, element.spanAxis)
+  };
+}
+
+/** Variante d'assemblage : géométrie de toutes les pièces exprimée en repère corps. */
+export function evaluateFoilAssemblyLocal({
+  body,
+  frontWing,
+  stabilizer,
+  dragSurfaces = [],
+  waterVelocity = vec3(),
+  density = 1025,
+  gravity = 9.80665
+}) {
+  const worldBody = body;
+  const toWorldDrag = surface => ({
+    ...surface,
+    positionM: add(body.position, rotateVector(body.orientation, surface.positionM))
+  });
+  return evaluateFoilAssembly({
+    body: worldBody,
+    frontWing: frontWing ? transformFoilElementToWorld(body, frontWing) : undefined,
+    stabilizer: stabilizer ? transformFoilElementToWorld(body, stabilizer) : undefined,
+    dragSurfaces: dragSurfaces.map(toWorldDrag),
+    waterVelocity,
+    density,
+    gravity
+  });
 }
