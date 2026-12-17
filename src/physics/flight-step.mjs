@@ -16,10 +16,12 @@ export function stepFoilFlight({
   density = 1025,
   gravity = 9.80665,
   surfaceHeightAt,
+  waterField,
+  timeSeconds = 0,
   dt
 }) {
   const loads = evaluateFoilAssemblyLocal({
-    body, frontWing, stabilizer, dragSurfaces, waterVelocity, density, gravity, surfaceHeightAt
+    body, frontWing, stabilizer, dragSurfaces, waterVelocity, density, gravity, surfaceHeightAt, waterField, timeSeconds
   });
   const nextBody = integrateRigidBody(body, {
     force: loads.force,
