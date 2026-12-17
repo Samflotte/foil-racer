@@ -159,12 +159,16 @@
       "publishedMassKg": 1.7
     },
     "mast": {
-      "manufacturer": null,
-      "model": null,
-      "lengthCm": null,
-      "profile": null,
-      "thicknessMm": null,
-      "status": "user_reference_missing"
+      "manufacturer": "AXIS",
+      "model": "Power Carbon High Modulus",
+      "lengthMm": 820,
+      "construction": "one-piece High Modulus carbon",
+      "stiffnessClaim": "35% more bend resistance than AXIS 19 mm aluminium mast (manufacturer claim)",
+      "fuselageCompatibility": "AXIS Red and Black fuselages",
+      "mounting": "30 mm M8 bolts; leading edge inserted first then mast rotated into position",
+      "status": "user_identification_and_manufacturer_specification",
+      "source": "https://axisfoils.com/collections/all-surf/products/power-carbon-high-modulus-foil-mast-base-plate-82",
+      "notes": "No verified mass, detailed section geometry, elastic modulus or torsional stiffness found in the cited manufacturer page; do not infer these values."
     },
     "fuselage": {
       "manufacturer": null,
