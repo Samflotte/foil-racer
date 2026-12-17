@@ -8,3 +8,4 @@ export * from './foil-kinematics.mjs';
 export * from './calibration.mjs';
 export * from './foil-system.mjs';
 export * from './quaternion.mjs';
+export * from './flight-step.mjs';
