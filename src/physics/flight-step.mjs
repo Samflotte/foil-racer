@@ -5,7 +5,7 @@ import { scale } from './vector.mjs';
 /**
  * Un pas de vol libre 6-DOF. Les forces dépendent de l'état courant ; la
  * vitesse horizontale et la hauteur ne sont jamais imposées par ce module.
- * Les immersions des surfaces sont encore des entrées fournies par l'appelant.
+ * Une surface d'eau peut être fournie pour calculer l'immersion spatialement.
  */
 export function stepFoilFlight({
   body,
@@ -15,10 +15,11 @@ export function stepFoilFlight({
   waterVelocity,
   density = 1025,
   gravity = 9.80665,
+  surfaceHeightAt,
   dt
 }) {
   const loads = evaluateFoilAssemblyLocal({
-    body, frontWing, stabilizer, dragSurfaces, waterVelocity, density, gravity
+    body, frontWing, stabilizer, dragSurfaces, waterVelocity, density, gravity, surfaceHeightAt
   });
   const nextBody = integrateRigidBody(body, {
     force: loads.force,
