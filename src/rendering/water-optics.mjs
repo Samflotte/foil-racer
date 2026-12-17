@@ -41,10 +41,14 @@ varying vec3 vWorldNormal;
 
 float waveHeight(vec2 p, float t) {
   float h = 0.0;
-  h += sin(dot(p, normalize(vec2(0.82, 0.31)) * 1.0) * 0.72 + t * 0.82) * 0.48;
+  h += sin(dot(p, normalize(vec2(0.82, 0.31))) * 0.72 + t * 0.82) * 0.48;
   h += sin(dot(p, normalize(vec2(-0.24, 0.97))) * 1.23 - t * 0.63) * 0.24;
-  h += sin(dot(p, normalize(vec2(0.61, -0.79))) * 2.15 + t * 1.18) * 0.12;
-  h += sin(dot(p, normalize(vec2(-0.91, -0.40))) * 3.6 - t * 1.48) * 0.055;
+  if (uWaveOctaves > 2.5) {
+    h += sin(dot(p, normalize(vec2(0.61, -0.79))) * 2.15 + t * 1.18) * 0.12;
+  }
+  if (uWaveOctaves > 3.5) {
+    h += sin(dot(p, normalize(vec2(-0.91, -0.40))) * 3.6 - t * 1.48) * 0.055;
+  }
   return h;
 }
 vec3 waveNormal(vec2 p, float t) {
