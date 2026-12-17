@@ -35,3 +35,9 @@ jobs:
         run: node --test src/physics/*.test.mjs
       - name: Run physical pre-calibration bench
         run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
+      - name: Publish pre-calibration report
+        uses: actions/upload-artifact@v4
+        with:
+          name: foil-racer-v3-precalibration
+          path: /tmp/foil-racer-v3-bench.json
+          if-no-files-found: error
