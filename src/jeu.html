@@ -5277,6 +5277,12 @@ function applyLight(id) {
   sunLight.position.copy(lightDir).multiplyScalar(50);
   sunLight.color.setRGB(...L.lampe); sunLight.intensity = L.forceLampe;
   skyFill.color.setRGB(...L.ciel2); skyFill.groundColor.setRGB(...L.sol2); skyFill.intensity = L.forceCiel2;
+  // V3 : la lumière de contour suit la teinte du ciel et se place à l'opposé du soleil.
+  if (rimLight) {
+    rimLight.color.setRGB(...L.ciel2);
+    rimLight.intensity = 0.22 + Math.min(0.22, L.forceCiel2 * 0.12);
+    rimLight.position.copy(lightDir).multiplyScalar(-32);
+  }
   const w = water.material.uniforms;
   w.uSunColor.value.setRGB(...L.soleil).multiplyScalar(L.forceSoleil);
   w.uAmbient.value.setRGB(...L.ambiance).multiplyScalar(L.forceAmbiance);
