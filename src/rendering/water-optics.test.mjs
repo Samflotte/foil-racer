@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WATER_QUALITY, WATER_VERTEX_SHADER, WATER_FRAGMENT_SHADER,
-  createWaterOpticsMaterial, updateWaterOpticsMaterial
+  createWaterOpticsMaterial, updateWaterOpticsMaterial,
+  applyWaterOpticsToMesh, restoreWaterMeshMaterial
 } from './water-optics.mjs';
 
 class Vector3 {
@@ -49,4 +50,15 @@ test('mise à jour temporelle et caméra sans recréer le matériau', () => {
 test('configuration invalide refusée', () => {
   assert.throws(() => createWaterOpticsMaterial(THREE, { quality: 'cinema' }), RangeError);
   assert.throws(() => createWaterOpticsMaterial({}, {}), TypeError);
+});
+
+test('application au mesh réversible sans perdre le matériau V2', () => {
+  const original = { name: 'water-v2' };
+  const mesh = { isMesh: true, material: original, userData: {} };
+  const material = applyWaterOpticsToMesh(THREE, mesh, { quality: 'standard' });
+  assert.equal(mesh.material, material);
+  assert.equal(mesh.userData.foilRacerOriginalMaterial, original);
+  assert.equal(restoreWaterMeshMaterial(mesh), true);
+  assert.equal(mesh.material, original);
+  assert.equal(restoreWaterMeshMaterial(mesh), false);
 });
