@@ -6,3 +6,4 @@ export * from './rigid-body.mjs';
 export * from './forces.mjs';
 export * from './foil-kinematics.mjs';
 export * from './calibration.mjs';
+export * from './foil-system.mjs';
