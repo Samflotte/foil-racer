@@ -5,6 +5,9 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `constants.mjs` : fréquence 60 Hz, gravité, densités de référence et masses initiales.
 - `vector.mjs` : fonctions vectorielles pures, dont le produit vectoriel.
 - `aerofoil.mjs` : polaire analytique provisoire, portance, traînée et poids.
+- `foil-kinematics.mjs` : vitesse relative eau/foil et incidence géométrique.
+- `foil-system.mjs` : forces locales, aile avant, stabilisateur, traînée des appendices et moments.
+- `calibration.mjs` : calculs inverses de pré-calibration (CL requis et vitesse théorique d'équilibre).
 - `rigid-body.mjs` : état 3D, intégration semi-implicite, orientation quaternion et accélération angulaire.
 - `forces.mjs` : somme des forces et calcul des moments par produit vectoriel au point d'application.
 - `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation de tout le temps non simulé.
@@ -20,7 +23,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 
 ## Limites importantes
 
-Ce jalon n'est pas encore le simulateur complet du foil. Il ne contient pas encore le calcul géométrique de l'incidence, les centres d'application séparés de l'aile avant et du stabilisateur, le mât/fuselage, le pompage mécanique, le contact eau, ni le couplage aux vagues. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
+Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
 
 L'intégrateur semi-implicite et le quaternion sont conçus pour un pas court et fixe. Ils devront être validés sur des scénarios de stabilité, puis comparés à un intégrateur plus précis si les essais le justifient.
 
