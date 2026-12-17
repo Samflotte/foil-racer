@@ -63,6 +63,9 @@ test('pompage énergétique : la vitesse gagnée dépend du travail, de la masse
   assert.ok(normal.deltaSpeedMps > faster.deltaSpeedMps);
   assert.ok(normal.deltaSpeedMps <= 0.32);
   assert.ok(normal.transferredWorkJ > 0);
+  const fatigued = evaluatePumpStroke({ ...base, energy: 0, workModel: model });
+  assert.ok(fatigued.transferredWorkJ < normal.transferredWorkJ);
+  assert.ok(fatigued.deltaSpeedMps < normal.deltaSpeedMps);
 });
 
 test('pompage énergétique : paramètres physiques invalides rejetés', () => {
