@@ -19,7 +19,7 @@
     },
     "board": {
       "massKg": null,
-      "status": "manufacturer_options_1.7kg_80_or_1.8kg_90_without_pad_accessories_size_unknown_physical_weighing_required"
+      "status": "manufacturer_published_1.7kg_for_size_80_without_pad_accessories_tolerance_5pct_physical_weighing_required"
     },
     "foil": {
       "massKg": 3,
@@ -147,8 +147,16 @@
       ],
       "construction": "100% molded carbon, full-carbon foil boxes",
       "publishedMassNote": "Manufacturer value without pad or accessories, stated tolerance +/-5%.",
-      "status": "manufacturer_data_size_to_confirm_and_physical_mass_to_weigh",
-      "source": "https://takoon.com/products/pump-carbon"
+      "status": "manufacturer_data_size_confirmed_physical_mass_to_weigh",
+      "source": "https://takoon.com/products/pump-carbon",
+      "sizeCm": 80,
+      "volumeL": 7,
+      "dimensionsCm": {
+        "length": 80,
+        "width": 39,
+        "thickness": 3
+      },
+      "publishedMassKg": 1.7
     },
     "mast": {
       "manufacturer": null,
