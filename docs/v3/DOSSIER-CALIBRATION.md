@@ -23,6 +23,10 @@
 
 Attention : la source interne signale pour la PNG 1310 une surface projetée de 2 011 cm² et une surface annoncée/réelle de 2 080 cm². Il faut vérifier la fiche fabricant et retenir une convention unique. Les références et chiffres ci-dessus sont des données catalogue consignées dans `recherche/AILES.md`, pas des mesures des exemplaires physiques.
 
+## Feuille de collecte
+
+Le fichier [`FEUILLE-MESURES.csv`](./FEUILLE-MESURES.csv) fournit une trame vierge importable dans un tableur. Une ligne correspond à une grandeur ou à un point de mesure. Laisser la valeur vide tant que la mesure n'a pas été réalisée ; renseigner systématiquement l'unité, l'incertitude, la date, la source brute, l'instrument, la méthode et les conditions d'essai. Pour les polaires, ajouter autant de lignes que nécessaire pour couvrir les incidences et vitesses testées.
+
 ## Campagne de mesures à réaliser
 
 1. **Pesées** — peser séparément le rider équipé, la planche, le mât, le fuselage, les deux ailes et les accessoires ; relever les centres de masse.
