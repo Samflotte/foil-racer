@@ -29,11 +29,11 @@ export function createV3PilotController({
   stepSeconds = 1 / 60,
   maxSubSteps = 8
 }) {
-  if (!rider || !configuration || !configuration.inertiaKgM2 ||
-      !configuration.frontWing || !waterField) {
-    throw new TypeError('Rider, inerties, aile avant et champ d’eau requis');
+  if (!rider || !configuration || !Number.isFinite(configuration.massKg) || configuration.massKg <= 0 ||
+      !configuration.inertiaKgM2 || !configuration.frontWing || !waterField) {
+    throw new TypeError('Rider, masse totale explicite, inerties, aile avant et champ d’eau requis');
   }
-  const massKg = configuration.massKg ?? 81;
+  const massKg = configuration.massKg;
   let currentRider = cloneRider(rider);
   let body = gameRiderToRigidBody(currentRider, {
     massKg,
