@@ -57,3 +57,27 @@ test('vol libre : immersion spatiale coupe la portance lorsque l’aile sort de 
   assert.equal(wet.loads.elements[0].immersionDetails.wetFraction, 1);
   assert.ok(wet.loads.elements[0].lift > dry.loads.elements[0].lift);
 });
+
+test('vol libre : le champ de vagues fournit la vitesse locale de l’eau et sa surface', async () => {
+  const { createWaveField } = await import('./water-surface.mjs');
+  const field = createWaveField({
+    waves: [{ amplitudeM: 0.2, wavelengthM: 8, directionX: 1, directionZ: 0 }]
+  });
+  const a = 8*Math.PI/180;
+  const wing = {
+    positionM: vec3(0, -0.1, 0),
+    chordAxis: vec3(0, -Math.sin(a), Math.cos(a)),
+    spanAxis: vec3(1, 0, 0),
+    areaM2: 0.208,
+    chordM: 0.4,
+    spanM: 0.8
+  };
+  const result = stepFoilFlight({
+    body: makeBody(), frontWing: wing, waterField: field, timeSeconds: 0, dt: 1/60
+  });
+  assert.ok(result.loads.elements[0].immersionDetails);
+  assert.deepEqual(
+    result.loads.elements[0].waterVelocity,
+    field.velocityAt(0, -0.1, 0, 0)
+  );
+});
