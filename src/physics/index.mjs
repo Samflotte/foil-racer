@@ -11,3 +11,4 @@ export * from './quaternion.mjs';
 export * from './flight-step.mjs';
 export * from './immersion.mjs';
 export * from './water-surface.mjs';
+export * from './water-contact.mjs';
