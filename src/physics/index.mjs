@@ -16,3 +16,4 @@ export * from './ventilation.mjs';
 export * from './foil-presets.mjs';
 export * from './pump-mechanics.mjs';
 export * from './mass-properties.mjs';
+export * from './flight-assist.mjs';
