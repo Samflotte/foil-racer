@@ -8,6 +8,8 @@ on:
       - "src/physics/**"
       - "src/jeu.html"
       - "outils/assembler.mjs"
+      - "outils/pack-physics.mjs"
+      - "outils/pack-physics.test.mjs"
       - "vendor/three.min.js"
       - "outils/banc-physique-v3.mjs"
       - "docs/v3/BANC-PHYSIQUE.md"
@@ -38,7 +40,7 @@ jobs:
         with:
           node-version: 22
       - name: Run physics tests
-        run: node --test src/physics/*.test.mjs
+        run: node --test src/physics/*.test.mjs outils/pack-physics.test.mjs
       - name: Run physical pre-calibration bench
         run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
       - name: Build standalone offline HTML
