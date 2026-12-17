@@ -28,8 +28,10 @@ export function deriveRiderAnimationPose(rider, motion = {}) {
   const pump = smooth(finite(motion.pumpIntensity));
   const phase = ((finite(motion.pumpPhase) % 1) + 1) % 1;
   const grab = smooth(finite(motion.grab));
-  const airborne = rider.state === 'saut' || rider.state === 'vol' || height > 0.16;
-  const landing = smooth((0.24 - height) / 0.24) * smooth((-heightVel + 0.4) / 0.8);
+  const airborne = rider.state === 'saut' || rider.state === 'vol' || rider.state === 'air' || rider.state === 'jump' || motion.airborne === true;
+  const landing = (rider.state === 'atterrissage' || (airborne && heightVel < 0))
+    ? smooth((0.24 - height) / 0.24) * smooth((-heightVel + 0.4) / 0.8)
+    : 0;
   const pumping = pump * (1 - grab) * (airborne ? 0.18 : 1);
   const wave = Math.sin(phase * Math.PI * 2);
   const compression = pumping * Math.max(0, wave);
