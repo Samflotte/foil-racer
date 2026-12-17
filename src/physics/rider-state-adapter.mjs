@@ -45,13 +45,14 @@ export function rigidBodyToGameRider(body, rider, {
     throw new TypeError('Corps, rider et niveau d’eau requis');
   }
   const forward = rotateVector(body.orientation, vec3(0, 0, 1));
-  const up = rotateVector(body.orientation, vec3(0, 1, 0));
+  const q = body.orientation;
   const horizontalSpeed = Math.hypot(body.velocity.x, body.velocity.z);
   const heading = horizontalSpeed > 1e-8
     ? Math.atan2(body.velocity.z, body.velocity.x)
     : Math.atan2(forward.z, forward.x);
-  const pitch = -Math.atan2(forward.y, Math.hypot(forward.x, forward.z));
-  const roll = -Math.atan2(up.x, up.y);
+  // Extraction exacte des angles de l'ordre YXZ utilisé par le plateau Three.js.
+  const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (q.w * q.x - q.y * q.z))));
+  const roll = Math.atan2(2 * (q.x * q.y + q.z * q.w), 1 - 2 * (q.x * q.x + q.z * q.z));
   return {
     ...rider,
     x: body.position.x,
