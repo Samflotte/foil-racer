@@ -26,6 +26,8 @@ test('le shader expose Fresnel, reflets solaires, profondeur et mousse', () => {
     assert.ok(WATER_FRAGMENT_SHADER.includes(token));
   }
   assert.ok(WATER_VERTEX_SHADER.includes('vWorldPosition'));
+  assert.ok(WATER_FRAGMENT_SHADER.includes('uWaveOctaves > 2.5'));
+  assert.ok(WATER_FRAGMENT_SHADER.includes('uWaveOctaves > 3.5'));
 });
 
 test('création du matériau avec paramètres de qualité et marqueur', () => {
