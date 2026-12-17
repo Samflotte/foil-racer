@@ -50,3 +50,24 @@ test('récupération seulement après repos sur une vague prenable', () => {
   assert.equal(recoverPumpEnergy({ energy: base, dt: 1, secondsSinceLastPump: 2, onCatchableWave: false }), base);
   assert.ok(Math.abs(recoverPumpEnergy({ energy: base, dt: 1, secondsSinceLastPump: 2, onCatchableWave: true }) - 0.62) < 1e-12);
 });
+
+
+test('pompage énergétique : la vitesse gagnée dépend du travail, de la masse et de la vitesse initiale', () => {
+  const base = { intervalSeconds: 0.36, burstIndex: 2, energy: 1, timeInStateSeconds: 2 };
+  const model = { effectiveMassKg: 81, forwardSpeedMps: 4, strokeWorkJ: 120, efficiency: 0.55 };
+  const normal = evaluatePumpStroke({ ...base, workModel: model });
+  const heavier = evaluatePumpStroke({ ...base, workModel: { ...model, effectiveMassKg: 100 } });
+  const faster = evaluatePumpStroke({ ...base, workModel: { ...model, forwardSpeedMps: 8 } });
+  assert.equal(normal.model, 'work-based-provisional');
+  assert.ok(normal.deltaSpeedMps > heavier.deltaSpeedMps);
+  assert.ok(normal.deltaSpeedMps > faster.deltaSpeedMps);
+  assert.ok(normal.deltaSpeedMps <= 0.32);
+  assert.ok(normal.transferredWorkJ > 0);
+});
+
+test('pompage énergétique : paramètres physiques invalides rejetés', () => {
+  assert.throws(() => evaluatePumpStroke({
+    intervalSeconds: 0.4, burstIndex: 2, energy: 1,
+    workModel: { effectiveMassKg: 0, forwardSpeedMps: 4 }
+  }), RangeError);
+});
