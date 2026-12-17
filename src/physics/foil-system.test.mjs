@@ -75,5 +75,5 @@ test('géométrie locale : orientation du corps transforme position et axes', ()
   assert.ok(Math.abs(transformed.positionM.z) < 1e-10);
   assert.ok(Math.abs(transformed.chordAxis.x - 1) < 1e-10);
   const result = evaluateFoilAssemblyLocal({ body: rotatedBody, frontWing: localWing });
-  assert.ok(Number.isFinite(result.elements[0].incidenceRad));
+  assert.ok(Number.isFinite(result.elements[0].kinematics.incidenceRad));
 });
