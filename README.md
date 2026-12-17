@@ -5,7 +5,7 @@ Jeu de course en pump foil, imaginé par Maël et Sam. Le projet conserve une ve
 ## Où trouver quoi
 
 - `src/jeu.html` : scène et boucle de jeu actuellement utilisées.
-- `src/physics/` : noyau physique V3 indépendant, animations procédurales du rider et tests.
+- `src/physics/` : noyau physique V3 indépendant, animations procédurales du rider, contrôleur de transition et verrou de calibration obligatoire.
 - `src/rendering/` : matériaux et tests de rendu V3 ; le shader optique expérimental reste distinct du shader V2 actif.
 - `vendor/three.min.js` : bibliothèque 3D Three.js (licence MIT, voir `vendor/LICENSE-three.txt`).
 - `outils/assembler.mjs` : assemble le jeu, Three.js et le noyau physique V3 dans un HTML autonome.
