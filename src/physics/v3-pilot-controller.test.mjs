@@ -58,7 +58,7 @@ test('le contrôleur exécute la simulation à pas fixe et renvoie un état V2',
 
 test('le pompage est longitudinal, conserve le budget énergie et permet les niveaux assistance', () => {
   const controller = createV3PilotController({ rider, configuration, waterField });
-  controller.enable();
+  controller.enable({ calibration: testCalibration() });
   const before = controller.state.body.velocity;
   const stroke = controller.pump({ intervalSeconds: 0.35, timeInStateSeconds: 2 });
   assert.equal(stroke.applied, true);
@@ -70,7 +70,7 @@ test('le pompage est longitudinal, conserve le budget énergie et permet les niv
 
 test('reset restaure l’état et disable arrête le calcul', () => {
   const controller = createV3PilotController({ rider, configuration, waterField });
-  controller.enable();
+  controller.enable({ calibration: testCalibration() });
   controller.advance(1 / 30);
   controller.disable();
   assert.equal(controller.advance(1 / 30).steps, 0);
