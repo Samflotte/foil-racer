@@ -63,6 +63,7 @@ const columns = [
   'wing','label','areaCm2','spanMm','aspectRatio','massKg','angleDeg',
   'cl','cd','stall','equilibriumSpeedMps','equilibriumSpeedKmh','status'
 ];
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 const rows = buildPrecalibrationRows();
 validatePrecalibrationRows(rows);
 if (process.argv.includes('--json')) {
@@ -78,4 +79,6 @@ if (process.argv.includes('--json')) {
       typeof row[key] === 'number' ? Number(row[key].toFixed(5)) : row[key]
     ).join(';') + '\n');
   }
+}
+
 }
