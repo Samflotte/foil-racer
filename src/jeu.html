@@ -354,8 +354,9 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
       radial-gradient(ellipse at 50% 54%, transparent 48%, rgba(2, 13, 25, .19) 100%),
       linear-gradient(180deg, rgba(8, 28, 42, .035), transparent 20%, transparent 76%, rgba(2, 20, 31, .10));
   }
+  #ui { position: relative; z-index: 2; }
   .hud { z-index: 2; }
-  #ecran { z-index: 6; }
+  #ecran, .badge-etoiles, .pied-accueil { z-index: 6; }
   .carte { box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
   #titre h1 { text-shadow: 0 3px 24px rgba(30, 225, 222, .22); }
   #vitesse { text-shadow: 0 3px 24px rgba(127, 243, 230, .18); }
