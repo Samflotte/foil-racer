@@ -38,5 +38,5 @@ export function deriveFoilKinematics({ foilVelocity, waterVelocity, chordAxis, s
     dot(motionDir, chord)
   );
   const normal = normalize(cross(chord, span));
-  return { speed, incidenceRad, normal, waterVelocityRelativeFoil: relativeVelocity, foilVelocityRelativeWater: scale(relativeVelocity, -1) };
+  return { speed, incidenceRad, normal, waterVelocityRelativeFoil: relativeVelocity, foilVelocityRelativeWater: { x: -relativeVelocity.x || 0, y: -relativeVelocity.y || 0, z: -relativeVelocity.z || 0 } };
 }
