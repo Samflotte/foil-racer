@@ -13,7 +13,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `water-surface.mjs` : champ de vagues linéaires, pente et vitesses orbitales.
 - `water-contact.mjs` : flottabilité et traînée de volumes explicitement définis.
 - `fixed-step.mjs` : accumulateur à pas fixe et mesure du temps non simulé.
-- `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale sans portance artificielle.
+- `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale. Le contrôleur pilote utilise maintenant un bilan travail-énergie provisoire (120 J/coup, rendement 55 %, plafond 0,32 m/s), dépendant de la masse et de la vitesse ; ces paramètres sont des hypothèses de gameplay à mesurer/calibrer.
 - `mass-properties.mjs` : centre de masse et inerties combinées rider/planche/foil par théorème des axes parallèles ; masses de référence 75 + 3 + 3 kg.
 - `flight-assist.mjs` : assistance débutant/standard/expert par couples de rappel en tangage et roulis, sans hauteur ni vitesse imposées.
 - `rider-state-adapter.mjs` : conversion des champs de course V2 vers le corps rigide V3 et retour.
