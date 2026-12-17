@@ -32,15 +32,17 @@ node outils/banc-physique-v3.mjs --json
 node --test src/physics/*.test.mjs
 ```
 
-Le format CSV utilise le point-virgule comme séparateur. Les vitesses calculées sont en m/s et km/h.
+Le format CSV utilise le point-virgule comme séparateur. Les vitesses calculées sont en m/s et km/h. Le mode JSON ajoute quatre réponses verticales sur banc remorqué, avec vitesse horizontale et incidence maintenues constantes.
 
 ## Interprétation
+
+Le banc vertical `simulateVerticalResponse` intègre la vitesse verticale et la hauteur à partir du bilan portance-poids. La vitesse horizontale est imposée comme sur un banc remorqué ; aucune hauteur cible n'est utilisée. Il permet de vérifier qu'en dessous de l'équilibre le modèle descend et qu'au-dessus il monte, mais ce n'est pas encore un vol libre.
 
 La vitesse d'équilibre verticale est calculée par :
 
 `V = sqrt(2 × masse × gravité / (densité × surface × CL))`
 
-C'est la vitesse à laquelle la portance calculée égale le poids, à incidence et immersion constantes. La traînée longitudinale n'est pas utilisée pour résoudre la vitesse d'avancement. Le résultat ne prédit donc ni le décollage réel, ni l'accélération, ni le comportement en vague.
+C'est la vitesse à laquelle la portance calculée égale le poids, à incidence et immersion constantes. La traînée longitudinale n'est pas utilisée pour résoudre la vitesse d'avancement. Le résultat ne prédit donc ni le décollage réel, ni l'accélération longitudinale, ni le comportement en vague.
 
 Les quatre ailes utilisent pour l'instant la même polaire provisoire. Les écarts de vitesse du tableau proviennent principalement de leurs surfaces. Les rapports d'aspect et envergures sont conservés dans le jeu de données pour les futures polaires différenciées, mais ne modifient pas encore les coefficients.
 
