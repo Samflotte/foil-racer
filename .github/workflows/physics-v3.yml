@@ -6,6 +6,9 @@ on:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "src/jeu.html"
+      - "outils/assembler.mjs"
+      - "vendor/three.min.js"
       - "outils/banc-physique-v3.mjs"
       - "docs/v3/BANC-PHYSIQUE.md"
       - ".github/workflows/physics-v3.yml"
@@ -35,6 +38,14 @@ jobs:
         run: node --test src/physics/*.test.mjs
       - name: Run physical pre-calibration bench
         run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
+      - name: Build standalone offline HTML
+        run: node outils/assembler.mjs v3-ci
+      - name: Publish standalone offline HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: foil-racer-v3-offline-html
+          path: versions/etape-v3-ci/index.html
+          if-no-files-found: error
       - name: Publish pre-calibration report
         uses: actions/upload-artifact@v4
         with:
