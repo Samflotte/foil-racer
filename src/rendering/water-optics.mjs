@@ -58,6 +58,21 @@ vec3 waveNormal(vec2 p, float t) {
   float hz = waveHeight(p + vec2(0.0, e), t);
   return normalize(vec3(-(hx - h) / e, 1.0, -(hz - h) / e));
 }
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 void main() {
   vec2 p = vWorldPosition.xz * uWaveScale;
   float t = uTime * uWaveSpeed;
@@ -72,7 +87,12 @@ void main() {
   float specular = pow(max(dot(n, halfDir), 0.0), uSpecularPower);
   float sunGlint = specular * (0.25 + 1.8 * pow(max(dot(n, lightDir), 0.0), 2.0));
   float crest = smoothstep(0.60, 0.92, waveHeight(p * 1.8, t));
-  float foam = crest * uFoamStrength * (1.0 - smoothstep(0.0, 0.45, ndv));
+  // Grain fin de mousse : casse les crêtes trop uniformes sans texture externe.
+  vec2 foamUv = vWorldPosition.xz * 2.6 + vec2(t * 0.035, -t * 0.022);
+  float foamGrain = valueNoise(foamUv * 3.2);
+  float foamStreak = valueNoise(foamUv * vec2(8.0, 2.4) + vec2(t * 0.12, 0.0));
+  float foamPattern = smoothstep(0.24, 0.78, foamGrain * 0.62 + foamStreak * 0.38);
+  float foam = crest * foamPattern * uFoamStrength * (1.0 - smoothstep(0.0, 0.45, ndv));
   vec3 color = mix(waterColor, vec3(0.72, 0.90, 0.94), fresnel * 0.68);
   color += vec3(1.0, 0.91, 0.73) * sunGlint;
   color = mix(color, uFoamColor, clamp(foam, 0.0, 0.82));
