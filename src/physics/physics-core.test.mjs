@@ -90,3 +90,33 @@ test('force au centre de gravité : aucun moment parasite', () => {
   addCentralForce(sum, vec3(0, -100, 0));
   assert.deepEqual(resolveForces(sum).torque, vec3());
 });
+
+import { calculateRelativeWaterVelocity, deriveFoilKinematics } from './foil-kinematics.mjs';
+
+test('incidence géométrique nulle lorsque corde et mouvement sont alignés', () => {
+  const r = deriveFoilKinematics({
+    foilVelocity: vec3(0, 0, 8), waterVelocity: vec3(),
+    chordAxis: vec3(0, 0, 1), spanAxis: vec3(1, 0, 0)
+  });
+  assert.ok(Math.abs(r.incidenceRad) < 1e-12);
+  assert.ok(r.normal.y > .99);
+});
+test('incidence positive déduite d’une corde inclinée', () => {
+  const a = 8 * Math.PI / 180;
+  const r = deriveFoilKinematics({
+    foilVelocity: vec3(0, 0, 8), waterVelocity: vec3(),
+    chordAxis: vec3(0, -Math.sin(a), Math.cos(a)), spanAxis: vec3(1, 0, 0)
+  });
+  assert.ok(Math.abs(r.incidenceRad - a) < 1e-12);
+  assert.ok(r.normal.y > 0);
+});
+test('vitesse relative eau/foil tient compte du courant', () => {
+  const r = calculateRelativeWaterVelocity(vec3(0, 0, 8), vec3(0, 0, 1));
+  assert.deepEqual(r, vec3(0, 0, -7));
+});
+test('axes géométriques dégénérés rejetés', () => {
+  assert.throws(() => deriveFoilKinematics({
+    foilVelocity: vec3(0, 0, 5), waterVelocity: vec3(),
+    chordAxis: vec3(), spanAxis: vec3(1, 0, 0)
+  }), /corde/);
+});
