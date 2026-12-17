@@ -1,6 +1,6 @@
 # Porte de validation avant raccordement V3
 
-Le noyau physique V3 et son contrôleur sont disponibles, mais leurs polaires, inerties, positions d'appendices et contacts hydrodynamiques ne sont pas encore tous mesurés. Les valeurs provisoires du code ne constituent pas une calibration.
+Le noyau physique V3 et son contrôleur sont disponibles, mais leurs polaires, inerties, positions d'appendices et contacts hydrodynamiques ne sont pas encore tous mesurés. Le contrôleur applique maintenant cette porte à l'exécution : `enable()` sans dossier valide lève une erreur et ne démarre pas la simulation. Les valeurs provisoires du code ne constituent pas une calibration.
 
 ## Porte de sécurité
 
