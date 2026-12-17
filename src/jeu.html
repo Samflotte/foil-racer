@@ -573,7 +573,7 @@ const CONFIG = {
     // v2-44b (banc de Sam du 16.12 : le calcul du fond du lagon coûte jusqu'à 1,6 ms) : fondPrepare = la profondeur du lagon est
     // calculée une fois au chargement dans une image (CONFIG.lagon.fondPrepare), puis lue au lieu d'être recalculée à chaque image.
     beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
-    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
+    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 4, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
     // v2-42c (M5, M6 ; téléphone de test de Sam : Galaxy A15, puce graphique d'entrée de gamme) : niveaux des téléphones et tablettes.
     // En plus : reflets (false = l'eau ne reflète que le ciel, pas de 2e image du décor), poissons (bancs dessinés sous l'eau, 0 = aucun),
     // ombrePoissons, fondDouble (fond calculé deux fois, plus joli près de soi), caustiques (reflets du soleil au fond).
@@ -5679,6 +5679,12 @@ const WATER_FRAGMENT = /* glsl */`
     #if DETAIL_LAYERS > 2
       vec3 d3 = texture2D(uDetail, vParam * 1.31 + uTime * vec2(0.052, -0.038)).rgb * 2.0 - 1.0;
       slope += d3.xy * 0.3;
+    #endif
+    // V3 Ultra : micro-rides courtes et croisées, visibles surtout près de la caméra.
+    // Couche réservée au profil Ultra pour préserver le coût GPU des profils Beau et mobiles.
+    #if DETAIL_LAYERS > 3
+      vec3 d4 = texture2D(uDetail, vParam * 2.65 + uTime * vec2(-0.083, 0.067)).rgb * 2.0 - 1.0;
+      slope += d4.xy * 0.12;
     #endif
     N = normalize(vec3(N.x + slope.x * ds * uRipple, N.y, N.z + slope.y * ds * uRipple));
 
