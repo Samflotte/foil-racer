@@ -55,7 +55,7 @@ export function buildPrecalibrationRows({
  */
 export function simulateVerticalResponse({
   areaCm2, massKg = 81, speedMps, angleDeg = 8,
-  durationSeconds = 3, dt = 1 / 60, density = WATER_DENSITY.sea,
+  durationSeconds = 1, dt = 1 / 60, density = WATER_DENSITY.sea,
   initialHeightM = 0, initialVerticalSpeedMps = 0
 }) {
   if (!(areaCm2 > 0) || !(massKg > 0) || !(speedMps > 0) ||
