@@ -72,7 +72,7 @@ export function buildPhysicsBundle(root = ROOT) {
   const renderPath = join(root, 'src', 'rendering', 'water-optics.mjs');
   const renderSource = readFileSync(renderPath, 'utf8');
   const renderExports = parseExports(renderSource, 'rendering/water-optics.mjs');
-  const renderBody = renderSource.replace(/^export\s+(?=(?:async\\s+)?(?:function|const|let|class)\\s)/gm, '');
+  const renderBody = renderSource.replace(/^export\\s+(?=(?:function|const|let|class)\\s)/gm, '');
   chunks.push(`(function(ns) {
 ${renderBody}
 Object.assign(ns, { ${renderExports.join(', ')} });
