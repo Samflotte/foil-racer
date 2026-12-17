@@ -81,3 +81,19 @@ test('vol libre : le champ de vagues fournit la vitesse locale de l’eau et sa 
     field.velocityAt(0, -0.1, 0, 0)
   );
 });
+
+test('vol libre : les volumes de contact ajoutent flottabilité et moment', () => {
+  const result = stepFoilFlight({
+    body: makeBody(),
+    waterContactSamples: [{
+      positionM: vec3(0, -0.1, 0),
+      displacedVolumeM3: 0.015,
+      projectedAreaM2: 0.2,
+      dragCoefficient: 0.9
+    }],
+    waterVelocity: vec3(),
+    dt: 1/60
+  });
+  assert.ok(result.loads.waterContacts.force.y > 0);
+  assert.equal(result.loads.waterContacts.samples.length, 1);
+});
