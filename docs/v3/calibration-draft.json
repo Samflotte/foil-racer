@@ -182,12 +182,16 @@
       "notes": "Le mât est positionné 40 mm plus en avant que sur le fuselage Red standard correspondant ; la longueur effective derrière le mât augmente de 40 mm. La longueur physique annoncée est 580 mm. Masse et géométrie détaillée restent à mesurer ou obtenir."
     },
     "stabilizer": {
-      "manufacturer": null,
-      "model": null,
-      "size": null,
-      "areaCm2": null,
-      "spanMm": null,
-      "status": "user_reference_missing"
+      "manufacturer": "AXIS",
+      "model": "Skinny 358/30",
+      "spanMm": 358,
+      "chordMm": 30,
+      "areaCm2": 86.32,
+      "aspectRatio": 14.88,
+      "mount": "AXIS Red/Black fuselage",
+      "status": "user_identification_and_published_reference_specs",
+      "source": "https://axisfoils.com/products/skinny-358-30-carbon-rear-hydrofoil-wing",
+      "notes": "Surface et allongement issus des spécifications catalogue consultées ; à confirmer sur la fiche fabricant de la version exacte. Masse, profil détaillé, incidence de montage et polaires propres restent à obtenir ou mesurer. AXIS présente le 358/30 comme un stabilisateur très orienté performance, destiné aux pratiquants avancés en pumping/downwind."
     },
     "rider": {
       "equippedMassKg": null,
