@@ -5,7 +5,7 @@ import { rotateVector } from './quaternion.mjs';
 import { sampleFoilImmersion } from './immersion.mjs';
 import { evaluateWaterContacts } from './water-contact.mjs';
 import { evaluateVentilation } from './ventilation.mjs';
-export function velocityAtWorldPoint(body,pointM){return add(body.velocity,cross(subtract(pointM,body.position),body.angularVelocity));}
+export function velocityAtWorldPoint(body,pointM){return add(body.velocity,cross(body.angularVelocity,subtract(pointM,body.position)));}
 export function evaluateFoilElement({body,element,waterVelocity=vec3(),density,surfaceHeightAt,waterField,timeSeconds=0}){
  const pointVelocity=velocityAtWorldPoint(body,element.positionM);
  const localWaterVelocity=waterField?waterField.velocityAt(element.positionM.x,element.positionM.y,element.positionM.z,timeSeconds):waterVelocity;
@@ -13,7 +13,7 @@ export function evaluateFoilElement({body,element,waterVelocity=vec3(),density,s
  const kinematics=deriveFoilKinematics({foilVelocity:pointVelocity,waterVelocity:localWaterVelocity,chordAxis:element.chordAxis,spanAxis:element.spanAxis});
  const immersionDetails=localSurfaceHeightAt&&element.chordM>0&&element.spanM>0?sampleFoilImmersion({positionM:element.positionM,chordAxis:element.chordAxis,spanAxis:element.spanAxis,chordM:element.chordM,spanM:element.spanM,surfaceHeightAt:localSurfaceHeightAt,chordSamples:element.chordSamples??3,spanSamples:element.spanSamples??7,transitionDepthM:element.immersionTransitionDepthM??.035}):null;
  const immersion=immersionDetails?.wetFraction??element.immersion??1;
- const ventilation=element.ventilation&&immersionDetails?evaluateVentilation({submergenceM:immersionDetails.meanSubmergedDepthM,speedMps:kinematics.speedMps,incidenceRad:kinematics.incidenceRad,config:element.ventilation}):{severity:0,liftFactor:1,dragMultiplier:1};
+ const ventilation=element.ventilation&&immersionDetails?evaluateVentilation({submergenceM:immersionDetails.meanSubmergedDepthM,speedMps:kinematics.speed,incidenceRad:kinematics.incidenceRad,config:element.ventilation}):{severity:0,liftFactor:1,dragMultiplier:1};
  const result=calculateFoilForces({velocity:kinematics.foilVelocityRelativeWater,normal:kinematics.normal,areaM2:element.areaM2,angleRad:kinematics.incidenceRad,density:density??element.density,immersion,polar:element.polar,ventilationFactor:ventilation.liftFactor,ventilationDragMultiplier:ventilation.dragMultiplier});
  return {name:element.name??'foil-element',positionM:{...element.positionM},pointVelocity,waterVelocity:localWaterVelocity,kinematics,immersionDetails,ventilation,...result};
 }
