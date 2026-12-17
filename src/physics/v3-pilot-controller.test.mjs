@@ -77,8 +77,11 @@ test('reset restaure l’état et disable arrête le calcul', () => {
   assert.equal(controller.reset().rider.speed, rider.speed);
 });
 
-test('la configuration physique manquante est refusée', () => {
+test('la configuration physique ou la masse totale manquante est refusée', () => {
   assert.throws(() => createV3PilotController({ rider, configuration: {}, waterField }), TypeError);
+  const { massKg, ...withoutMass } = configuration;
+  assert.throws(() => createV3PilotController({ rider, configuration: withoutMass, waterField }), TypeError);
+  assert.throws(() => createV3PilotController({ rider, configuration: { ...configuration, massKg: 0 }, waterField }), TypeError);
 });
 
 test('les commandes d’assiette sont bornées et restent finies', () => {
