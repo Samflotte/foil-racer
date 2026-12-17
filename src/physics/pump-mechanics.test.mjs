@@ -36,7 +36,7 @@ test('pompage : impulsion longitudinale sans portance verticale artificielle', (
   const body = createRigidBody({ massKg: 81, inertiaKgM2: { x: 10, y: 12, z: 8 } });
   const stroke = evaluatePumpStroke({ intervalSeconds: 0.5, burstIndex: 2, energy: 1 });
   const moved = applyPumpVelocityImpulse(body, 0, stroke);
-  assert.ok(moved.velocity.z > 0);
+  assert.ok(moved.velocity.x > 0);
   assert.equal(moved.velocity.y, body.velocity.y);
 });
 
