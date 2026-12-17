@@ -15,22 +15,28 @@ export function velocityAtWorldPoint(body, pointM) {
  * Axes et position sont déjà exprimés dans le référentiel monde.
  * L'orientation du corps doit donc être appliquée par l'appelant.
  */
-export function evaluateFoilElement({ body, element, waterVelocity = vec3(), density, surfaceHeightAt }) {
+export function evaluateFoilElement({ body, element, waterVelocity = vec3(), density, surfaceHeightAt, waterField, timeSeconds = 0 }) {
   const pointVelocity = velocityAtWorldPoint(body, element.positionM);
+  const localWaterVelocity = waterField
+    ? waterField.velocityAt(element.positionM.x, element.positionM.y, element.positionM.z, timeSeconds)
+    : waterVelocity;
+  const localSurfaceHeightAt = surfaceHeightAt ?? (waterField
+    ? (x, z) => waterField.heightAt(x, z, timeSeconds)
+    : undefined);
   const kinematics = deriveFoilKinematics({
     foilVelocity: pointVelocity,
-    waterVelocity,
+    waterVelocity: localWaterVelocity,
     chordAxis: element.chordAxis,
     spanAxis: element.spanAxis
   });
-  const immersionDetails = surfaceHeightAt && element.chordM > 0 && element.spanM > 0
+  const immersionDetails = localSurfaceHeightAt && element.chordM > 0 && element.spanM > 0
     ? sampleFoilImmersion({
       positionM: element.positionM,
       chordAxis: element.chordAxis,
       spanAxis: element.spanAxis,
       chordM: element.chordM,
       spanM: element.spanM,
-      surfaceHeightAt,
+      surfaceHeightAt: localSurfaceHeightAt,
       chordSamples: element.chordSamples ?? 3,
       spanSamples: element.spanSamples ?? 7,
       transitionDepthM: element.immersionTransitionDepthM ?? 0.035
@@ -50,6 +56,7 @@ export function evaluateFoilElement({ body, element, waterVelocity = vec3(), den
     name: element.name ?? 'foil-element',
     positionM: { ...element.positionM },
     pointVelocity,
+    waterVelocity: localWaterVelocity,
     kinematics,
     immersionDetails,
     ...result
@@ -57,7 +64,7 @@ export function evaluateFoilElement({ body, element, waterVelocity = vec3(), den
 }
 
 /** Traînée simplifiée d'un mât ou fuselage, sans portance. */
-export function evaluateDragSurface({ body, surface, waterVelocity = vec3(), density = 1025 }) {
+export function evaluateDragSurface({ body, surface, waterVelocity = vec3(), density = 1025, waterField, timeSeconds = 0 }) {
   if (!(surface.projectedAreaM2 > 0) || !Number.isFinite(surface.projectedAreaM2)) {
     throw new RangeError('Surface projetée positive requise');
   }
@@ -65,12 +72,15 @@ export function evaluateDragSurface({ body, surface, waterVelocity = vec3(), den
     throw new RangeError('Coefficient de traînée invalide');
   }
   const pointVelocity = velocityAtWorldPoint(body, surface.positionM);
-  const relative = subtract(pointVelocity, waterVelocity);
+  const localWaterVelocity = waterField
+    ? waterField.velocityAt(surface.positionM.x, surface.positionM.y, surface.positionM.z, timeSeconds)
+    : waterVelocity;
+  const relative = subtract(pointVelocity, localWaterVelocity);
   const speed = length(relative);
   const drag = speed < 1e-8
     ? vec3()
     : scale(relative, -0.5 * density * speed * surface.projectedAreaM2 * surface.dragCoefficient);
-  return { name: surface.name ?? 'drag-surface', pointVelocity, speed, force: drag };
+  return { name: surface.name ?? 'drag-surface', pointVelocity, waterVelocity: localWaterVelocity, speed, force: drag };
 }
 
 /**
@@ -86,7 +96,9 @@ export function evaluateFoilAssembly({
   waterVelocity = vec3(),
   density = 1025,
   gravity = 9.80665,
-  surfaceHeightAt
+  surfaceHeightAt,
+  waterField,
+  timeSeconds = 0
 }) {
   const elements = [];
   const total = { force: vec3(), torque: vec3(), contributions: 0 };
@@ -97,12 +109,12 @@ export function evaluateFoilAssembly({
   };
 
   for (const element of [frontWing, stabilizer].filter(Boolean)) {
-    const result = evaluateFoilElement({ body, element, waterVelocity, density, surfaceHeightAt });
+    const result = evaluateFoilElement({ body, element, waterVelocity, density, surfaceHeightAt, waterField, timeSeconds });
     elements.push(result);
     addAt(result.force, element.positionM);
   }
   const dragResults = dragSurfaces.map(surface => {
-    const result = evaluateDragSurface({ body, surface, waterVelocity, density });
+    const result = evaluateDragSurface({ body, surface, waterVelocity, density, waterField, timeSeconds });
     elements.push(result);
     addAt(result.force, surface.positionM);
     return result;
@@ -145,7 +157,9 @@ export function evaluateFoilAssemblyLocal({
   waterVelocity = vec3(),
   density = 1025,
   gravity = 9.80665,
-  surfaceHeightAt
+  surfaceHeightAt,
+  waterField,
+  timeSeconds = 0
 }) {
   const worldBody = body;
   const toWorldDrag = surface => ({
@@ -160,6 +174,8 @@ export function evaluateFoilAssemblyLocal({
     waterVelocity,
     density,
     gravity,
-    surfaceHeightAt
+    surfaceHeightAt,
+    waterField,
+    timeSeconds
   });
 }
