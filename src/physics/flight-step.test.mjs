@@ -34,3 +34,26 @@ test('vol libre : une aile immergée modifie la trajectoire sans cible de hauteu
   assert.ok(Number.isFinite(withWing.body.position.y));
   assert.notEqual(withWing.body.position.y, 0);
 });
+
+test('vol libre : immersion spatiale coupe la portance lorsque l’aile sort de l’eau', () => {
+  const a = 8*Math.PI/180;
+  const wing = {
+    positionM: vec3(0, 0.04, 0),
+    chordAxis: vec3(0, -Math.sin(a), Math.cos(a)),
+    spanAxis: vec3(1, 0, 0),
+    areaM2: 0.208,
+    chordM: 0.4,
+    spanM: 0.8
+  };
+  const dry = stepFoilFlight({
+    body: makeBody(), frontWing: wing, waterVelocity: vec3(),
+    surfaceHeightAt: () => 0, dt: 1/60
+  });
+  const wet = stepFoilFlight({
+    body: makeBody(), frontWing: wing, waterVelocity: vec3(),
+    surfaceHeightAt: () => 0.2, dt: 1/60
+  });
+  assert.equal(dry.loads.elements[0].immersionDetails.wetFraction, 0);
+  assert.equal(wet.loads.elements[0].immersionDetails.wetFraction, 1);
+  assert.ok(wet.loads.elements[0].lift > dry.loads.elements[0].lift);
+});
