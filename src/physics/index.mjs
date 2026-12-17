@@ -10,3 +10,4 @@ export * from './foil-system.mjs';
 export * from './quaternion.mjs';
 export * from './flight-step.mjs';
 export * from './immersion.mjs';
+export * from './water-surface.mjs';
