@@ -32,7 +32,7 @@ Les surfaces et dimensions géométriques reprennent les valeurs de référence 
 - L'immersion est estimée par échantillonnage de surface ; pas de pression hydrostatique distribuée.
 - La flottabilité utilise des volumes de contact fournis explicitement ; aucune géométrie de planche ou rider n'est inventée.
 - Pompage mécanique, impacts hydrodynamiques transitoires, cavitation et géométrie réelle restent à développer.
-- Le noyau n'est pas encore intégré dans `src/jeu.html` ; la V2 reste inchangée.
+- Le noyau est maintenant empaqueté dans le HTML autonome sous `globalThis.FoilPhysics`, sans import réseau. Il n'est pas encore raccordé à `updateRider` : le gameplay reste V2 tant que la calibration et les contrôles ne sont pas validés.
 
 ## Tests locaux
 
