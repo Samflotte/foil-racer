@@ -344,6 +344,23 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
 @keyframes tourne-tel { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
 #saisie input { width: 12em; font: 700 20px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 6px 10px; border-radius: 8px; border: 0; color: #0b2a3a; }
 #saisie button { font: 800 18px "Segoe UI", system-ui, Roboto, Arial, sans-serif; padding: 7px 16px; border-radius: 8px; border: 0; background: #7ff3e6; color: #082c44; }
+
+  /* V3 — étalonnage visuel léger : profondeur d'image sans post-traitement coûteux. */
+  #scene { filter: saturate(1.075) contrast(1.035) brightness(1.012); }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 68% 14%, rgba(255, 226, 184, .075), transparent 38%),
+      radial-gradient(ellipse at 50% 54%, transparent 48%, rgba(2, 13, 25, .19) 100%),
+      linear-gradient(180deg, rgba(8, 28, 42, .035), transparent 20%, transparent 76%, rgba(2, 20, 31, .10));
+  }
+  #ui { position: relative; z-index: 2; }
+  .hud { z-index: 2; }
+  #ecran, .badge-etoiles, .pied-accueil { z-index: 6; }
+  .carte { box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+  #titre h1 { text-shadow: 0 3px 24px rgba(30, 225, 222, .22); }
+  #vitesse { text-shadow: 0 3px 24px rgba(127, 243, 230, .18); }
+
 </style>
 </head>
 <body>
@@ -4898,6 +4915,1593 @@ three/build/three.module.js:
 */
 
 </script>
+<script>
+globalThis.FoilPhysics = Object.create(null);
+(function(ns) {
+const PHYSICS_HZ = 60;
+const FIXED_STEP_SECONDS = 1 / PHYSICS_HZ;
+const STANDARD_GRAVITY = 9.80665;
+const WATER_DENSITY = Object.freeze({ fresh: 998.2, sea: 1025 });
+const REFERENCE_MASS_KG = Object.freeze({ rider: 75, board: 3, foil: 3, total: 81 }); // planche et foil : estimations initiales
+
+Object.assign(ns, { PHYSICS_HZ, FIXED_STEP_SECONDS, STANDARD_GRAVITY, WATER_DENSITY, REFERENCE_MASS_KG });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const vec3 = (x = 0, y = 0, z = 0) => ({ x, y, z });
+const dot = (a, b) => a.x*b.x + a.y*b.y + a.z*b.z;
+const cross = (a, b) => vec3(
+  a.y*b.z - a.z*b.y,
+  a.z*b.x - a.x*b.z,
+  a.x*b.y - a.y*b.x
+);
+const length = a => Math.hypot(a.x, a.y, a.z);
+const scale = (a, k) => vec3(a.x*k, a.y*k, a.z*k);
+const add = (a, b) => vec3(a.x+b.x, a.y+b.y, a.z+b.z);
+const subtract = (a, b) => vec3(a.x-b.x, a.y-b.y, a.z-b.z);
+const normalize = a => { const n=length(a); return n>1e-12 ? scale(a,1/n) : vec3(); };
+const projectPerpendicular = (a, axis) => subtract(a, scale(axis, dot(a,axis)));
+
+Object.assign(ns, { vec3, dot, cross, length, scale, add, subtract, normalize, projectPerpendicular });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { STANDARD_GRAVITY, WATER_DENSITY, add, length, normalize, projectPerpendicular, scale, vec3 } = ns;
+
+
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const PROVISIONAL_POLAR=Object.freeze({liftSlopePerRad:5.2,zeroLiftAngleRad:0,maxLiftCoefficient:1.1,stallStartRad:12*Math.PI/180,stallEndRad:22*Math.PI/180,postStallLiftRatio:.55,cd0:.012,inducedDragFactor:.045,stalledDrag:.8});
+function evaluatePolar(angleRad,polar=PROVISIONAL_POLAR){
+ if(!Number.isFinite(angleRad))throw new TypeError('Incidence finie requise');
+ const a=angleRad-polar.zeroLiftAngleRad,sign=Math.sign(a)||1,aa=Math.abs(a);
+ const attached=Math.min(polar.liftSlopePerRad*aa,polar.maxLiftCoefficient),stall=smooth(polar.stallStartRad,polar.stallEndRad,aa);
+ const cl=sign*(attached+(polar.maxLiftCoefficient*polar.postStallLiftRatio-attached)*stall);
+ const cd=polar.cd0+polar.inducedDragFactor*cl*cl+polar.stalledDrag*stall*stall;
+ return {cl,cd,stall};
+}
+function calculateFoilForces({velocity=vec3(),normal=vec3(0,1,0),areaM2,angleRad,density=WATER_DENSITY.sea,immersion=1,polar=PROVISIONAL_POLAR,ventilationFactor=1,ventilationDragMultiplier=1}){
+ if(!(areaM2>0)||!(density>0))throw new RangeError('Surface et densité doivent être positives');
+ if(!Number.isFinite(immersion))throw new TypeError('Immersion finie requise');
+ if(!Number.isFinite(ventilationFactor)||ventilationFactor<0||ventilationFactor>1)throw new RangeError('Facteur de ventilation entre 0 et 1 requis');
+ if(!(ventilationDragMultiplier>=1)||!Number.isFinite(ventilationDragMultiplier))throw new RangeError('Multiplicateur de traînée invalide');
+ const wet=clamp(immersion,0,1),speed=length(velocity);
+ if(speed<1e-8||wet===0)return {force:vec3(),lift:0,drag:0,dynamicPressure:0,speed,coefficients:{cl:0,cd:0,stall:0}};
+ const flow=normalize(velocity),n=normalize(normal);
+ if(length(n)<1e-8)throw new RangeError('La normale de l’aile ne peut pas être nulle');
+ const liftDir=normalize(projectPerpendicular(n,flow));
+ if(length(liftDir)<1e-8)throw new RangeError('Normale parallèle au flux : direction de portance indéfinie');
+ const coefficients=evaluatePolar(angleRad,polar),dynamicPressure=.5*density*speed*speed;
+ // Immersion géométrique et ventilation sont séparées pour éviter le double comptage.
+ const lift=dynamicPressure*areaM2*coefficients.cl*wet*ventilationFactor;
+ const drag=dynamicPressure*areaM2*coefficients.cd*wet*ventilationDragMultiplier;
+ return {force:add(scale(liftDir,lift),scale(flow,-drag)),lift,drag,dynamicPressure,speed,coefficients,ventilationFactor};
+}
+function calculateWeight(massKg,gravity=STANDARD_GRAVITY){
+ if(!(massKg>0)||!Number.isFinite(massKg))throw new RangeError('Masse positive et finie requise');
+ if(!(gravity>=0)||!Number.isFinite(gravity))throw new RangeError('Gravité positive ou nulle requise');
+ return vec3(0,-massKg*gravity,0);
+}
+
+Object.assign(ns, { PROVISIONAL_POLAR, evaluatePolar, calculateFoilForces, calculateWeight });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { FIXED_STEP_SECONDS } = ns;
+
+/**
+ * Accumulateur à pas fixe.
+ * Le budget CPU est borné : le temps non simulé est toujours comptabilisé
+ * explicitement, y compris les grandes pauses entre deux images.
+ */
+function createFixedStepper({
+  stepSeconds = FIXED_STEP_SECONDS,
+  maxFrameDelta = 0.25,
+  maxSubSteps = 8
+} = {}) {
+  if (!(stepSeconds > 0) || !Number.isFinite(stepSeconds)) throw new RangeError('stepSeconds invalide');
+  if (!(maxFrameDelta > 0) || !Number.isFinite(maxFrameDelta)) throw new RangeError('maxFrameDelta invalide');
+  if (!Number.isInteger(maxSubSteps) || maxSubSteps < 1) throw new RangeError('maxSubSteps doit être un entier positif');
+
+  let accumulator = 0;
+  let totalSteps = 0;
+  let totalDroppedSeconds = 0;
+
+  return {
+    advance(frameDeltaSeconds, stepFn) {
+      if (typeof stepFn !== 'function') throw new TypeError('stepFn doit être une fonction');
+      if (!Number.isFinite(frameDeltaSeconds) || frameDeltaSeconds < 0) {
+        throw new RangeError('frameDeltaSeconds doit être positif ou nul et fini');
+      }
+
+      const acceptedDelta = Math.min(frameDeltaSeconds, maxFrameDelta);
+      let droppedSeconds = frameDeltaSeconds - acceptedDelta;
+      accumulator += acceptedDelta;
+
+      let steps = 0;
+      while (accumulator + 1e-12 >= stepSeconds && steps < maxSubSteps) {
+        stepFn(stepSeconds);
+        accumulator -= stepSeconds;
+        steps++;
+        totalSteps++;
+      }
+
+      if (accumulator >= stepSeconds) {
+        const wholeUnsimulatedSteps = Math.floor(accumulator / stepSeconds);
+        const discarded = wholeUnsimulatedSteps * stepSeconds;
+        accumulator -= discarded;
+        droppedSeconds += discarded;
+      }
+
+      totalDroppedSeconds += droppedSeconds;
+      return {
+        steps,
+        alpha: accumulator / stepSeconds,
+        droppedSeconds,
+        totalSteps,
+        totalDroppedSeconds
+      };
+    },
+
+    reset() {
+      accumulator = 0;
+      totalSteps = 0;
+      totalDroppedSeconds = 0;
+    }
+  };
+}
+
+Object.assign(ns, { createFixedStepper });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { cross, add, scale, vec3 } = ns;
+
+const identityQuaternion = () => ({ x: 0, y: 0, z: 0, w: 1 });
+
+function normalizeQuaternion(q) {
+  const n = Math.hypot(q.x, q.y, q.z, q.w);
+  if (!(n > 1e-12) || !Number.isFinite(n)) return identityQuaternion();
+  return { x: q.x/n, y: q.y/n, z: q.z/n, w: q.w/n };
+}
+
+const conjugateQuaternion = q => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
+
+function multiplyQuaternion(a, b) {
+  return {
+    x: a.w*b.x + a.x*b.w + a.y*b.z - a.z*b.y,
+    y: a.w*b.y - a.x*b.z + a.y*b.w + a.z*b.x,
+    z: a.w*b.z + a.x*b.y - a.y*b.x + a.z*b.w,
+    w: a.w*b.w - a.x*b.x - a.y*b.y - a.z*b.z
+  };
+}
+
+/** Rotation active : transforme un vecteur du repère local vers le repère monde. */
+function rotateVector(qInput, v) {
+  const q = normalizeQuaternion(qInput);
+  const u = vec3(q.x, q.y, q.z);
+  const uv = cross(u, v);
+  const uuv = cross(u, uv);
+  return add(v, add(scale(uv, 2*q.w), scale(uuv, 2)));
+}
+
+/** Rotation inverse : transforme un vecteur monde vers le repère local. */
+function inverseRotateVector(q, v) {
+  return rotateVector(conjugateQuaternion(normalizeQuaternion(q)), v);
+}
+
+/** Intégration de q avec une vitesse angulaire exprimée dans le repère monde. */
+function integrateWorldAngularVelocity(q, omegaWorld, dt) {
+  const omega = { x: omegaWorld.x, y: omegaWorld.y, z: omegaWorld.z, w: 0 };
+  const derivative = multiplyQuaternion(omega, normalizeQuaternion(q));
+  return normalizeQuaternion({
+    x: q.x + 0.5*derivative.x*dt,
+    y: q.y + 0.5*derivative.y*dt,
+    z: q.z + 0.5*derivative.z*dt,
+    w: q.w + 0.5*derivative.w*dt
+  });
+}
+
+Object.assign(ns, { identityQuaternion, normalizeQuaternion, conjugateQuaternion, multiplyQuaternion, rotateVector, inverseRotateVector, integrateWorldAngularVelocity });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { STANDARD_GRAVITY, add, scale, vec3, cross, inverseRotateVector, rotateVector, integrateWorldAngularVelocity, normalizeQuaternion } = ns;
+
+
+
+const validatePositive = (value, label) => {
+  if (!(value > 0) || !Number.isFinite(value)) throw new RangeError(label + ' doit être positif et fini');
+};
+
+/**
+ * Corps rigide. inertiaKgM2 est la diagonale du tenseur dans le repère local
+ * du corps. orientation est le quaternion actif local -> monde (x,y,z,w).
+ * angularVelocity, force et torque sont exprimés dans le repère monde.
+ */
+function createRigidBody({
+  massKg,
+  inertiaKgM2,
+  position = vec3(),
+  velocity = vec3(),
+  orientation = { x: 0, y: 0, z: 0, w: 1 },
+  angularVelocity = vec3()
+}) {
+  validatePositive(massKg, 'La masse');
+  for (const axis of ['x', 'y', 'z']) validatePositive(inertiaKgM2?.[axis], 'L’inertie ' + axis);
+  return {
+    massKg,
+    inertiaKgM2: { x: inertiaKgM2.x, y: inertiaKgM2.y, z: inertiaKgM2.z },
+    position: { ...position },
+    velocity: { ...velocity },
+    orientation: normalizeQuaternion(orientation),
+    angularVelocity: { ...angularVelocity }
+  };
+}
+
+/**
+ * Euler semi-implicite avec tenseur d'inertie diagonal dans le corps.
+ * Résout I·alpha = torque - omega × (I·omega) dans le repère local,
+ * puis transforme l'accélération angulaire dans le monde.
+ */
+function integrateRigidBody(body, { force = vec3(), torque = vec3() } = {}, dt) {
+  validatePositive(dt, 'Le pas de temps');
+  const acceleration = scale(force, 1 / body.massKg);
+  const velocity = add(body.velocity, scale(acceleration, dt));
+  const position = add(body.position, scale(velocity, dt));
+
+  const omegaLocal = inverseRotateVector(body.orientation, body.angularVelocity);
+  const torqueLocal = inverseRotateVector(body.orientation, torque);
+  const inertiaOmega = vec3(
+    body.inertiaKgM2.x * omegaLocal.x,
+    body.inertiaKgM2.y * omegaLocal.y,
+    body.inertiaKgM2.z * omegaLocal.z
+  );
+  const gyroscopic = cross(omegaLocal, inertiaOmega);
+  const alphaLocal = vec3(
+    (torqueLocal.x - gyroscopic.x) / body.inertiaKgM2.x,
+    (torqueLocal.y - gyroscopic.y) / body.inertiaKgM2.y,
+    (torqueLocal.z - gyroscopic.z) / body.inertiaKgM2.z
+  );
+  const angularAcceleration = rotateVector(body.orientation, alphaLocal);
+  const angularVelocity = add(body.angularVelocity, scale(angularAcceleration, dt));
+  const orientation = integrateWorldAngularVelocity(body.orientation, angularVelocity, dt);
+
+  return { ...body, position, velocity, angularVelocity, orientation };
+}
+
+function gravityForce(massKg, gravity = STANDARD_GRAVITY) {
+  validatePositive(massKg, 'La masse');
+  if (!(gravity >= 0) || !Number.isFinite(gravity)) throw new RangeError('Gravité invalide');
+  return vec3(0, -massKg * gravity, 0);
+}
+
+Object.assign(ns, { createRigidBody, integrateRigidBody, gravityForce });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { add, cross, subtract, vec3 } = ns;
+
+/** Crée un bilan de forces et de moments autour du centre de gravité. */
+function createForceMomentAccumulator() {
+  return { force: vec3(), torque: vec3(), contributions: 0 };
+}
+
+/**
+ * Ajoute une force appliquée en un point du référentiel monde.
+ * position et centerOfMass sont dans le même référentiel et en mètres.
+ */
+function addForceAtPoint(accumulator, force, position, centerOfMass) {
+  accumulator.force = add(accumulator.force, force);
+  accumulator.torque = add(accumulator.torque, cross(subtract(position, centerOfMass), force));
+  accumulator.contributions += 1;
+  return accumulator;
+}
+
+/** Ajoute une force dont le point d'application est le centre de gravité. */
+function addCentralForce(accumulator, force) {
+  accumulator.force = add(accumulator.force, force);
+  accumulator.contributions += 1;
+  return accumulator;
+}
+
+/** Retourne un bilan indépendant, sans exposer l'accumulateur mutable. */
+function resolveForces(accumulator) {
+  return {
+    force: { ...accumulator.force },
+    torque: { ...accumulator.torque },
+    contributions: accumulator.contributions
+  };
+}
+
+Object.assign(ns, { createForceMomentAccumulator, addForceAtPoint, addCentralForce, resolveForces });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { cross, dot, length, normalize, projectPerpendicular, scale } = ns;
+
+/**
+ * Cinématique d'une section de foil dans le référentiel monde.
+ * Convention : chordAxis pointe du bord d'attaque vers le bord de fuite ;
+ * spanAxis fixe le signe de l'incidence ; une incidence positive doit
+ * correspondre au côté porteur indiqué par cross(chord, span).
+ */
+function calculateRelativeWaterVelocity(foilVelocity, waterVelocity) {
+  return {
+    x: waterVelocity.x - foilVelocity.x,
+    y: waterVelocity.y - foilVelocity.y,
+    z: waterVelocity.z - foilVelocity.z
+  };
+}
+
+/**
+ * Déduit l'incidence géométrique à partir de la direction de déplacement
+ * du foil et de sa corde. Le signe est déterminé par l'axe d'envergure.
+ * Retourne aussi la normale portante, orthogonalisée à la corde.
+ */
+function deriveFoilKinematics({ foilVelocity, waterVelocity, chordAxis, spanAxis }) {
+  const relativeVelocity = calculateRelativeWaterVelocity(foilVelocity, waterVelocity);
+  const foilMotion = scale(relativeVelocity, -1); // vitesse du foil par rapport à l'eau
+  const speed = length(foilMotion);
+  if (speed < 1e-8) {
+    return { speed: 0, incidenceRad: 0, normal: { x: 0, y: 0, z: 0 }, waterVelocityRelativeFoil: relativeVelocity, foilVelocityRelativeWater: { x: 0, y: 0, z: 0 } };
+  }
+
+  const chord = normalize(chordAxis);
+  if (length(chord) < 1e-8) throw new RangeError('Axe de corde nul');
+  const span = normalize(projectPerpendicular(spanAxis, chord));
+  if (length(span) < 1e-8) throw new RangeError('Axe d’envergure nul ou parallèle à la corde');
+
+  const motionDir = normalize(foilMotion);
+  const incidenceRad = Math.atan2(
+    dot(cross(motionDir, chord), span),
+    dot(motionDir, chord)
+  );
+  const normal = normalize(cross(chord, span));
+  return { speed, incidenceRad, normal, waterVelocityRelativeFoil: relativeVelocity, foilVelocityRelativeWater: { x: -relativeVelocity.x || 0, y: -relativeVelocity.y || 0, z: -relativeVelocity.z || 0 } };
+}
+
+Object.assign(ns, { calculateRelativeWaterVelocity, deriveFoilKinematics });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { STANDARD_GRAVITY, WATER_DENSITY } = ns;
+
+/** Coefficient de portance requis pour équilibrer le poids à vitesse donnée. */
+function requiredLiftCoefficient({
+  massKg, areaM2, speedMps, density = WATER_DENSITY.sea, gravity = STANDARD_GRAVITY
+}) {
+  validate(massKg, areaM2, density, gravity);
+  if (!(speedMps > 0) || !Number.isFinite(speedMps)) throw new RangeError('Vitesse positive requise');
+  return (massKg * gravity) / (0.5 * density * speedMps * speedMps * areaM2);
+}
+
+/** Vitesse théorique nécessaire pour équilibrer le poids avec un CL donné. */
+function requiredSpeedForLift({
+  massKg, areaM2, liftCoefficient, density = WATER_DENSITY.sea, gravity = STANDARD_GRAVITY
+}) {
+  validate(massKg, areaM2, density, gravity);
+  if (!(liftCoefficient > 0) || !Number.isFinite(liftCoefficient)) throw new RangeError('CL positif requis');
+  return Math.sqrt((2 * massKg * gravity) / (density * areaM2 * liftCoefficient));
+}
+
+function validate(massKg, areaM2, density, gravity) {
+  if (!(massKg > 0) || !Number.isFinite(massKg)) throw new RangeError('Masse positive requise');
+  if (!(areaM2 > 0) || !Number.isFinite(areaM2)) throw new RangeError('Surface positive requise');
+  if (!(density > 0) || !Number.isFinite(density)) throw new RangeError('Densité positive requise');
+  if (!(gravity > 0) || !Number.isFinite(gravity)) throw new RangeError('Gravité positive requise');
+}
+
+Object.assign(ns, { requiredLiftCoefficient, requiredSpeedForLift });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { add, scale, vec3 } = ns;
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const smoothstep = (edge0, edge1, value) => {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Estime la fraction immergée d'une surface rectangulaire par échantillonnage.
+ * surfaceHeightAt(x, z) doit renvoyer la hauteur locale de l'eau en mètres.
+ * Les dimensions et axes sont exprimés dans le même repère monde que positionM.
+ * La transition évite un basculement brutal au franchissement de la surface.
+ */
+function sampleFoilImmersion({
+  positionM,
+  chordAxis,
+  spanAxis,
+  chordM,
+  spanM,
+  surfaceHeightAt,
+  chordSamples = 3,
+  spanSamples = 7,
+  transitionDepthM = 0.035
+}) {
+  if (!(chordM > 0) || !(spanM > 0)) {
+    throw new RangeError('Corde et envergure doivent être positives');
+  }
+  if (typeof surfaceHeightAt !== 'function') {
+    throw new TypeError('surfaceHeightAt doit être une fonction');
+  }
+  if (!Number.isInteger(chordSamples) || chordSamples < 1 ||
+      !Number.isInteger(spanSamples) || spanSamples < 1) {
+    throw new RangeError('Le nombre d’échantillons doit être un entier positif');
+  }
+  if (!(transitionDepthM > 0) || !Number.isFinite(transitionDepthM)) {
+    throw new RangeError('La profondeur de transition doit être positive');
+  }
+
+  let wetFraction = 0;
+  let wetSamples = 0;
+  let depthSumM = 0;
+  const sampleCount = chordSamples * spanSamples;
+
+  for (let chordIndex = 0; chordIndex < chordSamples; chordIndex += 1) {
+    const chordOffset = ((chordIndex + 0.5) / chordSamples - 0.5) * chordM;
+    for (let spanIndex = 0; spanIndex < spanSamples; spanIndex += 1) {
+      const spanOffset = ((spanIndex + 0.5) / spanSamples - 0.5) * spanM;
+      const point = add(
+        positionM,
+        add(scale(chordAxis, chordOffset), scale(spanAxis, spanOffset))
+      );
+      const surfaceY = surfaceHeightAt(point.x, point.z);
+      if (!Number.isFinite(surfaceY)) {
+        throw new TypeError('La hauteur de surface doit être finie');
+      }
+      const depthM = surfaceY - point.y;
+      const wet = smoothstep(0, transitionDepthM, depthM);
+      wetFraction += wet;
+      if (wet > 0) wetSamples += 1;
+      depthSumM += Math.max(0, depthM);
+    }
+  }
+
+  return {
+    wetFraction: wetFraction / sampleCount,
+    wetSamples,
+    sampleCount,
+    meanSubmergedDepthM: depthSumM / sampleCount
+  };
+}
+
+/** Surface d'eau plane constante, utile pour les tests et les scénarios simples. */
+const flatWaterSurface = heightM => {
+  if (!Number.isFinite(heightM)) throw new TypeError('Hauteur d’eau finie requise');
+  return () => heightM;
+};
+
+Object.assign(ns, { sampleFoilImmersion, flatWaterSurface });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { add, cross, length, scale, subtract, vec3, rotateVector } = ns;
+
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Forces de flottabilité et de traînée pour des volumes/points de contact
+ * définis dans le repère local du corps. Chaque volume est un volume déplacé
+ * maximal attribué à l'échantillon ; ce modèle n'invente pas la géométrie.
+ */
+function evaluateWaterContacts({
+  body,
+  samples = [],
+  waterField,
+  waterVelocity = vec3(),
+  density = 1025,
+  gravity = 9.80665,
+  timeSeconds = 0,
+  transitionDepthM = 0.04
+}) {
+  if (!(density > 0) || !Number.isFinite(density)) throw new RangeError('Densité d’eau positive requise');
+  if (!(gravity >= 0) || !Number.isFinite(gravity)) throw new RangeError('Gravité invalide');
+  if (!(transitionDepthM > 0) || !Number.isFinite(transitionDepthM)) throw new RangeError('Transition d’immersion invalide');
+
+  const results = [];
+  const total = { force: vec3(), torque: vec3() };
+  for (const sample of samples) {
+    if (!(sample.displacedVolumeM3 >= 0) || !Number.isFinite(sample.displacedVolumeM3)) {
+      throw new RangeError('Volume déplacé invalide');
+    }
+    const positionM = add(body.position, rotateVector(body.orientation, sample.positionM));
+    const surfaceHeight = waterField
+      ? waterField.heightAt(positionM.x, positionM.z, timeSeconds)
+      : (sample.surfaceHeightAt ? sample.surfaceHeightAt(positionM.x, positionM.z) : 0);
+    if (!Number.isFinite(surfaceHeight)) throw new TypeError('Hauteur d’eau non finie');
+    const depthM = surfaceHeight - positionM.y;
+    const immersion = smoothstep(0, transitionDepthM, depthM);
+    const buoyancy = vec3(0, density * gravity * sample.displacedVolumeM3 * immersion, 0);
+
+    const pointVelocity = add(body.velocity, cross(body.angularVelocity, subtract(positionM, body.position)));
+    const localWaterVelocity = waterField
+      ? waterField.velocityAt(positionM.x, positionM.y, positionM.z, timeSeconds)
+      : waterVelocity;
+    const relative = subtract(pointVelocity, localWaterVelocity);
+    const speed = length(relative);
+    let drag = vec3();
+    if (sample.projectedAreaM2 > 0 && sample.dragCoefficient >= 0 && speed > 1e-8) {
+      drag = scale(relative, -0.5 * density * speed * sample.projectedAreaM2 * sample.dragCoefficient * immersion);
+    }
+    const force = add(buoyancy, drag);
+    total.force = add(total.force, force);
+    total.torque = add(total.torque, cross(subtract(positionM, body.position), force));
+    results.push({
+      name: sample.name ?? 'water-contact',
+      positionM,
+      depthM,
+      immersion,
+      displacedVolumeM3: sample.displacedVolumeM3,
+      buoyancy,
+      drag,
+      force,
+      pointVelocity,
+      waterVelocity: localWaterVelocity
+    });
+  }
+  return { ...total, samples: results };
+}
+
+Object.assign(ns, { evaluateWaterContacts });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const smoothstep = (edge0, edge1, value) => {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Modèle réduit de ventilation : l'air peut gagner l'extrados lorsque l'aile
+ * travaille près de la surface, à vitesse et incidence suffisantes.
+ * Les seuils sont des paramètres de simulation provisoires, pas des mesures.
+ */
+function evaluateVentilation({
+  submergenceM,
+  speedMps,
+  incidenceRad,
+  config = {}
+}) {
+  if (![submergenceM, speedMps, incidenceRad].every(Number.isFinite)) {
+    throw new TypeError('Profondeur, vitesse et incidence doivent être finies');
+  }
+  const onsetDepthM = config.onsetDepthM ?? 0.025;
+  const recoveryDepthM = config.recoveryDepthM ?? 0.14;
+  const speedStartMps = config.speedStartMps ?? 4;
+  const speedFullMps = config.speedFullMps ?? 10;
+  const incidenceStartRad = config.incidenceStartRad ?? 4 * Math.PI / 180;
+  const incidenceFullRad = config.incidenceFullRad ?? 14 * Math.PI / 180;
+  const maxSeverity = config.maxSeverity ?? 0.68;
+  const dragPenalty = config.dragPenalty ?? 0.45;
+
+  if (!(recoveryDepthM > onsetDepthM) || !(speedFullMps > speedStartMps) ||
+      !(incidenceFullRad > incidenceStartRad) || maxSeverity < 0 || maxSeverity > 1 ||
+      dragPenalty < 0) {
+    throw new RangeError('Configuration de ventilation incohérente');
+  }
+
+  const shallow = 1 - smoothstep(onsetDepthM, recoveryDepthM, Math.max(0, submergenceM));
+  const speedFactor = smoothstep(speedStartMps, speedFullMps, Math.max(0, speedMps));
+  const incidenceFactor = smoothstep(incidenceStartRad, incidenceFullRad, Math.abs(incidenceRad));
+  const severity = maxSeverity * shallow * speedFactor * incidenceFactor;
+  return {
+    severity,
+    liftFactor: 1 - severity,
+    dragMultiplier: 1 + severity * dragPenalty
+  };
+}
+
+Object.assign(ns, { evaluateVentilation });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { calculateFoilForces, calculateWeight, deriveFoilKinematics, add, cross, length, scale, subtract, vec3, rotateVector, sampleFoilImmersion, evaluateWaterContacts, evaluateVentilation } = ns;
+
+
+
+
+
+
+
+function velocityAtWorldPoint(body,pointM){return add(body.velocity,cross(body.angularVelocity,subtract(pointM,body.position)));}
+function evaluateFoilElement({body,element,waterVelocity=vec3(),density,surfaceHeightAt,waterField,timeSeconds=0}){
+ const pointVelocity=velocityAtWorldPoint(body,element.positionM);
+ const localWaterVelocity=waterField?waterField.velocityAt(element.positionM.x,element.positionM.y,element.positionM.z,timeSeconds):waterVelocity;
+ const localSurfaceHeightAt=surfaceHeightAt??(waterField?(x,z)=>waterField.heightAt(x,z,timeSeconds):undefined);
+ const kinematics=deriveFoilKinematics({foilVelocity:pointVelocity,waterVelocity:localWaterVelocity,chordAxis:element.chordAxis,spanAxis:element.spanAxis});
+ const immersionDetails=localSurfaceHeightAt&&element.chordM>0&&element.spanM>0?sampleFoilImmersion({positionM:element.positionM,chordAxis:element.chordAxis,spanAxis:element.spanAxis,chordM:element.chordM,spanM:element.spanM,surfaceHeightAt:localSurfaceHeightAt,chordSamples:element.chordSamples??3,spanSamples:element.spanSamples??7,transitionDepthM:element.immersionTransitionDepthM??.035}):null;
+ const immersion=immersionDetails?.wetFraction??element.immersion??1;
+ const ventilation=element.ventilation&&immersionDetails?evaluateVentilation({submergenceM:immersionDetails.meanSubmergedDepthM,speedMps:kinematics.speed,incidenceRad:kinematics.incidenceRad,config:element.ventilation}):{severity:0,liftFactor:1,dragMultiplier:1};
+ const result=calculateFoilForces({velocity:kinematics.foilVelocityRelativeWater,normal:kinematics.normal,areaM2:element.areaM2,angleRad:kinematics.incidenceRad,density:density??element.density,immersion,polar:element.polar,ventilationFactor:ventilation.liftFactor,ventilationDragMultiplier:ventilation.dragMultiplier});
+ return {name:element.name??'foil-element',positionM:{...element.positionM},pointVelocity,waterVelocity:localWaterVelocity,kinematics,immersionDetails,ventilation,...result};
+}
+function evaluateDragSurface({body,surface,waterVelocity=vec3(),density=1025,waterField,timeSeconds=0}){
+ if(!(surface.projectedAreaM2>0)||!Number.isFinite(surface.projectedAreaM2))throw new RangeError('Surface projetée positive requise');
+ if(!(surface.dragCoefficient>=0)||!Number.isFinite(surface.dragCoefficient))throw new RangeError('Coefficient de traînée invalide');
+ const pointVelocity=velocityAtWorldPoint(body,surface.positionM),localWaterVelocity=waterField?waterField.velocityAt(surface.positionM.x,surface.positionM.y,surface.positionM.z,timeSeconds):waterVelocity;
+ const relative=subtract(pointVelocity,localWaterVelocity),speed=length(relative);
+ const drag=speed<1e-8?vec3():scale(relative,-.5*density*speed*surface.projectedAreaM2*surface.dragCoefficient);
+ return {name:surface.name??'drag-surface',pointVelocity,waterVelocity:localWaterVelocity,speed,force:drag};
+}
+function evaluateFoilAssembly({body,frontWing,stabilizer,dragSurfaces=[],waterVelocity=vec3(),density=1025,gravity=9.80665,surfaceHeightAt,waterField,timeSeconds=0,waterContactSamples=[]}){
+ const elements=[],total={force:vec3(),torque:vec3(),contributions:0};
+ const addAt=(force,point)=>{total.force=add(total.force,force);total.torque=add(total.torque,cross(subtract(point,body.position),force));total.contributions++;};
+ for(const element of [frontWing,stabilizer].filter(Boolean)){const result=evaluateFoilElement({body,element,waterVelocity,density,surfaceHeightAt,waterField,timeSeconds});elements.push(result);addAt(result.force,element.positionM);}
+ const dragResults=dragSurfaces.map(surface=>{const result=evaluateDragSurface({body,surface,waterVelocity,density,waterField,timeSeconds});elements.push(result);addAt(result.force,surface.positionM);return result;});
+ const waterContacts=evaluateWaterContacts({body,samples:waterContactSamples,waterField,waterVelocity,density,gravity,timeSeconds});
+ total.force=add(total.force,waterContacts.force);total.torque=add(total.torque,waterContacts.torque);
+ const weight=calculateWeight(body.massKg,gravity);total.force=add(total.force,weight);total.contributions++;
+ return {force:total.force,torque:total.torque,weight,elements,dragSurfaces:dragResults,waterContacts,contributions:total.contributions};
+}
+function transformFoilElementToWorld(body,element){return {...element,positionM:add(body.position,rotateVector(body.orientation,element.positionM)),chordAxis:rotateVector(body.orientation,element.chordAxis),spanAxis:rotateVector(body.orientation,element.spanAxis)};}
+function evaluateFoilAssemblyLocal({body,frontWing,stabilizer,dragSurfaces=[],waterVelocity=vec3(),density=1025,gravity=9.80665,surfaceHeightAt,waterField,timeSeconds=0,waterContactSamples=[]}){
+ const toWorldDrag=surface=>({...surface,positionM:add(body.position,rotateVector(body.orientation,surface.positionM))});
+ return evaluateFoilAssembly({body,frontWing:frontWing?transformFoilElementToWorld(body,frontWing):undefined,stabilizer:stabilizer?transformFoilElementToWorld(body,stabilizer):undefined,dragSurfaces:dragSurfaces.map(toWorldDrag),waterVelocity,density,gravity,surfaceHeightAt,waterField,timeSeconds,waterContactSamples});
+}
+
+Object.assign(ns, { velocityAtWorldPoint, evaluateFoilElement, evaluateDragSurface, evaluateFoilAssembly, transformFoilElementToWorld, evaluateFoilAssemblyLocal });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { inverseRotateVector, rotateVector, vec3 } = ns;
+
+
+const FLIGHT_ASSIST_PRESETS = Object.freeze({
+  beginner: Object.freeze({ pitchKp: 150, pitchKd: 55, rollKp: 125, rollKd: 48, maxTorqueNm: 220 }),
+  standard: Object.freeze({ pitchKp: 78, pitchKd: 30, rollKp: 65, rollKd: 26, maxTorqueNm: 150 }),
+  expert: Object.freeze({ pitchKp: 24, pitchKd: 11, rollKp: 20, rollKd: 9, maxTorqueNm: 70 })
+});
+const clamp = (x, limit) => Math.max(-limit, Math.min(limit, x));
+
+/**
+ * Assistance d'assiette par couple uniquement : elle amortit tangage et roulis,
+ * sans imposer vitesse, hauteur ni force verticale.
+ * Les gains sont des points de départ à calibrer avec le rider et la géométrie réels.
+ */
+function evaluateFlightAssist({
+  body,
+  level = 'standard',
+  targetPitchRad = 0,
+  targetRollRad = 0,
+  parameters = {}
+}) {
+  if (!body?.orientation || !body?.angularVelocity) throw new TypeError('État de corps rigide requis');
+  if (!Number.isFinite(targetPitchRad) || !Number.isFinite(targetRollRad)) {
+    throw new TypeError('Cibles d’assiette finies requises');
+  }
+  const preset = FLIGHT_ASSIST_PRESETS[level];
+  if (!preset) throw new RangeError('Niveau d’assistance inconnu');
+  const p = { ...preset, ...parameters };
+  if (![p.pitchKp,p.pitchKd,p.rollKp,p.rollKd,p.maxTorqueNm].every(Number.isFinite) ||
+      p.pitchKp < 0 || p.pitchKd < 0 || p.rollKp < 0 || p.rollKd < 0 || !(p.maxTorqueNm > 0)) {
+    throw new RangeError('Gains d’assistance invalides');
+  }
+
+  const forward = rotateVector(body.orientation, vec3(0, 0, 1));
+  const up = rotateVector(body.orientation, vec3(0, 1, 0));
+  const pitchRad = -Math.atan2(forward.y, Math.hypot(forward.x, forward.z));
+  const rollRad = -Math.atan2(up.x, up.y);
+  const omegaLocal = inverseRotateVector(body.orientation, body.angularVelocity);
+  const pitchTorque = clamp(p.pitchKp * (targetPitchRad - pitchRad) - p.pitchKd * omegaLocal.x, p.maxTorqueNm);
+  const rollTorque = clamp(p.rollKp * (targetRollRad - rollRad) - p.rollKd * omegaLocal.z, p.maxTorqueNm);
+  const torqueWorld = rotateVector(body.orientation, vec3(pitchTorque, 0, rollTorque));
+  return {
+    torque: torqueWorld,
+    torqueLocal: vec3(pitchTorque, 0, rollTorque),
+    pitchRad,
+    rollRad,
+    level
+  };
+}
+
+Object.assign(ns, { FLIGHT_ASSIST_PRESETS, evaluateFlightAssist });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { evaluateFoilAssemblyLocal, integrateRigidBody, scale, add, evaluateFlightAssist } = ns;
+
+
+
+
+/** Pas de vol libre 6-DOF ; l'assistance éventuelle ne fournit que des couples. */
+function stepFoilFlight({
+  body, frontWing, stabilizer, dragSurfaces = [], waterVelocity,
+  density = 1025, gravity = 9.80665, surfaceHeightAt, waterField,
+  timeSeconds = 0, waterContactSamples = [], assist = null, dt
+}) {
+  const loads = evaluateFoilAssemblyLocal({
+    body, frontWing, stabilizer, dragSurfaces, waterVelocity, density,
+    gravity, surfaceHeightAt, waterField, timeSeconds, waterContactSamples
+  });
+  const assistResult = assist ? evaluateFlightAssist({ body, ...assist }) : null;
+  const totalTorque = assistResult ? add(loads.torque, assistResult.torque) : loads.torque;
+  const nextBody = integrateRigidBody(body, { force: loads.force, torque: totalTorque }, dt);
+  return {
+    body: nextBody,
+    loads,
+    assist: assistResult,
+    linearAcceleration: scale(loads.force, 1 / body.massKg)
+  };
+}
+
+Object.assign(ns, { stepFoilFlight });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { add, normalize, scale, vec3 } = ns;
+
+const TAU = 2 * Math.PI;
+const finite = value => Number.isFinite(value);
+
+/**
+ * Champ de vagues linéaires en eau profonde, destiné au prototype V3.
+ * Chaque vague : amplitudeM, wavelengthM, directionX/Z, phaseRad.
+ * Les vitesses orbitales sont évaluées sous la surface moyenne y=0.
+ */
+function createWaveField({
+  waves = [],
+  currentVelocity = vec3(),
+  gravity = 9.80665,
+  meanLevelM = 0
+} = {}) {
+  if (!(gravity > 0) || !finite(gravity)) throw new RangeError('Gravité positive requise');
+  if (!finite(meanLevelM)) throw new TypeError('Niveau moyen fini requis');
+
+  const components = waves.map((wave, index) => {
+    const amplitudeM = wave.amplitudeM ?? 0;
+    const wavelengthM = wave.wavelengthM;
+    if (!(amplitudeM >= 0) || !finite(amplitudeM)) throw new RangeError('Amplitude invalide');
+    if (!(wavelengthM > 0) || !finite(wavelengthM)) throw new RangeError('Longueur d’onde positive requise');
+    const direction = normalize(vec3(wave.directionX ?? 1, 0, wave.directionZ ?? 0));
+    if (Math.hypot(direction.x, direction.z) < 1e-8) throw new RangeError('Direction de vague non nulle requise');
+    const k = TAU / wavelengthM;
+    return {
+      amplitudeM,
+      directionX: direction.x,
+      directionZ: direction.z,
+      k,
+      omega: Math.sqrt(gravity * k),
+      phaseRad: wave.phaseRad ?? 0,
+      id: index
+    };
+  });
+
+  const phaseAt = (component, x, z, timeSeconds) =>
+    component.k * (component.directionX * x + component.directionZ * z)
+    - component.omega * timeSeconds + component.phaseRad;
+
+  const heightAt = (x, z, timeSeconds = 0) => {
+    let height = meanLevelM;
+    for (const wave of components) height += wave.amplitudeM * Math.sin(phaseAt(wave, x, z, timeSeconds));
+    return height;
+  };
+
+  const sample = (x, y, z, timeSeconds = 0) => {
+    if (![x, y, z, timeSeconds].every(finite)) throw new TypeError('Position et temps doivent être finis');
+    let height = meanLevelM;
+    let slopeX = 0;
+    let slopeZ = 0;
+    let velocity = { ...currentVelocity };
+
+    for (const wave of components) {
+      const phase = phaseAt(wave, x, z, timeSeconds);
+      const sin = Math.sin(phase);
+      const cos = Math.cos(phase);
+      const amplitude = wave.amplitudeM;
+      height += amplitude * sin;
+      const slope = amplitude * wave.k * cos;
+      slopeX += slope * wave.directionX;
+      slopeZ += slope * wave.directionZ;
+
+      // Théorie linéaire : décroissance exponentielle avec la profondeur.
+      const depthFactor = Math.exp(Math.max(-20, Math.min(0, wave.k * (y - meanLevelM))));
+      const orbitalSpeed = amplitude * wave.omega * depthFactor * cos;
+      velocity = add(velocity, vec3(
+        orbitalSpeed * wave.directionX,
+        amplitude * wave.omega * depthFactor * sin,
+        orbitalSpeed * wave.directionZ
+      ));
+    }
+
+    return {
+      heightM: height,
+      normal: normalize(vec3(-slopeX, 1, -slopeZ)),
+      velocity,
+      slopeX,
+      slopeZ
+    };
+  };
+
+  return {
+    heightAt,
+    sample,
+    velocityAt: (x, y, z, timeSeconds = 0) => sample(x, y, z, timeSeconds).velocity,
+    normalAt: (x, z, timeSeconds = 0) => sample(x, meanLevelM, z, timeSeconds).normal,
+    meanLevelM,
+    waveCount: components.length
+  };
+}
+
+Object.assign(ns, { createWaveField });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { PROVISIONAL_POLAR } = ns;
+
+const rad = degrees => degrees * Math.PI / 180;
+const finiteWingPolar = aspectRatio => Object.freeze({
+  ...PROVISIONAL_POLAR,
+  // Théorie de l'aile finie : pente corrigée par l'allongement et traînée induite.
+  // Approximation de pré-calibration, à remplacer par des polaires mesurées.
+  liftSlopePerRad: 2 * Math.PI * aspectRatio / (aspectRatio + 2),
+  inducedDragFactor: 1 / (Math.PI * 0.85 * aspectRatio),
+  stallStartRad: rad(12),
+  stallEndRad: rad(21),
+  maxLiftCoefficient: 1.05,
+  postStallLiftRatio: 0.48,
+  cd0: 0.014,
+  stalledDrag: 0.82
+});
+
+const makeWing = (id, label, areaCm2, spanMm, aspectRatio) => Object.freeze({
+  id, label, areaM2: areaCm2 / 10000, spanM: spanMm / 1000,
+  areaCm2, spanMm, aspectRatio,
+  polar: finiteWingPolar(aspectRatio),
+  ventilation: Object.freeze({
+    onsetDepthM: 0.025, recoveryDepthM: 0.14,
+    speedStartMps: 4, speedFullMps: 10,
+    incidenceStartRad: rad(4), incidenceFullRad: rad(14),
+    maxSeverity: 0.68, dragPenalty: 0.45
+  })
+});
+
+/** Caractéristiques géométriques fournies pour le jeu ; polaires théoriques provisoires. */
+const FOIL_WING_PRESETS = Object.freeze({
+  decouverte2100: makeWing('decouverte2100', 'Découverte 2100', 2080, 1310, 8.5),
+  course1350: makeWing('course1350', 'Course 1350', 1309, 1350, 13.9),
+  polyvalente1700: makeWing('polyvalente1700', 'Polyvalente 1700', 1700, 1330, 10.4),
+  fusee1000: makeWing('fusee1000', 'Fusée 1000', 996, 1160, 13.5)
+});
+
+const STABILIZER_POLAR = Object.freeze({
+  ...PROVISIONAL_POLAR,
+  liftSlopePerRad: 3.2,
+  zeroLiftAngleRad: rad(-1),
+  maxLiftCoefficient: 0.72,
+  stallStartRad: rad(10),
+  stallEndRad: rad(19),
+  postStallLiftRatio: 0.42,
+  cd0: 0.009,
+  inducedDragFactor: 0.065,
+  stalledDrag: 0.9
+});
+
+Object.assign(ns, { FOIL_WING_PRESETS, STABILIZER_POLAR });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { add, scale, vec3 } = ns;
+
+const DEFAULT_PUMP_PARAMETERS = Object.freeze({
+  salveIntervalMax: 0.8,
+  salveIntervalMin: 0.22,
+  coupsParSalve: 3,
+  coupsMaxSalve: 4,
+  pousseeCoup: 0.44,
+  forcePremierCoup: 0.7,
+  forceTropLong: 0.35,
+  pousseeTropVite: 0.02,
+  perfectIntervalMin: 0.30,
+  perfectIntervalMax: 0.45,
+  perfectBonus: 1.05,
+  energieParCoup: 0.024,
+  energieTropVite: 0.040,
+  seuilJambesLourdes: 0.15,
+  forceJambesLourdes: 0.30,
+  rechargeVague: 0.12,
+  reposAvantRecharge: 1.5
+});
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const smoothstep = x => x * x * (3 - 2 * x);
+
+/**
+ * Reproduit le rythme de pompage V2 : salves, premier coup atténué,
+ * coups trop rapides/longs, bonus parfait et fatigue.
+ * Le résultat est un incrément de vitesse longitudinale, jamais une force verticale.
+ */
+function evaluatePumpStroke({
+  intervalSeconds,
+  burstIndex,
+  energy,
+  timeInStateSeconds = 0,
+  startGlideSeconds = 0,
+  parameters = {}
+}) {
+  const p = { ...DEFAULT_PUMP_PARAMETERS, ...parameters };
+  if (![intervalSeconds, burstIndex, energy, timeInStateSeconds, startGlideSeconds].every(Number.isFinite)) {
+    throw new TypeError('Paramètres de pompage finis requis');
+  }
+  if (intervalSeconds < 0 || burstIndex < 1 || !Number.isInteger(burstIndex) ||
+      energy < 0 || energy > 1 || timeInStateSeconds < 0 || startGlideSeconds < 0) {
+    throw new RangeError('État de pompage hors limites');
+  }
+
+  let burst = intervalSeconds > p.salveIntervalMax ? 1 : burstIndex;
+  let rhythm = 'salve';
+  let push = p.pousseeCoup;
+  let energyCost = p.energieParCoup;
+
+  if (intervalSeconds < p.salveIntervalMin) {
+    rhythm = 'vite';
+    push = p.pousseeTropVite;
+    energyCost = p.energieTropVite;
+  } else if (burst > p.coupsMaxSalve) {
+    rhythm = 'long';
+    push *= p.forceTropLong;
+    energyCost = p.energieTropVite;
+  } else if (burst === 1) {
+    push *= p.forcePremierCoup;
+  }
+
+  const perfect = rhythm === 'salve' && burst >= 2 && burst <= p.coupsParSalve &&
+    intervalSeconds >= p.perfectIntervalMin && intervalSeconds <= p.perfectIntervalMax &&
+    timeInStateSeconds >= startGlideSeconds;
+  if (perfect) push *= p.perfectBonus;
+
+  const fatigueT = clamp(energy / p.seuilJambesLourdes, 0, 1);
+  const legStrength = p.forceJambesLourdes + (1 - p.forceJambesLourdes) * smoothstep(fatigueT);
+  const deltaSpeedMps = push * legStrength;
+  return {
+    burst,
+    rhythm,
+    perfect,
+    legStrength,
+    deltaSpeedMps,
+    energyCost,
+    energyAfter: Math.max(0, energy - energyCost)
+  };
+}
+
+/** Applique uniquement l'impulsion longitudinale : aucune portance artificielle n'est ajoutée. */
+function applyPumpVelocityImpulse(body, headingRad, stroke) {
+  if (!Number.isFinite(headingRad) || !Number.isFinite(stroke?.deltaSpeedMps)) {
+    throw new TypeError('Cap et incrément de vitesse finis requis');
+  }
+  const forward = vec3(Math.cos(headingRad), 0, Math.sin(headingRad));
+  return {
+    ...body,
+    velocity: add(body.velocity, scale(forward, stroke.deltaSpeedMps))
+  };
+}
+
+/** Récupération de l'énergie uniquement après une vraie période de repos sur la vague. */
+function recoverPumpEnergy({
+  energy,
+  dt,
+  secondsSinceLastPump,
+  onCatchableWave,
+  parameters = {}
+}) {
+  const p = { ...DEFAULT_PUMP_PARAMETERS, ...parameters };
+  if (![energy, dt, secondsSinceLastPump].every(Number.isFinite) ||
+      energy < 0 || energy > 1 || dt < 0 || secondsSinceLastPump < 0) {
+    throw new RangeError('État de récupération invalide');
+  }
+  if (!onCatchableWave || secondsSinceLastPump < p.reposAvantRecharge) return energy;
+  return Math.min(1, energy + p.rechargeVague * dt);
+}
+
+Object.assign(ns, { DEFAULT_PUMP_PARAMETERS, evaluatePumpStroke, applyPumpVelocityImpulse, recoverPumpEnergy });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { vec3 } = ns;
+
+/**
+ * Combine les masses et inerties de composants exprimés dans un même repère.
+ * Les inerties fournies sont celles de chaque composant autour de son propre COM.
+ */
+function combineMassProperties(components) {
+  if (!Array.isArray(components) || components.length === 0) {
+    throw new RangeError('Au moins un composant est requis');
+  }
+  let massKg = 0;
+  const weighted = vec3();
+  for (const component of components) {
+    if (!(component.massKg > 0) || !Number.isFinite(component.massKg) ||
+        !component.positionM || !['x','y','z'].every(k => Number.isFinite(component.positionM[k]))) {
+      throw new RangeError('Masse et position de composant invalides');
+    }
+    massKg += component.massKg;
+    weighted.x += component.massKg * component.positionM.x;
+    weighted.y += component.massKg * component.positionM.y;
+    weighted.z += component.massKg * component.positionM.z;
+  }
+  const centerOfMassM = {
+    x: weighted.x / massKg, y: weighted.y / massKg, z: weighted.z / massKg
+  };
+  const inertiaKgM2 = { x: 0, y: 0, z: 0 };
+  for (const component of components) {
+    const own = component.inertiaKgM2 ?? { x: 0, y: 0, z: 0 };
+    if (!['x','y','z'].every(k => Number.isFinite(own[k]) && own[k] >= 0)) {
+      throw new RangeError('Inertie propre invalide');
+    }
+    const dx = component.positionM.x - centerOfMassM.x;
+    const dy = component.positionM.y - centerOfMassM.y;
+    const dz = component.positionM.z - centerOfMassM.z;
+    inertiaKgM2.x += own.x + component.massKg * (dy * dy + dz * dz);
+    inertiaKgM2.y += own.y + component.massKg * (dx * dx + dz * dz);
+    inertiaKgM2.z += own.z + component.massKg * (dx * dx + dy * dy);
+  }
+  return { massKg, centerOfMassM, inertiaKgM2 };
+}
+
+/** Masses de référence validées ; inerties et positions restent à mesurer/renseigner. */
+const REFERENCE_MASS_COMPONENTS = Object.freeze({
+  riderKg: 75,
+  boardKg: 3,
+  foilKg: 3,
+  totalKg: 81
+});
+
+Object.assign(ns, { combineMassProperties, REFERENCE_MASS_COMPONENTS });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { multiplyQuaternion, rotateVector, vec3 } = ns;
+
+
+const headingQuaternion = heading => {
+  const yaw = Math.PI / 2 - heading;
+  return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+};
+const pitchQuaternion = pitch => ({ x: Math.sin(pitch/2), y: 0, z: 0, w: Math.cos(pitch/2) });
+const rollQuaternion = roll => ({ x: 0, y: 0, z: Math.sin(roll/2), w: Math.cos(roll/2) });
+
+/**
+ * Adaptateur de données entre l'état de course V2 et le corps rigide V3.
+ * Il ne remplace pas encore updateRider : l'intégration au jeu doit rester
+ * derrière un drapeau tant que les polaires et le contrôle ne sont pas calibrés.
+ */
+function gameRiderToRigidBody(rider, {
+  massKg = 81,
+  inertiaKgM2,
+  boardHeightOffsetM = 0.03
+} = {}) {
+  if (!rider || !inertiaKgM2) throw new TypeError('Rider et inertie mesurée/configurée requis');
+  const values = [rider.x, rider.z, rider.heading, rider.speed, rider.height, rider.waterY, boardHeightOffsetM];
+  if (!values.every(Number.isFinite) || !(massKg > 0)) throw new RangeError('État rider invalide');
+  const orientation = multiplyQuaternion(
+    headingQuaternion(rider.heading),
+    multiplyQuaternion(pitchQuaternion(rider.boardPitch ?? 0), rollQuaternion(rider.boardRoll ?? 0))
+  );
+  return {
+    massKg,
+    inertiaKgM2: { ...inertiaKgM2 },
+    position: vec3(rider.x, rider.waterY + boardHeightOffsetM + rider.height + (rider.jumpY ?? 0), rider.z),
+    velocity: vec3(Math.cos(rider.heading) * rider.speed, rider.heightVel ?? 0, Math.sin(rider.heading) * rider.speed),
+    angularVelocity: rider.angularVelocity ? { ...rider.angularVelocity } : vec3(),
+    orientation
+  };
+}
+
+/** Convertit un état V3 en champs V2, sans toucher aux autres propriétés du rider. */
+function rigidBodyToGameRider(body, rider, {
+  waterHeightM,
+  boardHeightOffsetM = 0.03
+} = {}) {
+  if (!body?.position || !body?.velocity || !body?.orientation || !rider ||
+      !Number.isFinite(waterHeightM) || !Number.isFinite(boardHeightOffsetM)) {
+    throw new TypeError('Corps, rider et niveau d’eau requis');
+  }
+  const forward = rotateVector(body.orientation, vec3(0, 0, 1));
+  const q = body.orientation;
+  const horizontalSpeed = Math.hypot(body.velocity.x, body.velocity.z);
+  const heading = horizontalSpeed > 1e-8
+    ? Math.atan2(body.velocity.z, body.velocity.x)
+    : Math.atan2(forward.z, forward.x);
+  // Extraction exacte des angles de l'ordre YXZ utilisé par le plateau Three.js.
+  const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (q.w * q.x - q.y * q.z))));
+  const roll = Math.atan2(2 * (q.x * q.y + q.z * q.w), 1 - 2 * (q.x * q.x + q.z * q.z));
+  return {
+    ...rider,
+    x: body.position.x,
+    z: body.position.z,
+    heading,
+    speed: horizontalSpeed,
+    height: body.position.y - waterHeightM - boardHeightOffsetM - (rider.jumpY ?? 0),
+    heightVel: body.velocity.y,
+    boardPitch: pitch,
+    boardRoll: roll,
+    angularVelocity: { ...body.angularVelocity }
+  };
+}
+
+Object.assign(ns, { gameRiderToRigidBody, rigidBodyToGameRider });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const REQUIRED_SECTIONS = Object.freeze([
+  'massProperties',
+  'frontWingPolar',
+  'stabilizerPolar',
+  'surfaceGeometry',
+  'waterContacts',
+  'waterField'
+]);
+
+/**
+ * Vérifie qu'un dossier de calibration autorise un essai V3 en conditions réelles.
+ * Les valeurs seules ne suffisent pas : chaque famille doit avoir une provenance
+ * mesurée, un protocole et une validation explicite.
+ */
+function inspectV3Calibration(calibration) {
+  const issues = [];
+  if (!calibration || typeof calibration !== 'object') {
+    return { ready: false, issues: ['Dossier de calibration absent'] };
+  }
+  if (calibration.status !== 'validated') {
+    issues.push('Statut global différent de « validated »');
+  }
+  if (!calibration.revision || typeof calibration.revision !== 'string') {
+    issues.push('Révision de calibration absente');
+  }
+  if (!calibration.validatedAt || !Number.isFinite(Date.parse(calibration.validatedAt))) {
+    issues.push('Date de validation ISO absente ou invalide');
+  }
+  if (!calibration.validatedBy || typeof calibration.validatedBy !== 'string') {
+    issues.push('Responsable de validation non renseigné');
+  }
+  for (const section of REQUIRED_SECTIONS) {
+    const entry = calibration.sections?.[section];
+    if (!entry || entry.status !== 'measured') {
+      issues.push(`Données ${section} non mesurées`);
+      continue;
+    }
+    if (!entry.source || typeof entry.source !== 'string') {
+      issues.push(`Source de mesure absente pour ${section}`);
+    }
+    if (!entry.method || typeof entry.method !== 'string') {
+      issues.push(`Méthode de mesure absente pour ${section}`);
+    }
+    if (!entry.uncertainty || typeof entry.uncertainty !== 'string') {
+      issues.push(`Incertitude non documentée pour ${section}`);
+    }
+  }
+  return { ready: issues.length === 0, issues };
+}
+
+/** Refuse explicitement tout raccordement réel sans calibration complète et traçable. */
+function assertV3CalibrationReady(calibration) {
+  const report = inspectV3Calibration(calibration);
+  if (!report.ready) {
+    throw new Error('Calibration V3 insuffisante : ' + report.issues.join('; '));
+  }
+  return report;
+}
+
+const V3_CALIBRATION_REQUIRED_SECTIONS = REQUIRED_SECTIONS;
+
+Object.assign(ns, { inspectV3Calibration, assertV3CalibrationReady, V3_CALIBRATION_REQUIRED_SECTIONS });
+})(globalThis.FoilPhysics);
+(function(ns) {
+const { createFixedStepper, stepFoilFlight, gameRiderToRigidBody, rigidBodyToGameRider, evaluatePumpStroke, applyPumpVelocityImpulse, recoverPumpEnergy, assertV3CalibrationReady } = ns;
+
+
+
+
+
+const cloneRider = rider => ({ ...rider });
+const cloneVector = value => value ? { x: value.x, y: value.y, z: value.z } : value;
+const cloneBody = body => ({
+  ...body,
+  position: cloneVector(body.position),
+  velocity: cloneVector(body.velocity),
+  angularVelocity: cloneVector(body.angularVelocity),
+  orientation: body.orientation ? { ...body.orientation } : body.orientation
+});
+
+/**
+ * Contrôleur de transition V2 -> V3, désactivé par défaut.
+ * La géométrie, les inerties et les volumes de contact doivent être fournis
+ * explicitement : aucun coefficient ou point d'application fictif n'est injecté.
+ */
+function createV3PilotController({
+  rider,
+  configuration,
+  waterField,
+  assistance = 'standard',
+  density = 1025,
+  gravity = 9.80665,
+  stepSeconds = 1 / 60,
+  maxSubSteps = 8
+}) {
+  if (!rider || !configuration || !configuration.inertiaKgM2 ||
+      !configuration.frontWing || !waterField) {
+    throw new TypeError('Rider, inerties, aile avant et champ d’eau requis');
+  }
+  const massKg = configuration.massKg ?? 81;
+  let currentRider = cloneRider(rider);
+  let body = gameRiderToRigidBody(currentRider, {
+    massKg,
+    inertiaKgM2: configuration.inertiaKgM2,
+    boardHeightOffsetM: configuration.boardHeightOffsetM ?? 0.03
+  });
+  const stepper = createFixedStepper({ stepSeconds, maxSubSteps });
+  let energy = Number.isFinite(rider.energy) ? Math.max(0, Math.min(1, rider.energy)) : 1;
+  let lastPumpTime = -1e9;
+  let burstIndex = 0;
+  let timeSeconds = 0;
+  let enabled = false;
+  let targetPitchRad = 0;
+  let targetRollRad = 0;
+
+  function simulateStep(dt) {
+    timeSeconds += dt;
+    const result = stepFoilFlight({
+      body,
+      frontWing: configuration.frontWing,
+      stabilizer: configuration.stabilizer,
+      dragSurfaces: configuration.dragSurfaces ?? [],
+      waterField,
+      timeSeconds,
+      density,
+      gravity,
+      waterContactSamples: configuration.waterContactSamples ?? [],
+      assist: { level: assistance, targetPitchRad, targetRollRad },
+      dt
+    });
+    body = result.body;
+    const waterHeightM = waterField.heightAt(body.position.x, body.position.z, timeSeconds);
+    currentRider = rigidBodyToGameRider(body, currentRider, {
+      waterHeightM,
+      boardHeightOffsetM: configuration.boardHeightOffsetM ?? 0.03
+    });
+  }
+
+  return {
+    get enabled() { return enabled; },
+    get state() {
+      return {
+        rider: cloneRider(currentRider),
+        body: cloneBody(body),
+        energy,
+        timeSeconds
+      };
+    },
+    enable({ calibration } = {}) {
+      // Pas de prise de contrôle possible tant que les paramètres réels ne sont pas validés.
+      assertV3CalibrationReady(calibration);
+      enabled = true;
+      return this.state;
+    },
+    disable() {
+      enabled = false;
+      stepper.reset();
+      return this.state;
+    },
+    setAttitudeTargets({ pitchRad = 0, rollRad = 0 } = {}) {
+      if (!Number.isFinite(pitchRad) || !Number.isFinite(rollRad)) throw new TypeError('Cibles d’assiette finies requises');
+      targetPitchRad = Math.max(-0.45, Math.min(0.45, pitchRad));
+      targetRollRad = Math.max(-0.65, Math.min(0.65, rollRad));
+      return { pitchRad: targetPitchRad, rollRad: targetRollRad };
+    },
+    setAssistance(level) {
+      if (!['beginner', 'standard', 'expert'].includes(level)) throw new RangeError('Assistance inconnue');
+      assistance = level;
+    },
+    pump({ intervalSeconds, timeInStateSeconds = 0, startGlideSeconds = 0 }) {
+      if (!enabled) return { applied: false, reason: 'disabled', energy };
+      if (!Number.isFinite(intervalSeconds) || intervalSeconds < 0) throw new RangeError('Intervalle de pompage invalide');
+      burstIndex = intervalSeconds > 0.8 ? 1 : burstIndex + 1;
+      const stroke = evaluatePumpStroke({
+        intervalSeconds,
+        burstIndex,
+        energy,
+        timeInStateSeconds,
+        startGlideSeconds
+      });
+      body = applyPumpVelocityImpulse(body, currentRider.heading, stroke);
+      energy = stroke.energyAfter;
+      lastPumpTime = timeSeconds;
+      return { applied: true, ...stroke, energy };
+    },
+    advance(frameDeltaSeconds, { onCatchableWave = false } = {}) {
+      if (!enabled) return { steps: 0, alpha: 0, droppedSeconds: 0, state: this.state };
+      const timing = stepper.advance(frameDeltaSeconds, simulateStep);
+      energy = recoverPumpEnergy({
+        energy,
+        dt: timing.steps * stepSeconds,
+        secondsSinceLastPump: Math.max(0, timeSeconds - lastPumpTime),
+        onCatchableWave
+      });
+      currentRider.energy = energy;
+      return { ...timing, state: this.state };
+    },
+    reset(nextRider = rider) {
+      currentRider = cloneRider(nextRider);
+      body = gameRiderToRigidBody(currentRider, {
+        massKg,
+        inertiaKgM2: configuration.inertiaKgM2,
+        boardHeightOffsetM: configuration.boardHeightOffsetM ?? 0.03
+      });
+      energy = Number.isFinite(nextRider.energy) ? Math.max(0, Math.min(1, nextRider.energy)) : 1;
+      lastPumpTime = -1e9;
+      targetPitchRad = 0;
+      targetRollRad = 0;
+      burstIndex = 0;
+      timeSeconds = 0;
+      stepper.reset();
+      return this.state;
+    }
+  };
+}
+
+Object.assign(ns, { createV3PilotController });
+})(globalThis.FoilPhysics);
+(function(ns) {
+/**
+ * Pose procédurale du rider V3.
+ *
+ * Produit des angles d'articulation normalisés à partir de l'état de course.
+ * Le module reste indépendant du moteur de rendu : aucune hypothèse de
+ * squelette Three.js ni aucun changement de physique n'est imposé.
+ */
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const smooth = value => {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
+
+/**
+ * @param {object} rider Etat de course V2/V3.
+ * @param {object} [motion] Intensité de pompe, phase du coup et grab.
+ * @returns {object} Angles en radians, poids d'animation entre 0 et 1.
+ */
+function deriveRiderAnimationPose(rider, motion = {}) {
+  if (!rider || typeof rider !== 'object') throw new TypeError('État rider requis');
+
+  const speed = Math.max(0, finite(rider.speed));
+  const pitch = clamp(finite(rider.boardPitch), -0.7, 0.7);
+  const roll = clamp(finite(rider.boardRoll), -0.8, 0.8);
+  const height = Math.max(0, finite(rider.height) + finite(rider.jumpY));
+  const airHeight = Math.max(0, finite(motion.airHeight, finite(rider.jumpY)));
+  const heightVel = finite(rider.heightVel);
+  const pump = smooth(finite(motion.pumpIntensity));
+  const phase = ((finite(motion.pumpPhase) % 1) + 1) % 1;
+  const grab = smooth(finite(motion.grab));
+  const airborne = motion.airborne === true || (motion.airborne !== false && (rider.state === 'saut' || rider.state === 'vol' || rider.state === 'air' || rider.state === 'jump' || height > 0.16));
+  const landing = (rider.state === 'atterrissage' || (airborne && heightVel < 0))
+    ? smooth((0.24 - height) / 0.24) * smooth((-heightVel + 0.4) / 0.8)
+    : 0;
+  const pumping = pump * (1 - grab) * (airborne ? 0.18 : 1);
+  const wave = Math.sin(phase * Math.PI * 2);
+  const compression = pumping * Math.max(0, wave);
+  const extension = pumping * Math.max(0, -wave);
+  const airWeight = airborne ? (rider.state === 'vol' ? 1 : smooth(airHeight / 0.55)) : 0;
+
+  return {
+    weight: 1,
+    airborne: airWeight,
+    landing: clamp(landing, 0, 1),
+    hips: {
+      pitch: clamp(-0.12 - pitch * 0.32 + compression * 0.24 - extension * 0.12, -0.55, 0.45),
+      roll: clamp(-roll * 0.42, -0.4, 0.4),
+      yaw: clamp(finite(motion.turn) * 0.18, -0.3, 0.3)
+    },
+    torso: {
+      pitch: clamp(-0.08 - pitch * 0.48 - compression * 0.16 + airWeight * 0.12, -0.65, 0.5),
+      roll: clamp(-roll * 0.3, -0.3, 0.3),
+      yaw: clamp(finite(motion.turn) * 0.12, -0.22, 0.22)
+    },
+    legs: {
+      leftHip: clamp(0.12 + compression * 0.48 + airWeight * 0.22 + grab * 0.08, -0.2, 0.9),
+      rightHip: clamp(0.12 + extension * 0.48 + airWeight * 0.16 + grab * 0.08, -0.2, 0.9),
+      leftKnee: clamp(0.22 + compression * 0.72 + landing * 0.24, 0.08, 1.25),
+      rightKnee: clamp(0.22 + extension * 0.72 + landing * 0.24, 0.08, 1.25),
+      ankle: clamp(-pitch * 0.28 + airWeight * 0.08, -0.3, 0.3)
+    },
+    arms: {
+      leftShoulder: clamp(-0.08 - airWeight * 0.28 - grab * 0.12, -0.55, 0.35),
+      rightShoulder: clamp(-0.08 - airWeight * 0.28 - grab * 0.12, -0.55, 0.35),
+      leftElbow: clamp(0.28 + airWeight * 0.32 + grab * 0.2, 0.08, 1.1),
+      rightElbow: clamp(0.28 + airWeight * 0.32 + grab * 0.2, 0.08, 1.1),
+      wrist: clamp(grab * 0.18, 0, 0.2)
+    },
+    board: {
+      pitch,
+      roll,
+      speedFactor: clamp(speed / 18, 0, 1)
+    }
+  };
+}
+
+Object.assign(ns, { deriveRiderAnimationPose });
+})(globalThis.FoilPhysics);
+(function(ns) {
+/**
+ * Matériau d'eau V3 : Fresnel, réflexion solaire, profondeur et mousse procédurale.
+ * Le shader est autonome et reçoit THREE en dépendance pour rester testable sans DOM.
+ * À appliquer à la surface d'eau existante ; le maillage et les interactions restent gérés par le jeu.
+ */
+const WATER_QUALITY = Object.freeze({
+  high: Object.freeze({ waveOctaves: 4, specularPower: 120, foamStrength: 0.82, normalScale: 1.0 }),
+  standard: Object.freeze({ waveOctaves: 3, specularPower: 84, foamStrength: 0.68, normalScale: 0.82 }),
+  economy: Object.freeze({ waveOctaves: 2, specularPower: 52, foamStrength: 0.48, normalScale: 0.62 })
+});
+
+const WATER_VERTEX_SHADER = `
+varying vec3 vWorldPosition;
+varying vec3 vWorldNormal;
+void main() {
+  vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+  vWorldPosition = worldPosition.xyz;
+  vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * worldPosition;
+}
+`;
+
+const WATER_FRAGMENT_SHADER = `
+precision highp float;
+uniform float uTime;
+uniform vec3 uCameraPosition;
+uniform vec3 uSunDirection;
+uniform vec3 uShallowColor;
+uniform vec3 uDeepColor;
+uniform vec3 uFoamColor;
+uniform float uWaveScale;
+uniform float uWaveSpeed;
+uniform float uFresnelPower;
+uniform float uOpacity;
+uniform float uSpecularPower;
+uniform float uFoamStrength;
+uniform float uNormalScale;
+uniform float uWaveOctaves;
+varying vec3 vWorldPosition;
+varying vec3 vWorldNormal;
+
+float waveHeight(vec2 p, float t) {
+  float h = 0.0;
+  h += sin(dot(p, normalize(vec2(0.82, 0.31))) * 0.72 + t * 0.82) * 0.48;
+  h += sin(dot(p, normalize(vec2(-0.24, 0.97))) * 1.23 - t * 0.63) * 0.24;
+  if (uWaveOctaves > 2.5) {
+    h += sin(dot(p, normalize(vec2(0.61, -0.79))) * 2.15 + t * 1.18) * 0.12;
+  }
+  if (uWaveOctaves > 3.5) {
+    h += sin(dot(p, normalize(vec2(-0.91, -0.40))) * 3.6 - t * 1.48) * 0.055;
+  }
+  return h;
+}
+vec3 waveNormal(vec2 p, float t) {
+  float e = 0.035;
+  float h = waveHeight(p, t);
+  float hx = waveHeight(p + vec2(e, 0.0), t);
+  float hz = waveHeight(p + vec2(0.0, e), t);
+  return normalize(vec3(-(hx - h) / e, 1.0, -(hz - h) / e));
+}
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+void main() {
+  vec2 p = vWorldPosition.xz * uWaveScale;
+  float t = uTime * uWaveSpeed;
+  vec3 n = normalize(mix(vWorldNormal, waveNormal(p, t), uNormalScale));
+  vec3 viewDir = normalize(uCameraPosition - vWorldPosition);
+  vec3 lightDir = normalize(uSunDirection);
+  float ndv = max(dot(n, viewDir), 0.0);
+  float fresnel = pow(1.0 - ndv, uFresnelPower);
+  float depthTone = clamp(0.5 + 0.5 * waveHeight(p * 0.18, t * 0.45), 0.0, 1.0);
+  vec3 waterColor = mix(uDeepColor, uShallowColor, depthTone * 0.72);
+  vec3 halfDir = normalize(lightDir + viewDir);
+  float specular = pow(max(dot(n, halfDir), 0.0), uSpecularPower);
+  float sunGlint = specular * (0.25 + 1.8 * pow(max(dot(n, lightDir), 0.0), 2.0));
+  float crest = smoothstep(0.60, 0.92, waveHeight(p * 1.8, t));
+  // Grain fin de mousse : casse les crêtes trop uniformes sans texture externe.
+  vec2 foamUv = vWorldPosition.xz * 2.6 + vec2(t * 0.035, -t * 0.022);
+  float foamGrain = valueNoise(foamUv * 3.2);
+  float foamStreak = valueNoise(foamUv * vec2(8.0, 2.4) + vec2(t * 0.12, 0.0));
+  float foamPattern = smoothstep(0.24, 0.78, foamGrain * 0.62 + foamStreak * 0.38);
+  float foam = crest * foamPattern * uFoamStrength * (1.0 - smoothstep(0.0, 0.45, ndv));
+  vec3 color = mix(waterColor, vec3(0.72, 0.90, 0.94), fresnel * 0.68);
+  color += vec3(1.0, 0.91, 0.73) * sunGlint;
+  color = mix(color, uFoamColor, clamp(foam, 0.0, 0.82));
+  gl_FragColor = vec4(color, uOpacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+const color = (THREE, value) => new THREE.Color(value);
+
+function createWaterOpticsMaterial(THREE, {
+  quality = 'standard',
+  timeSeconds = 0,
+  sunDirection = { x: -0.35, y: 0.82, z: 0.44 },
+  cameraPosition = { x: 0, y: 8, z: 12 },
+  shallowColor = 0x28a9b7,
+  deepColor = 0x06334f,
+  foamColor = 0xd8f5f2,
+  opacity = 0.94
+} = {}) {
+  if (!THREE?.ShaderMaterial || !THREE?.Color || !THREE?.Vector3) {
+    throw new TypeError('Une instance THREE avec ShaderMaterial, Color et Vector3 est requise');
+  }
+  const profile = WATER_QUALITY[quality];
+  if (!profile) throw new RangeError('Profil graphique inconnu');
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: timeSeconds },
+      uCameraPosition: { value: new THREE.Vector3(cameraPosition.x, cameraPosition.y, cameraPosition.z) },
+      uSunDirection: { value: new THREE.Vector3(sunDirection.x, sunDirection.y, sunDirection.z).normalize() },
+      uShallowColor: { value: color(THREE, shallowColor) },
+      uDeepColor: { value: color(THREE, deepColor) },
+      uFoamColor: { value: color(THREE, foamColor) },
+      uWaveScale: { value: 0.34 },
+      uWaveSpeed: { value: 0.72 },
+      uFresnelPower: { value: 4.2 },
+      uOpacity: { value: opacity },
+      uSpecularPower: { value: profile.specularPower },
+      uFoamStrength: { value: profile.foamStrength },
+      uNormalScale: { value: profile.normalScale },
+      uWaveOctaves: { value: profile.waveOctaves }
+    },
+    vertexShader: WATER_VERTEX_SHADER,
+    fragmentShader: WATER_FRAGMENT_SHADER,
+    transparent: opacity < 1,
+    depthWrite: opacity >= 1,
+    side: THREE.DoubleSide
+  });
+  material.userData = { ...(material.userData ?? {}), foilRacerWaterOptics: true, quality };
+  return material;
+}
+
+function updateWaterOpticsMaterial(material, {
+  timeSeconds,
+  cameraPosition,
+  sunDirection
+} = {}) {
+  if (!material?.userData?.foilRacerWaterOptics || !material.uniforms) {
+    throw new TypeError('Matériau optique Foil Racer requis');
+  }
+  if (Number.isFinite(timeSeconds)) material.uniforms.uTime.value = timeSeconds;
+  if (cameraPosition && [cameraPosition.x, cameraPosition.y, cameraPosition.z].every(Number.isFinite)) {
+    material.uniforms.uCameraPosition.value.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
+  }
+  if (sunDirection && [sunDirection.x, sunDirection.y, sunDirection.z].every(Number.isFinite)) {
+    material.uniforms.uSunDirection.value.set(sunDirection.x, sunDirection.y, sunDirection.z).normalize();
+  }
+  return material;
+}
+
+/** Remplace le matériau d'un maillage d'eau existant sans modifier sa géométrie. */
+function applyWaterOpticsToMesh(THREE, mesh, options = {}) {
+  if (!mesh?.isMesh || !mesh.userData) throw new TypeError('Maillage Three.js requis');
+  if (mesh.userData.foilRacerOriginalMaterial === undefined) {
+    mesh.userData.foilRacerOriginalMaterial = mesh.material;
+  }
+  const material = createWaterOpticsMaterial(THREE, options);
+  mesh.material = material;
+  mesh.userData.foilRacerWaterMaterial = material;
+  return material;
+}
+
+/** Restaure le matériau d'origine, utile pour désactiver le rendu V3 sans perdre la scène V2. */
+function restoreWaterMeshMaterial(mesh) {
+  if (!mesh?.userData || mesh.userData.foilRacerOriginalMaterial === undefined) {
+    return false;
+  }
+  mesh.material = mesh.userData.foilRacerOriginalMaterial;
+  delete mesh.userData.foilRacerOriginalMaterial;
+  delete mesh.userData.foilRacerWaterMaterial;
+  return true;
+}
+
+Object.assign(ns, { WATER_QUALITY, WATER_VERTEX_SHADER, WATER_FRAGMENT_SHADER, createWaterOpticsMaterial, updateWaterOpticsMaterial, applyWaterOpticsToMesh, restoreWaterMeshMaterial });
+})(globalThis.FoilRendering = Object.create(null));
+</script>
 
 <script>
 'use strict';
@@ -4907,10 +6511,10 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-44d Ultra en Auto – 16.12.2026',
+  version: 'Foil Racer V3 — édition navigateur',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
-  modeTest: true,
+  modeTest: false,
 
   // 1u (jeu fluide) : les tout petits détails des adversaires ne sont plus dessinés quand ils sont loin de la caméra
   // (on ne les voit plus à l'écran) : yeux et nom du mât au-delà de « petits » mètres, aile sous l'eau au-delà de « aile ».
@@ -5037,7 +6641,7 @@ const CONFIG = {
     // v2-44b (banc de Sam du 16.12 : le calcul du fond du lagon coûte jusqu'à 1,6 ms) : fondPrepare = la profondeur du lagon est
     // calculée une fois au chargement dans une image (CONFIG.lagon.fondPrepare), puis lue au lieu d'être recalculée à chaque image.
     beau:  { nom: 'Beau',  resolutionMax: 1.5, anneauxEau: 170, rayonsEau: 256, coucheDetail: 2, causticsFines: true, tailleReflet: 256, refletDecor: 0.4, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
-    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 3, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
+    ultra: { nom: 'Ultra', resolutionMax: 2.0, anneauxEau: 300, rayonsEau: 512, coucheDetail: 4, causticsFines: true,  tailleReflet: 512, refletDecor: 0.7, refletCoureurs: true, anisoEau: 8, fondPrepare: true },
     // v2-42c (M5, M6 ; téléphone de test de Sam : Galaxy A15, puce graphique d'entrée de gamme) : niveaux des téléphones et tablettes.
     // En plus : reflets (false = l'eau ne reflète que le ciel, pas de 2e image du décor), poissons (bancs dessinés sous l'eau, 0 = aucun),
     // ombrePoissons, fondDouble (fond calculé deux fois, plus joli près de soi), caustiques (reflets du soleil au fond).
@@ -9574,7 +11178,7 @@ function updateRaceHud(chrono) {
 /* =====================================================================
    7. DÉCOR        (ciel, soleil, eau, planche, foil, personnage, écume ; étape 2 : le vrai lagon)
    ===================================================================== */
-let renderer, scene, camera, sky, water, board, sunLight, skyFill;
+let renderer, scene, camera, sky, water, board, sunLight, skyFill, rimLight;
 let envTarget, envCamera, envScene, pmrem;
 const sunDir = new THREE.Vector3();
 // v2-28 : direction d'où vient la lumière (coureurs, fond de l'eau). Le jour, c'est le soleil ; au crépuscule le soleil est
@@ -9743,6 +11347,12 @@ function applyLight(id) {
   sunLight.position.copy(lightDir).multiplyScalar(50);
   sunLight.color.setRGB(...L.lampe); sunLight.intensity = L.forceLampe;
   skyFill.color.setRGB(...L.ciel2); skyFill.groundColor.setRGB(...L.sol2); skyFill.intensity = L.forceCiel2;
+  // V3 : la lumière de contour suit la teinte du ciel et se place à l'opposé du soleil.
+  if (rimLight) {
+    rimLight.color.setRGB(...L.ciel2);
+    rimLight.intensity = 0.22 + Math.min(0.22, L.forceCiel2 * 0.12);
+    rimLight.position.copy(lightDir).multiplyScalar(-32);
+  }
   const w = water.material.uniforms;
   w.uSunColor.value.setRGB(...L.soleil).multiplyScalar(L.forceSoleil);
   w.uAmbient.value.setRGB(...L.ambiance).multiplyScalar(L.forceAmbiance);
@@ -10138,6 +11748,12 @@ const WATER_FRAGMENT = /* glsl */`
       vec3 d3 = texture2D(uDetail, vParam * 1.31 + uTime * vec2(0.052, -0.038)).rgb * 2.0 - 1.0;
       slope += d3.xy * 0.3;
     #endif
+    // V3 Ultra : micro-rides courtes et croisées, visibles surtout près de la caméra.
+    // Couche réservée au profil Ultra pour préserver le coût GPU des profils Beau et mobiles.
+    #if DETAIL_LAYERS > 3
+      vec3 d4 = texture2D(uDetail, vParam * 2.65 + uTime * vec2(-0.083, 0.067)).rgb * 2.0 - 1.0;
+      slope += d4.xy * 0.12;
+    #endif
     N = normalize(vec3(N.x + slope.x * ds * uRipple, N.y, N.z + slope.y * ds * uRipple));
 
     float NdV = max(dot(N, V), 0.0);
@@ -10288,14 +11904,29 @@ const WATER_FRAGMENT = /* glsl */`
 
     // 1l : mousse des vagues à mousse (crête blanche, mousse en lambeaux derrière).
     if (foamWave > 0.01) {
-      float fm = texture2D(uDetail, vParam * 0.19 + vec2(0.0, uTime * 0.03)).a * 0.65 + texture2D(uDetail, vParam * 0.57).a * 0.35;
+      // V3 : troisième échelle de bruit pour déchirer les nappes de mousse en petits filaments.
+      float fm = texture2D(uDetail, vParam * 0.19 + vec2(0.0, uTime * 0.03)).a * 0.6471
+               + texture2D(uDetail, vParam * 0.57).a * 0.3529;
+      // Les filaments haute fréquence ne sont utiles qu'à proximité : éviter leur aliasing à l'horizon.
+      if (dist < 150.0) {
+        float fineFade = 1.0 - smoothstep(70.0, 150.0, dist);
+        float fine = texture2D(uDetail, vParam * 1.42 + uTime * vec2(-0.055, 0.041)).a;
+        fm = mix(fm, fm * 0.85 + fine * 0.15, fineFade);
+      }
       float bw2 = 1.0 + dist * 0.006;
       float wf2 = clamp(foamWave * smoothstep(0.62 - 0.4 * min(foamWave, 1.0) / bw2, 0.8, fm + 0.1 * (bw2 - 1.0)), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wf2 * 0.9);
     }
     // 1k : écume du sillage (bande derrière le bateau, crêtes des premières vagues).
     if (wakeCrest + wakeTrail > 0.01) {
-      float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6 + texture2D(uDetail, vParam * 0.71).a * 0.4;
+      float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6118
+               + texture2D(uDetail, vParam * 0.71).a * 0.3882;
+      // Même transition de distance pour garder une écume lisible et stable au loin.
+      if (dist < 150.0) {
+        float fineFade = 1.0 - smoothstep(70.0, 150.0, dist);
+        float fine = texture2D(uDetail, vParam * 1.65 + uTime * vec2(-0.038, 0.052)).a;
+        fn = mix(fn, fn * 0.85 + fine * 0.15, fineFade);
+      }
       float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.55 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wfoam * 0.85);   // écume bien blanche
     }
@@ -10381,7 +12012,7 @@ function createWater(detailTex, causticsTex) {
   const material = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
-    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
+    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: CONFIG.niveaux.ultra.coucheDetail, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
                CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, LAC: 0,
                // v2-21g : réglages du banc d'essai de la carte graphique (les valeurs ci-dessous = le jeu normal)
                FISH_USE: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, FISH_SHADOW: CONFIG.poissons.ombre > 0 ? 1 : 0, FLOOR2: 1, CAUSTICS: 1, FLOOR_FAST: 0, FLOOR_TEX: 0 },   // v2-21 : LAC = 1 au lac
@@ -11609,10 +13240,11 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _k = new THREE.Vector3
 // tiltOverride : penché du buste imposé (au ponton) ; hold : mains sur le bord de la planche tenue (au ponton).
 // run : { feet: {1: Vector3, -1: Vector3} } position de chaque pied (x, levée, z) pendant la course et le saut (2a4-2a5) ; hold.pts : mains [avant, arrière] en coordonnées du coureur, hold.w : 0 à 1.
 // turnArms : 0 à 1, bras grands ouverts du virage (1f) ; jumpGrab : 0 à 1, grab du saut (1f).
-function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, armExt = ext, balance = 0, grab = 0, run = null, turnArms = 0, jumpGrab = 0) {
+function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, armExt = ext, balance = 0, grab = 0, run = null, turnArms = 0, jumpGrab = 0, riderPose = null) {
   const P = riderParts, deck = boardParts.deckTop, G = CONFIG.gestes;
   const L1 = 0.44, L2 = 0.43;                        // mollet, cuisse
-  const bend = 0.22 + 0.95 * crouch;                 // angle du genou (radians) : de presque tendu à bien plié
+  let bend = 0.22 + 0.95 * crouch;                 // angle du genou (radians) : de presque tendu à bien plié
+  if (riderPose?.legs) bend = THREE.MathUtils.lerp(bend, (riderPose.legs.leftKnee + riderPose.legs.rightKnee) * 0.5, 0.32);
   const feet = { 1: G.piedAvant, [-1]: G.piedArriere };   // pied avant (gauche) et pied arrière : largeur des hanches
   const heel = G.talonArriere * ext;                 // le talon arrière se lève quand on se redresse (allège la planche)
   const hipsPts = [];
@@ -11639,7 +13271,7 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
   if (grab > 0) tilt = THREE.MathUtils.lerp(tilt, Math.max(tilt, G.grabBuste), grab);
   if (jumpGrab > 0) tilt = THREE.MathUtils.lerp(tilt, Math.max(tilt, G.sautBuste), jumpGrab);
   P.torso.position.copy(pelvis).add(new THREE.Vector3(0, 0.05, 0));
-  P.torso.rotation.set(tilt, G.rotationTronc * (flex - ext), lean * 0.5);
+  P.torso.rotation.set(tilt + (riderPose?.torso?.pitch || 0) * 0.28, G.rotationTronc * (flex - ext), lean * 0.5 + (riderPose?.torso?.roll || 0) * 0.32);
   const top = new THREE.Vector3(0, 0.445, 0).applyEuler(P.torso.rotation).add(P.torso.position);
   const neckTop = new THREE.Vector3(0, 0.09, 0.02).applyEuler(P.torso.rotation).add(top);
   placeLimb(P.neck, top.clone().add(new THREE.Vector3(0, -0.03, 0)), neckTop);
@@ -11651,7 +13283,9 @@ function poseRider(crouch, lean, flex, ext, tiltOverride, hold, armFlex = flex, 
   const S = G.balancierBras, A0 = G.brasGlisse, AF = G.brasFlexion, AE = G.brasExtension;
   const fl = Math.min(1, armFlex), ex = Math.pow(Math.max(0, Math.min(1, armExt)), G.tenueBras);
   const mixA = k => THREE.MathUtils.lerp(A0[k] + S * ((AF[k] - A0[k]) * fl + (AE[k] - A0[k]) * ex), G.brasVirage[k], turnArms);
-  const elev = mixA('elevation'), open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude'));
+  const poseShoulder = riderPose?.arms ? (riderPose.arms.leftShoulder + riderPose.arms.rightShoulder) * 0.5 : 0;
+  const poseElbow = riderPose?.arms ? (riderPose.arms.leftElbow + riderPose.arms.rightElbow) * 0.5 : 0;
+  const elev = mixA('elevation') + poseShoulder * 0.18, open = THREE.MathUtils.clamp(mixA('ouverture'), 0, 1), bendEl = Math.max(0.05, mixA('coude') + poseElbow * 0.12);
   for (const arm of P.arms) {
     const sh = new THREE.Vector3(0.15 * arm.side, 0.37, 0).applyEuler(P.torso.rotation).add(P.torso.position);
     let elbow, hand;
@@ -13558,6 +15192,11 @@ function createScene() {
   sunLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
   sunLight.position.copy(sunDir).multiplyScalar(50);
   scene.add(sunLight);
+  // V3 : lumière de contour froide et douce pour mieux détacher rider et foil du décor.
+  // Elle reste volontairement sans ombre dynamique pour préserver les performances mobiles.
+  rimLight = new THREE.DirectionalLight(0x9fe8f2, 0.38);
+  rimLight.position.set(-32, 18, -26);
+  scene.add(rimLight);
   // v2-16 : lumière douce du ciel, éteinte le jour (présente dès le départ pour que les dessins soient préparés une seule fois).
   skyFill = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
   skyFill.layers.enable(REFLET);
@@ -15986,8 +17625,18 @@ function animateRacer(r, vis, dt) {
   let crouchG = THREE.MathUtils.lerp(crouch, Math.max(crouch, G.grabFlexion), r.grab);
   crouchG = THREE.MathUtils.lerp(crouchG, Math.max(crouchG, G.sautFlexion), jumpGrab);
   const turnArms = r.state === 'vol' ? Math.abs(r.turn) * (1 - jumpGrab) : 0;   // 1f : bras grands ouverts en virage
+  // Pose procédurale V3 : ajoute une micro-variation articulée sans remplacer les gestes historiques du jeu.
+  const riderPoseV3 = globalThis.FoilPhysics?.deriveRiderAnimationPose
+    ? globalThis.FoilPhysics.deriveRiderAnimationPose(r, {
+        pumpIntensity: Math.min(1, Math.abs(pumpWave)),
+        pumpPhase: (r.pumpAnim || 0) / (2 * Math.PI),
+        grab: Math.max(r.grab || 0, jumpGrab),
+        turn: r.turn,
+        airborne: r.state === 'vol' || r.jumpY > 0
+      })
+    : null;
   poseRider(THREE.MathUtils.clamp(crouchG, 0, 1), r.turn * mir, pumpWave, ext * r.pumpPower, undefined, undefined,
-            armFlex, armExt, r.state === 'vol' ? r.balance : 0, r.grab, null, turnArms, jumpGrab);
+            armFlex, armExt, r.state === 'vol' ? r.balance : 0, r.grab, null, turnArms, jumpGrab, riderPoseV3);
   P.rotation.y = 0; P.rotation.z = 0;
   if (r.state === 'arrive' && r.stateTime >= CONFIG.course.arrivee.glisse) {
     arrivalPose(r, P);
