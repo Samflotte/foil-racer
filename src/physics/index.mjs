@@ -12,3 +12,5 @@ export * from './flight-step.mjs';
 export * from './immersion.mjs';
 export * from './water-surface.mjs';
 export * from './water-contact.mjs';
+export * from './ventilation.mjs';
+export * from './foil-presets.mjs';
