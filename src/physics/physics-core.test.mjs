@@ -109,7 +109,9 @@ test('incidence positive déduite d’une corde inclinée', () => {
   });
   assert.ok(Math.abs(r.incidenceRad - a) < 1e-12);
   assert.ok(r.normal.y > 0);
-  assert.deepEqual(r.foilVelocityRelativeWater, vec3(0, Math.sin(a) * 0, 8));
+  assert.equal(r.foilVelocityRelativeWater.x, 0);
+  assert.equal(r.foilVelocityRelativeWater.y, 0);
+  assert.equal(r.foilVelocityRelativeWater.z, 8);
 });
 test('vitesse relative eau/foil tient compte du courant', () => {
   const r = calculateRelativeWaterVelocity(vec3(0, 0, 8), vec3(0, 0, 1));
