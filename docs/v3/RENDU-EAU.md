@@ -27,3 +27,8 @@ La surface visuelle doit ensuite être synchronisée avec `water-surface.mjs` : 
 ## Limites et validation
 
 Ce module ne prétend pas produire une réflexion d'environnement complète, une réfraction physique, une caustique, ni une mousse advectée par la simulation. Le nombre d'octaves est exposé pour les profils, mais la première version du shader garde un petit nombre fixe de composantes afin de rester stable et légère. Les tests Node ne valident pas l'aspect visuel réel ; un contrôle navigateur/WebGL et des captures avant/après restent indispensables.
+
+
+## Amélioration du rendu V2/Ultra intégrée dans la scène
+
+Le shader de surface de course V2 conserve ses fonctions existantes (réfraction, réflexion du ciel et du décor, Fresnel, caustiques, vagues, sillages et écume). Le profil Ultra active désormais une quatrième couche de normales haute fréquence, animée dans une direction croisée, pour enrichir les micro-rides et les reflets près de la caméra. Les profils Beau et mobiles restent inchangés afin de maîtriser le coût GPU. Cette modification est intégrée dans `src/jeu.html`; son appréciation visuelle finale doit être confirmée par captures en navigateur sur plusieurs GPU.
