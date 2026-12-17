@@ -3,6 +3,7 @@ import { deriveFoilKinematics } from './foil-kinematics.mjs';
 import { add, cross, length, scale, subtract, vec3 } from './vector.mjs';
 import { rotateVector } from './quaternion.mjs';
 import { sampleFoilImmersion } from './immersion.mjs';
+import { evaluateWaterContacts } from './water-contact.mjs';
 
 /** Vitesse locale d'un point d'un corps rigide : v + omega × r. */
 export function velocityAtWorldPoint(body, pointM) {
@@ -98,7 +99,8 @@ export function evaluateFoilAssembly({
   gravity = 9.80665,
   surfaceHeightAt,
   waterField,
-  timeSeconds = 0
+  timeSeconds = 0,
+  waterContactSamples = []
 }) {
   const elements = [];
   const total = { force: vec3(), torque: vec3(), contributions: 0 };
@@ -120,6 +122,11 @@ export function evaluateFoilAssembly({
     return result;
   });
 
+  const waterContacts = evaluateWaterContacts({
+    body, samples: waterContactSamples, waterField, waterVelocity, density, gravity, timeSeconds
+  });
+  total.force = add(total.force, waterContacts.force);
+  total.torque = add(total.torque, waterContacts.torque);
   const weight = calculateWeight(body.massKg, gravity);
   total.force = add(total.force, weight);
   total.contributions += 1;
@@ -130,6 +137,7 @@ export function evaluateFoilAssembly({
     weight,
     elements,
     dragSurfaces: dragResults,
+    waterContacts,
     contributions: total.contributions
   };
 }
@@ -159,7 +167,8 @@ export function evaluateFoilAssemblyLocal({
   gravity = 9.80665,
   surfaceHeightAt,
   waterField,
-  timeSeconds = 0
+  timeSeconds = 0,
+  waterContactSamples = []
 }) {
   const worldBody = body;
   const toWorldDrag = surface => ({
@@ -176,6 +185,7 @@ export function evaluateFoilAssemblyLocal({
     gravity,
     surfaceHeightAt,
     waterField,
-    timeSeconds
+    timeSeconds,
+    waterContactSamples
   });
 }
