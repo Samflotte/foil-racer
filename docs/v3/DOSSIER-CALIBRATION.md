@@ -10,7 +10,7 @@
 | Mât | AXIS Power Carbon High Modulus — 820 mm | Carbone haut module monobloc ; compatibilité fuselages AXIS Red/Black ; résistance à la flexion annoncée +35 % vs mât aluminium AXIS 19 mm |
 | Fuselage | AXIS Red Crazyshort Advance | 580 mm ; position du mât avancée de 40 mm ; masse et géométrie détaillée à obtenir/mesurer |
 | Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
-| Stabilisateur | Non renseigné | Marque, modèle et taille à identifier |
+| Stabilisateur | AXIS Skinny 358/30 | Envergure 358 mm ; corde 30 mm ; surface publiée 86,32 cm² ; AR 14,88 |
 | Poids équipé | Non renseigné | Pesée du rider avec équipement porté nécessaire |
 
 ### Fuselage AXIS Red Crazyshort Advance — 580 mm
@@ -31,6 +31,10 @@ La fiche Takoon donne deux variantes :
 | 90 | 90 cm | 42 cm | 3,9 cm | 10 L | 1,8 kg |
 
 Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La version du rider est confirmée : 80 cm. La masse constructeur de 1,7 kg est une référence sans pad ni accessoires, avec tolérance ±5 % ; la planche réelle devra être pesée. Source : [Takoon — Pump Carbon](https://takoon.com/products/pump-carbon).
+
+### Stabilisateur arrière AXIS Skinny 358/30
+
+Référence confirmée par l'utilisateur : **AXIS Skinny 358/30**. Les dimensions catalogue disponibles indiquent une envergure de 358 mm, une corde nominale de 30 mm, une surface de 86,32 cm² et un allongement de 14,88. Il s'agit d'un stabilisateur étroit et orienté faible traînée ; AXIS le destine notamment aux pratiquants avancés en pumping et downwind. La masse réelle, le profil détaillé, l'incidence de montage et les polaires propres ne sont pas établis par ces dimensions et restent à obtenir ou mesurer. Sources : [AXIS — Skinny 358/30](https://axisfoils.com/products/skinny-358-30-carbon-rear-hydrofoil-wing) ; [AXIS — guide de choix des ailes](https://axisfoils.com/pages/foil-size-and-setup-guide).
 
 ### Vérification des ailes par les fabricants
 
