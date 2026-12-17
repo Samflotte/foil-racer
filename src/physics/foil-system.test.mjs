@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRigidBody } from './rigid-body.mjs';
-import { evaluateFoilAssembly, evaluateFoilAssemblyLocal, evaluateFoilElement, velocityAtWorldPoint } from './foil-system.mjs';
+import { evaluateFoilAssembly, evaluateFoilAssemblyLocal, evaluateFoilElement, transformFoilElementToWorld, velocityAtWorldPoint } from './foil-system.mjs';
 import { vec3 } from './vector.mjs';
 
 const body = () => createRigidBody({
@@ -70,8 +70,10 @@ test('géométrie locale : orientation du corps transforme position et axes', ()
     ...frontWing, positionM: vec3(0, 0, -0.5),
     chordAxis: vec3(0, 0, 1), spanAxis: vec3(1, 0, 0)
   };
+  const transformed = transformFoilElementToWorld(rotatedBody, localWing);
+  assert.ok(Math.abs(transformed.positionM.x + 0.5) < 1e-10);
+  assert.ok(Math.abs(transformed.positionM.z) < 1e-10);
+  assert.ok(Math.abs(transformed.chordAxis.x - 1) < 1e-10);
   const result = evaluateFoilAssemblyLocal({ body: rotatedBody, frontWing: localWing });
-  assert.ok(Math.abs(result.elements[0].positionM.x + 0.5) < 1e-10);
-  assert.ok(Math.abs(result.elements[0].positionM.z) < 1e-10);
-  assert.ok(Math.abs(result.elements[0].kinematics.chordAxis.x - 1) < 1e-10);
+  assert.ok(Number.isFinite(result.elements[0].incidenceRad));
 });
