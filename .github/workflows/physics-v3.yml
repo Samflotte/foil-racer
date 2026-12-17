@@ -8,8 +8,6 @@ on:
       - "src/physics/**"
       - "src/rendering/**"
       - "docs/v3/RENDU-EAU.md"
-      - "src/rendering/**"
-      - "docs/v3/RENDU-EAU.md"
       - "src/jeu.html"
       - "outils/assembler.mjs"
       - "outils/pack-physics.mjs"
@@ -23,6 +21,8 @@ on:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "src/rendering/**"
+      - "docs/v3/RENDU-EAU.md"
       - "src/jeu.html"
       - "outils/assembler.mjs"
       - "vendor/three.min.js"
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: 22
       - name: Run physics tests
-        run: node --test src/physics/*.test.mjs outils/pack-physics.test.mjs
+        run: node --test src/physics/*.test.mjs src/rendering/*.test.mjs outils/pack-physics.test.mjs
       - name: Run physical pre-calibration bench
         run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
       - name: Build standalone offline HTML
