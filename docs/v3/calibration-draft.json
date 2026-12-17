@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "project": "Foil Racer V3",
+  "status": "draft",
+  "revision": "calibration-draft-001",
+  "validatedAt": null,
+  "validatedBy": null,
+  "scope": "Inventaire des données connues et des mesures manquantes. Ce fichier n'autorise pas l'activation du contrôleur.",
+  "conventions": {
+    "units": "SI",
+    "waterDensityKgM3": 1025,
+    "gravityMps2": 9.80665,
+    "waterDensityStatus": "reference_value_to_confirm_for_test_site"
+  },
+  "referenceMasses": {
+    "rider": {
+      "massKg": 75,
+      "status": "reference_assumption_not_user_measurement"
+    },
+    "board": {
+      "massKg": 3,
+      "status": "estimate_to_weigh"
+    },
+    "foil": {
+      "massKg": 3,
+      "status": "estimate_to_weigh"
+    },
+    "total": {
+      "massKg": 81,
+      "status": "derived_reference_only"
+    }
+  },
+  "wings": [
+    {
+      "id": "decouverte2100",
+      "reference": "Axis PNG 1310",
+      "areaCm2": 2080,
+      "spanMm": 1310,
+      "aspectRatio": 8.5,
+      "status": "catalogue_reference_check_manufacturer_datasheet",
+      "source": "recherche/AILES.md W1",
+      "notes": "Le document source distingue surface projetée 2011 cm² et surface annoncée/réelle 2080 cm² ; confirmer la convention utilisée."
+    },
+    {
+      "id": "course1350",
+      "reference": "Axis Fireball 1350",
+      "areaCm2": 1309,
+      "spanMm": 1350,
+      "aspectRatio": 13.9,
+      "status": "catalogue_reference_check_manufacturer_datasheet",
+      "source": "recherche/AILES.md V1"
+    },
+    {
+      "id": "polyvalente1700",
+      "reference": "Takoon Pump 1700",
+      "areaCm2": 1700,
+      "spanMm": 1330,
+      "aspectRatio": 10.4,
+      "status": "catalogue_reference_check_manufacturer_datasheet",
+      "source": "recherche/AILES.md W6"
+    },
+    {
+      "id": "fusee1000",
+      "reference": "Axis Fireball 1160",
+      "areaCm2": 996,
+      "spanMm": 1160,
+      "aspectRatio": 13.5,
+      "status": "catalogue_reference_check_manufacturer_datasheet",
+      "source": "recherche/AILES.md W8",
+      "notes": "Envergure et allongement consignés comme valeurs de référence arrondies/calculées dans le dossier source."
+    }
+  ],
+  "sections": {
+    "massProperties": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Peser rider équipé, planche, mât, fuselage, aile avant et stabilisateur ; relever positions des centres de masse et inerties autour de chaque centre."
+    },
+    "frontWingPolar": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Polaires CL/CD de chacune des quatre ailes en fonction de l'incidence et du Reynolds ; relever vitesse, température, densité, état de surface et protocole."
+    },
+    "stabilizerPolar": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Géométrie et polaires propres du stabilisateur ; ne pas reprendre la polaire de l'aile avant."
+    },
+    "surfaceGeometry": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Positions 3D, axes corde/envergure, cordes, surfaces, profil et orientation des ailes, stabilisateur, mât et fuselage dans le repère du centre de masse."
+    },
+    "waterContacts": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Géométrie des volumes de planche et contacts ; déplacement/volume immergé, points d'échantillonnage et coefficients de traînée."
+    },
+    "waterField": {
+      "status": "pending_measurement",
+      "source": null,
+      "method": null,
+      "uncertainty": null,
+      "required": "Mesures du plan d'eau : hauteur, longueur d'onde, amplitude, direction, période, courant et vitesse orbitale ; synchronisation avec la surface visuelle."
+    }
+  },
+  "notCalibrationData": [
+    "Les polaires et seuils de ventilation de src/physics/foil-presets.mjs sont provisoires.",
+    "Les inerties {x:18,y:24,z:12} des tests sont des fixtures synthétiques.",
+    "Les masses de planche et de foil à 3 kg chacune sont des estimations.",
+    "Les vitesses de décollage et vitesses de jeu dans recherche/AILES.md sont des réglages/hypothèses, pas des mesures de laboratoire.",
+    "Le champ de vagues linéaire est un modèle analytique, pas une mesure du plan d'eau."
+  ],
+  "activation": "Interdite tant que toutes les sections requises ne sont pas mesurées, documentées et validées. Remplir ce dossier après campagne de mesure ; ne pas transformer une estimation en statut measured."
+}
