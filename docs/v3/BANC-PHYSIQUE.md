@@ -34,6 +34,21 @@ node --test src/physics/*.test.mjs
 
 Le format CSV utilise le point-virgule comme séparateur. Les vitesses calculées sont en m/s et km/h. Le mode JSON ajoute quatre réponses verticales sur banc remorqué, avec vitesse horizontale et incidence maintenues constantes.
 
+## Résultats indicatifs de la pré-calibration
+
+Avec la masse de 81 kg, l'eau de mer à 1 025 kg/m³ et la polaire provisoire actuelle, la vitesse calculée pour équilibrer exactement le poids est :
+
+| Aile | Surface | À 8° | À 12° |
+|---|---:|---:|---:|
+| Découverte 2100 | 2 080 cm² | 11,5 km/h | 9,4 km/h |
+| Course 1350 | 1 309 cm² | 14,5 km/h | 11,9 km/h |
+| Polyvalente 1700 | 1 700 cm² | 12,8 km/h | 10,4 km/h |
+| Fusée 1000 | 996 cm² | 16,7 km/h | 13,6 km/h |
+
+Ces nombres sont des sorties mathématiques du modèle provisoire, pas des vitesses de décollage mesurées. Ils changent avec la polaire, l'immersion, l'assiette, le stabilisateur et les interactions avec la surface libre. La valeur de 12° se trouve près du maximum de portance provisoire ; au-delà, le modèle réduit progressivement CL.
+
+Le scénario vertical de démonstration utilise un intervalle d'une seconde. À 8° avec l'aile Découverte, 2,8 m/s donne une accélération verticale négative, tandis que 3,5 m/s donne une accélération positive. À 24° et 3,5 m/s, la polaire provisoire réduit la portance jusqu'à être proche du poids. C'est uniquement une vérification du signe et de la cohérence du bilan vertical sur banc remorqué.
+
 ## Interprétation
 
 Le banc vertical `simulateVerticalResponse` intègre la vitesse verticale et la hauteur à partir du bilan portance-poids. La vitesse horizontale est imposée comme sur un banc remorqué ; aucune hauteur cible n'est utilisée. Il permet de vérifier qu'en dessous de l'équilibre le modèle descend et qu'au-dessus il monte, mais ce n'est pas encore un vol libre.
