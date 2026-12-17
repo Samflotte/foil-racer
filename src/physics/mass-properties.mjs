@@ -39,7 +39,7 @@ export function combineMassProperties(components) {
   return { massKg, centerOfMassM, inertiaKgM2 };
 }
 
-/** Masses de référence validées ; inerties et positions restent à mesurer/renseigner. */
+/** Hypothèses de test (75 + 3 + 3 kg), non mesurées ; remplacer par les masses équipées réelles. */
 export const REFERENCE_MASS_COMPONENTS = Object.freeze({
   riderKg: 75,
   boardKg: 3,
