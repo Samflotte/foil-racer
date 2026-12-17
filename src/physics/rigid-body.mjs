@@ -1,24 +1,16 @@
 import { STANDARD_GRAVITY } from './constants.mjs';
-import { add, scale, vec3 } from './vector.mjs';
-
-const normalizeQuaternion = q => {
-  const n = Math.hypot(q.x, q.y, q.z, q.w);
-  if (!(n > 1e-12)) return { x: 0, y: 0, z: 0, w: 1 };
-  return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
-};
-
-const multiplyQuaternion = (a, b) => ({
-  x: a.w*b.x + a.x*b.w + a.y*b.z - a.z*b.y,
-  y: a.w*b.y - a.x*b.z + a.y*b.w + a.z*b.x,
-  z: a.w*b.z + a.x*b.y - a.y*b.x + a.z*b.w,
-  w: a.w*b.w - a.x*b.x - a.y*b.y - a.z*b.z
-});
+import { add, scale, vec3, cross } from './vector.mjs';
+import { inverseRotateVector, rotateVector, integrateWorldAngularVelocity, normalizeQuaternion } from './quaternion.mjs';
 
 const validatePositive = (value, label) => {
   if (!(value > 0) || !Number.isFinite(value)) throw new RangeError(label + ' doit être positif et fini');
 };
 
-/** Crée un état de corps rigide. Inerties diagonales exprimées en kg.m². */
+/**
+ * Corps rigide. inertiaKgM2 est la diagonale du tenseur dans le repère local
+ * du corps. orientation est le quaternion actif local -> monde (x,y,z,w).
+ * angularVelocity, force et torque sont exprimés dans le repère monde.
+ */
 export function createRigidBody({
   massKg,
   inertiaKgM2,
@@ -40,9 +32,9 @@ export function createRigidBody({
 }
 
 /**
- * Intégration semi-implicite d'Euler, stable pour le pas fixe court du jeu.
- * force et torque sont exprimés dans le référentiel monde. Les inerties
- * diagonales sont ici une approximation monde-alignée (pas encore tenseur complet).
+ * Euler semi-implicite avec tenseur d'inertie diagonal dans le corps.
+ * Résout I·alpha = torque - omega × (I·omega) dans le repère local,
+ * puis transforme l'accélération angulaire dans le monde.
  */
 export function integrateRigidBody(body, { force = vec3(), torque = vec3() } = {}, dt) {
   validatePositive(dt, 'Le pas de temps');
@@ -50,20 +42,22 @@ export function integrateRigidBody(body, { force = vec3(), torque = vec3() } = {
   const velocity = add(body.velocity, scale(acceleration, dt));
   const position = add(body.position, scale(velocity, dt));
 
-  const angularAcceleration = vec3(
-    torque.x / body.inertiaKgM2.x,
-    torque.y / body.inertiaKgM2.y,
-    torque.z / body.inertiaKgM2.z
+  const omegaLocal = inverseRotateVector(body.orientation, body.angularVelocity);
+  const torqueLocal = inverseRotateVector(body.orientation, torque);
+  const inertiaOmega = vec3(
+    body.inertiaKgM2.x * omegaLocal.x,
+    body.inertiaKgM2.y * omegaLocal.y,
+    body.inertiaKgM2.z * omegaLocal.z
   );
+  const gyroscopic = cross(omegaLocal, inertiaOmega);
+  const alphaLocal = vec3(
+    (torqueLocal.x - gyroscopic.x) / body.inertiaKgM2.x,
+    (torqueLocal.y - gyroscopic.y) / body.inertiaKgM2.y,
+    (torqueLocal.z - gyroscopic.z) / body.inertiaKgM2.z
+  );
+  const angularAcceleration = rotateVector(body.orientation, alphaLocal);
   const angularVelocity = add(body.angularVelocity, scale(angularAcceleration, dt));
-  const omega = { x: angularVelocity.x, y: angularVelocity.y, z: angularVelocity.z, w: 0 };
-  const qDot = multiplyQuaternion(omega, body.orientation);
-  const orientation = normalizeQuaternion({
-    x: body.orientation.x + 0.5 * qDot.x * dt,
-    y: body.orientation.y + 0.5 * qDot.y * dt,
-    z: body.orientation.z + 0.5 * qDot.z * dt,
-    w: body.orientation.w + 0.5 * qDot.w * dt
-  });
+  const orientation = integrateWorldAngularVelocity(body.orientation, angularVelocity, dt);
 
   return { ...body, position, velocity, angularVelocity, orientation };
 }
