@@ -10,7 +10,7 @@ Conserver l'identité marine, lumineuse et sportive de Foil Racer, avec une pré
 
 - Améliorer proportions, silhouette, vêtements, casque, visage, mains et chaussures, tout en restant lisible depuis la caméra de course.
 - Relier les articulations à l'état physique : flexion/extension, transfert de masse, inclinaison, amortissement des impacts et pose de saut.
-- Distinguer planche, mât, fuselage, aile avant et stabilisateur ; conserver quatre ailes visuellement identifiables.
+- Distinguer planche, mât, fuselage, aile avant et stabilisateur ; conserver quatre ailes visuellement identifiables.\n- Le module `src/physics/rider-animation.mjs` calcule une pose procédurale (pompage alterné, flexion, vol, grab et réception) à partir de l'état de course. Il est volontairement indépendant du squelette de rendu ; son raccordement à `poseRider` reste une étape d'intégration distincte, à valider visuellement dans le navigateur.
 - Différencier carbone, peinture, métal et surfaces mouillées. Les détails doivent être visibles depuis la caméra principale, sans coût inutile à distance.
 
 ## Eau et interactions
