@@ -16,6 +16,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `pump-mechanics.mjs` : salves de pompage, rythme parfait, fatigue, récupération et impulsion longitudinale sans portance artificielle.
 - `mass-properties.mjs` : centre de masse et inerties combinées rider/planche/foil par théorème des axes parallèles ; masses de référence 75 + 3 + 3 kg.
 - `flight-assist.mjs` : assistance débutant/standard/expert par couples de rappel en tangage et roulis, sans hauteur ni vitesse imposées.
+- `rider-state-adapter.mjs` : conversion testée des champs de course V2 vers le corps rigide V3 et retour ; non activée dans le jeu tant que la calibration n'est pas validée.
 
 ## Ventilation et immersion
 
