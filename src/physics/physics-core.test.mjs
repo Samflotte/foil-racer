@@ -136,3 +136,25 @@ test('calibration : rejette les paramètres physiques invalides', () => {
     massKg: 81, areaM2: 1.7, liftCoefficient: 0
   }), /CL positif/);
 });
+
+
+test('inertie anisotrope : le couple gyroscopique couple les axes', () => {
+  const body = createRigidBody({
+    massKg: 10, inertiaKgM2: { x: 2, y: 3, z: 4 },
+    angularVelocity: vec3(1, 1, 0)
+  });
+  const next = integrateRigidBody(body, {}, 0.01);
+  assert.ok(next.angularVelocity.z < 0);
+  assert.ok(Math.abs(next.angularVelocity.z + 0.0025) < 1e-10);
+});
+
+test('inertie : couple monde converti dans le repère local du corps', () => {
+  const body = createRigidBody({
+    massKg: 10, inertiaKgM2: { x: 2, y: 3, z: 4 },
+    orientation: { x: 0, y: Math.sin(Math.PI/4), z: 0, w: Math.cos(Math.PI/4) }
+  });
+  const next = integrateRigidBody(body, { torque: vec3(0, 0, -2) }, 0.01);
+  assert.ok(Math.abs(next.angularVelocity.x) < 1e-10);
+  assert.ok(Math.abs(next.angularVelocity.y) < 1e-10);
+  assert.ok(Math.abs(next.angularVelocity.z + 0.01) < 1e-10);
+});
