@@ -17,6 +17,9 @@ on:
       - v3-dev
     paths:
       - "src/physics/**"
+      - "src/jeu.html"
+      - "outils/assembler.mjs"
+      - "vendor/three.min.js"
       - "outils/banc-physique-v3.mjs"
       - "docs/v3/BANC-PHYSIQUE.md"
       - ".github/workflows/physics-v3.yml"
