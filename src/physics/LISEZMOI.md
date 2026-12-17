@@ -4,11 +4,12 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 
 - `constants.mjs` : fréquence 60 Hz, gravité, densités de référence et masses initiales.
 - `vector.mjs` : fonctions vectorielles pures, dont le produit vectoriel.
+- `quaternion.mjs` : rotations local/monde, rotation inverse et intégration d’orientation.
 - `aerofoil.mjs` : polaire analytique provisoire, portance, traînée et poids.
 - `foil-kinematics.mjs` : vitesse relative eau/foil et incidence géométrique.
-- `foil-system.mjs` : forces locales, aile avant, stabilisateur, traînée des appendices et moments.
+- `foil-system.mjs` : forces locales, aile avant, stabilisateur, traînée des appendices et moments ; `evaluateFoilAssemblyLocal` accepte une géométrie définie dans le repère du corps.
 - `calibration.mjs` : calculs inverses de pré-calibration (CL requis et vitesse théorique d'équilibre).
-- `rigid-body.mjs` : état 3D, intégration semi-implicite, orientation quaternion et accélération angulaire.
+- `rigid-body.mjs` : état 3D, intégration semi-implicite, inertie diagonale dans le repère corps et terme gyroscopique.
 - `forces.mjs` : somme des forces et calcul des moments par produit vectoriel au point d'application.
 - `fixed-step.mjs` : accumulateur de pas fixe, budget de sous-pas et comptabilisation de tout le temps non simulé.
 - `aerofoil.test.mjs` et `physics-core.test.mjs` : tests Node.js avec `node:test`.
@@ -18,14 +19,16 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - Axe Y vertical vers le haut.
 - La vitesse passée à `calculateFoilForces` est la vitesse de l'aile par rapport à l'eau.
 - La normale indique le côté porteur ; l'incidence doit conserver un signe cohérent avec cette normale.
-- Les forces et couples transmis à `integrateRigidBody` sont exprimés dans le référentiel monde.
-- Le corps rigide utilise actuellement des inerties diagonales monde-alignées. C'est une approximation de démarrage, pas encore un tenseur d'inertie complet tournant avec le corps.
+- Le quaternion est une rotation active local -> monde, stockée sous la forme `{x,y,z,w}`.
+- La vitesse angulaire, les forces et les couples transmis à `integrateRigidBody` sont exprimés dans le référentiel monde.
+- `inertiaKgM2` contient les trois moments principaux dans le repère local du corps. La dynamique transforme vitesse angulaire et couple en local, applique `omega × (I omega)`, puis reconvertit l'accélération dans le monde.
+- `transformFoilElementToWorld` et `evaluateFoilAssemblyLocal` convertissent positions et axes locaux des ailes/stabilisateurs vers le monde.
 
 ## Limites importantes
 
 Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
 
-L'intégrateur semi-implicite et le quaternion sont conçus pour un pas court et fixe. Ils devront être validés sur des scénarios de stabilité, puis comparés à un intégrateur plus précis si les essais le justifient.
+L'intégrateur semi-implicite reste une approximation à pas fixe court. Le tenseur est encore limité à ses trois moments principaux (pas de produits d'inertie), et l'intégration angulaire devra être validée sur des rotations couplées et des scénarios de conservation avant le vol libre.
 
 ## Exécution locale des tests
 
