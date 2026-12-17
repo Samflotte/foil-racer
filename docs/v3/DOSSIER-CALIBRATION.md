@@ -34,7 +34,7 @@ Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La versi
 
 ### Stabilisateur arrière AXIS Skinny 358/30
 
-Référence confirmée par l'utilisateur : **AXIS Skinny 358/30**. Le 358/30 est un stabilisateur très étroit, conçu pour réduire la traînée. AXIS le réserve aux pratiquants très avancés en downwind et pump. Pour un rider qui débute le pumping avec la Fireball 1350, AXIS recommande plutôt la Skinny 362/50 pendant les 20 à 30 premières sessions, avant de passer à plus fin. Ne pas inventer sa surface ou son allongement à partir du seul marquage 358/30. Sources : [AXIS — FAQ](https://axisfoils.com/pages/faq) ; [AXIS — présentation des Skinny 358](https://axisfoils.com/blogs/news/awsi-2024-boards-and-components).
+Référence confirmée par l'utilisateur : **AXIS Skinny 358/30** (358 mm d'envergure, 30 mm de corde). AXIS le destine aux pratiquants très avancés en pumping et downwind. Il est explicitement proposé comme option arrière dans le pack officiel Fireball 1350. Les ailes arrière AXIS standard sont compatibles avec les fuselages Red et Black. La masse et les polaires propres ne sont pas publiées dans les sources consultées. Sources : [AXIS — guide de taille et de montage](https://axisfoils.com/pages/foil-size-and-setup-guide) ; [pack AXIS Fireball 1350](https://axisfoils.com/products/axis-pump-foil-package-fireball-1350) ; [compatibilité AXIS](https://axisfoils.com/pages/axis-foil-compatibility).
 
 ### Vérification des ailes par les fabricants
 
@@ -47,11 +47,16 @@ Sources fabricant : [AXIS — Fireball 1160/1250/1350](https://axisfoils.com/blo
 
 ## Évaluation rapide du montage
 
-Le montage est orienté performance : mât carbone haut module de 820 mm, fuselage Red Advance court et stabilisateur Skinny 358/30. Le 358/30 est un choix exigeant, pas un stabilisateur d'apprentissage.
+Le montage est cohérent pour un pratiquant avancé, mais il faut distinguer deux configurations :
 
-**Point bloquant :** le fuselage Red Crazyshort Advance ne reçoit pas les Fireball 1350 et 1160 de la plateforme Black. La PNG 1310 d'origine est le choix AXIS Red identifié comme compatible. Le Takoon Pump 1700 est d'une autre marque : sa compatibilité mécanique avec ce fuselage n'est pas établie. Ne pas simuler ces combinaisons comme matériel réellement interchangeable.
+- **PNG 1310** : compatible avec ton fuselage AXIS Red Crazyshort Advance 580 mm.
+- **Fireball 1350 / 1160** : plateforme Black ; elles ne se montent pas sur ton fuselage Red. Pour la Fireball 1350, AXIS propose officiellement le Black Crazyshort Advance+ 600 mm avec le Skinny 358/30 (ou 358/25).
+- **Mât 820 mm** : compatible Red et Black. 82 cm se situe dans la plage AXIS 72–82 cm pour pump/dockstart ; 75 cm est leur valeur de référence pour apprendre.
+- **Skinny 358/30** : adapté à la configuration Fireball performance, mais réservé aux pratiquants très avancés.
+- **Takoon Pump 1700** : montage avec AXIS non confirmé ; ne pas présumer la compatibilité.
+- **Planche Takoon 80** : 80 cm et 7 L, donc très compacte. Son adéquation au poids du rider reste à évaluer avec la pesée réelle.
 
-La planche Takoon 80 est une planche compacte et réactive ; Takoon la recommande jusqu'à environ 85 kg. Le poids équipé du rider reste donc une donnée importante pour évaluer le choix.
+Conclusion : pour exploiter toutes tes ailes AXIS, il te faut probablement conserver le fuselage Red pour la PNG et disposer d'un fuselage Black pour les Fireball. Le mât carbone et le stabilisateur standard peuvent être partagés entre les deux plateformes. Sources : [compatibilité officielle AXIS](https://axisfoils.com/pages/axis-foil-compatibility), [pack Fireball 1350](https://axisfoils.com/products/axis-pump-foil-package-fireball-1350), [guide de montage](https://axisfoils.com/pages/foil-size-and-setup-guide).
 
 ### Ailes avant — dimensions consignées
 
