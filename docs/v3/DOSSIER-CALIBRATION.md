@@ -6,7 +6,7 @@
 
 | Élément | Identification actuelle | État |
 |---|---|---|
-| Planche | Takoon Pump Carbon | Taille 80 ou 90 à confirmer |
+| Planche | Takoon Pump Carbon — version 80 cm | 80 × 39 × 3 cm ; 7 L ; masse constructeur 1,7 kg (sans pad/accessoires) |
 | Mât | Non renseigné | Marque, modèle, longueur et profil à identifier |
 | Fuselage | Non renseigné | Marque, modèle et longueur à identifier |
 | Ailes avant | Axis PNG 1310 ; Axis Fireball 1350 ; Takoon Pump 1700 ; Axis Fireball 1160 | Références identifiées |
@@ -22,7 +22,7 @@ La fiche Takoon donne deux variantes :
 | 80 | 80 cm | 39 cm | 3,0 cm | 7 L | 1,7 kg |
 | 90 | 90 cm | 42 cm | 3,9 cm | 10 L | 1,8 kg |
 
-Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La taille de la planche du rider reste à confirmer et la planche réelle devra être pesée. Source : [Takoon — Pump Carbon](https://takoon.com/products/pump-carbon).
+Masse annoncée sans pad ni accessoires, tolérance constructeur ±5 %. La version du rider est confirmée : 80 cm. La masse constructeur de 1,7 kg est une référence sans pad ni accessoires, avec tolérance ±5 % ; la planche réelle devra être pesée. Source : [Takoon — Pump Carbon](https://takoon.com/products/pump-carbon).
 
 ### Vérification des ailes par les fabricants
 
