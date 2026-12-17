@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Script } from 'node:vm';
 import { buildPhysicsBundle } from './pack-physics.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,6 +31,11 @@ const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?
 for (const motif of interdits) {
   if (motif.test(sortie)) throw new Error('Ressource externe trouvée (' + motif + ') : le jeu doit fonctionner hors ligne');
 }
+// Vérifie la syntaxe de chaque script embarqué avant d'écrire le fichier final.
+const scripts = [...sortie.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+if (!scripts.length) throw new Error('Aucun script JavaScript trouvé dans le HTML assemblé');
+scripts.forEach((match, index) => new Script(match[1], { filename: 'index.html:inline-script-' + index }));
+
 const dossier = join(racine, 'versions', 'etape-' + etape);
 mkdirSync(dossier, { recursive: true });
 writeFileSync(join(dossier, 'index.html'), sortie);
