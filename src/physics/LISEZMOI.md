@@ -8,6 +8,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 - `aerofoil.mjs` : polaire analytique provisoire, portance, traînée et poids.
 - `foil-kinematics.mjs` : vitesse relative eau/foil et incidence géométrique.
 - `foil-system.mjs` : forces locales, aile avant, stabilisateur, traînée des appendices et moments ; `evaluateFoilAssemblyLocal` accepte une géométrie définie dans le repère du corps.
+- `flight-step.mjs` : un pas de dynamique libre 6-DOF ; aucune vitesse horizontale ni hauteur n’est imposée.
 - `calibration.mjs` : calculs inverses de pré-calibration (CL requis et vitesse théorique d'équilibre).
 - `rigid-body.mjs` : état 3D, intégration semi-implicite, inertie diagonale dans le repère corps et terme gyroscopique.
 - `forces.mjs` : somme des forces et calcul des moments par produit vectoriel au point d'application.
@@ -26,7 +27,7 @@ Modules indépendants de Three.js et du DOM. Unités SI : mètres, secondes, kil
 
 ## Limites importantes
 
-Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
+Le banc de pré-calibration est décrit dans `docs/v3/BANC-PHYSIQUE.md` et exécuté par `outils/banc-physique-v3.mjs`. Le système d'éléments calcule maintenant les incidences géométriques et les forces/moments séparés de l'aile avant et du stabilisateur, ainsi qu'une traînée simplifiée du mât/fuselage. Le pas de vol libre est maintenant disponible : il fait évoluer vitesse, position, orientation et rotation sous l’effet des forces calculées. Il reste un prototype sans modèle d’immersion dynamique : les facteurs d’immersion sont fournis par l’appelant. Le pompage mécanique, le contact eau et le couplage aux vagues restent à développer. La polaire est une approximation paramétrique destinée à valider l'architecture et les conventions ; elle ne représente pas des mesures d'une aile commerciale. L'immersion reste un facteur scalaire fourni par l'appelant.
 
 L'intégrateur semi-implicite reste une approximation à pas fixe court. Le tenseur est encore limité à ses trois moments principaux (pas de produits d'inertie), et l'intégration angulaire devra être validée sur des rotations couplées et des scénarios de conservation avant le vol libre.
 
