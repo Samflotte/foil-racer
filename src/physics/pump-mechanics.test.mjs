@@ -38,6 +38,10 @@ test('pompage : impulsion longitudinale sans portance verticale artificielle', (
   const moved = applyPumpVelocityImpulse(body, 0, stroke);
   assert.ok(moved.velocity.x > 0);
   assert.equal(moved.velocity.y, body.velocity.y);
+  assert.equal(moved.velocity.z, body.velocity.z);
+  const turned = applyPumpVelocityImpulse(body, Math.PI / 2, stroke);
+  assert.ok(turned.velocity.z > 0);
+  assert.equal(turned.velocity.x, body.velocity.x);
 });
 
 test('récupération seulement après repos sur une vague prenable', () => {
