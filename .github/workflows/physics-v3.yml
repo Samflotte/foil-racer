@@ -31,7 +31,7 @@ on:
       - ".github/workflows/physics-v3.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   physics-tests:
@@ -49,6 +49,19 @@ jobs:
         run: node outils/banc-physique-v3.mjs --json > /tmp/foil-racer-v3-bench.json
       - name: Build standalone offline HTML
         run: node outils/assembler.mjs v3-ci
+      - name: Publish V3 browser entrypoint
+        if: github.event_name == 'push'
+        run: |
+          cp versions/etape-v3-ci/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Browser entrypoint already up to date"
+          else
+            git commit -m "Build V3 browser entrypoint"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Publish standalone offline HTML
         uses: actions/upload-artifact@v4
         with:
