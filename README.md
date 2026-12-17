@@ -13,13 +13,13 @@ Jeu de course en pump foil, imaginé par Maël et Sam. Le projet conserve une ve
 - `outils/robot/` : scripts de tests et de réglage automatisés.
 - `docs/v3/` : audit, migration, spécification graphique et banc de validation.
 
-## État réel de la V3
+## Édition navigateur V3
 
-La branche `v3-dev` contient des améliorations de rendu de l'eau dans la scène active, une animation procédurale du rider raccordée au jeu, ainsi qu'un noyau physique V3 exporté dans le HTML autonome.
+La branche `v3-dev` fournit une édition navigateur et un HTML autonome hors ligne, avec le rendu de l'eau actif amélioré, l'animation procédurale du rider, les systèmes de jeu et de progression conservés, et le noyau physique V3 embarqué pour les prochaines étapes.
 
-**La simulation principale de course reste toutefois celle de la V2.** Le nouveau noyau physique V3 n'a pas encore remplacé la simulation de course ni été validé par comparaison instrumentée sur appareils réels. Le matériau optique V3 de `src/rendering/water-optics.mjs` est expérimental et n'est pas le shader actif de la course.
+**Limite technique importante :** la boucle de course utilise encore le moteur de gameplay V2. Le contrôleur hydrodynamique 6-DOF V3 reste isolé et verrouillé tant que les mesures réelles (masses/inerties, polaires, géométrie, contacts et plan d'eau) ne sont pas disponibles. Les polaires actuelles sont des hypothèses de pré-calibration, pas des mesures. Le shader optique V3 est également expérimental ; le rendu actif conserve le shader éprouvé du jeu.
 
-Ne pas présenter cette branche comme une V3 finale publiée tant que la migration physique, la calibration et les validations navigateur/GPU ne sont pas terminées. `main` reste volontairement inchangée.
+`index.html` est le point d'entrée navigateur et le HTML autonome assemblé. Il embarque Three.js, l'image d'accueil et les modules physiques sans dépendance réseau. `main` reste volontairement inchangée.
 
 ## Vérifications automatiques
 
