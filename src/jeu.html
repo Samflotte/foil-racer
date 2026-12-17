@@ -5929,7 +5929,7 @@ function createWater(detailTex, causticsTex) {
   const material = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
-    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: 2, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
+    defines: { WAVE_COUNT: waves.length, DETAIL_LAYERS: CONFIG.niveaux.ultra.coucheDetail, CAUSTICS_HQ: 0, REFLETS: CONFIG.reflets.actif ? 1 : 0,
                CORAIL_V2: CONFIG.lagon.corailV2.actif ? 1 : 0, FISH_COUNT: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, LAC: 0,
                // v2-21g : réglages du banc d'essai de la carte graphique (les valeurs ci-dessous = le jeu normal)
                FISH_USE: CONFIG.poissons.actif ? CONFIG.poissons.bancs : 0, FISH_SHADOW: CONFIG.poissons.ombre > 0 ? 1 : 0, FLOOR2: 1, CAUSTICS: 1, FLOOR_FAST: 0, FLOOR_TEX: 0 },   // v2-21 : LAC = 1 au lac
