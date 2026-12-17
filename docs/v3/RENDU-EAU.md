@@ -2,38 +2,47 @@
 
 ## Objectif visuel
 
-Améliorer la lecture de la surface depuis la caméra de course : profondeur turquoise/bleu, reflets solaires plus nets, effet Fresnel aux angles rasants, rides croisées, mousse de crête et matière humide. Le matériau doit rester original et compatible avec les trois profils graphiques.
+Améliorer la lecture de la surface depuis la caméra de course : profondeur turquoise/bleu, reflets solaires lisibles, effet Fresnel aux angles rasants, rides croisées, mousse de crête et matière humide. Le rendu doit rester original, fluide et compatible avec les profils graphiques du jeu.
 
-## Module
+## Rendu actuellement actif dans la course
 
-`src/rendering/water-optics.mjs` fournit :
+La scène de course conserve le shader V2 comme rendu principal. Il gère déjà la réfraction, les réflexions du ciel et du décor, le Fresnel, les caustiques, les vagues, les sillages et l’écume. Le profil Ultra dispose en plus d’une quatrième couche de normales haute fréquence, animée dans une direction croisée, pour enrichir les micro-rides et les reflets proches. Les profils Beau et mobiles restent inchangés pour maîtriser le coût GPU.
 
-- un shader de surface avec variation de normales analytique multi-directionnelle ;
-- un mélange de couleurs selon une profondeur procédurale ;
-- un Fresnel dépendant de la caméra ;
-- un reflet spéculaire orienté par la direction solaire ;
-- une mousse procédurale discrète ;
-- trois profils `high`, `standard`, `economy` qui activent respectivement 4, 3 et 2 composantes de vagues dans le shader ;
-- des fonctions de création et de mise à jour des uniforms sans recréer le matériau.
+Cette amélioration Ultra est intégrée dans `src/jeu.html`. Son appréciation finale doit encore être confirmée par des captures navigateur sur plusieurs GPU.
 
-Le module reçoit `THREE` en paramètre et ne dépend ni du DOM ni d'un contexte WebGL global. Les tests utilisent un faux adaptateur THREE et vérifient les contrats de données, pas le rendu GPU.
+## Matériau optique expérimental V3
 
-## Intégration requise
+`src/rendering/water-optics.mjs` fournit un matériau WebGL autonome, applicable à un maillage d’eau existant sans modifier sa géométrie :
 
-Le shader doit être appliqué à la surface d'eau principale après validation visuelle. À chaque frame, mettre à jour le temps, la position caméra et la direction solaire avec `updateWaterOpticsMaterial`. Il faudra comparer le résultat avec le shader V2, vérifier l'ordre de rendu/transparence, le tone mapping, les ombres, les reflets et le coût GPU sur PC et mobile.
+- normales analytiques issues de vagues croisées ;
+- Fresnel dépendant de la caméra ;
+- reflet spéculaire orienté par la direction solaire ;
+- variation de teinte turquoise/bleu ;
+- mousse de crête procédurale, avec bruit animé et stries pour éviter un aspect uniforme ;
+- création et mise à jour des uniforms sans recréer le matériau ;
+- remplacement et restauration réversibles du matériau initial.
 
-La surface visuelle doit ensuite être synchronisée avec `water-surface.mjs` : directions, longueurs d'onde, phases et vitesses doivent provenir d'une configuration partagée. Le shader actuel est une première couche d'apparence et ne remplace pas le champ de vagues physique.
+Le bruit de mousse est généré dans le shader : aucune texture externe n’est nécessaire. Les profils `high`, `standard` et `economy` pilotent respectivement 4, 3 et 2 composantes de vagues, ainsi que la puissance spéculaire, la force de mousse et l’échelle des normales.
 
-## Limites et validation
+Le module reçoit `THREE` en paramètre et ne dépend ni du DOM ni d’un contexte WebGL global. Il est inclus dans le bundle HTML autonome sous `FoilRendering`.
 
-Ce module ne prétend pas produire une réflexion d'environnement complète, une réfraction physique, une caustique, ni une mousse advectée par la simulation. Le nombre d'octaves est exposé pour les profils, mais la première version du shader garde un petit nombre fixe de composantes afin de rester stable et légère. Les tests Node ne valident pas l'aspect visuel réel ; un contrôle navigateur/WebGL et des captures avant/après restent indispensables.
+## Synchronisation avec la physique
 
+Le champ physique de `src/physics/water-surface.mjs` calcule hauteur, normale et vitesse orbitale à partir de longueurs d’onde, amplitudes, directions et phases. Le shader optique utilise pour l’instant son propre jeu de composantes visuelles. Il ne remplace donc pas le champ de vagues physique et les deux ne sont pas encore synchronisés.
 
-## Amélioration du rendu V2/Ultra intégrée dans la scène
+Avant activation du matériau V3 dans la course, il faudra partager une configuration de vagues (directions, longueurs d’onde, phases et vitesses) entre physique et rendu, puis mettre à jour le temps, la caméra et la direction solaire à chaque frame.
 
-Le shader de surface de course V2 conserve ses fonctions existantes (réfraction, réflexion du ciel et du décor, Fresnel, caustiques, vagues, sillages et écume). Le profil Ultra compile et active désormais une quatrième couche de normales haute fréquence, animée dans une direction croisée, pour enrichir les micro-rides et les reflets près de la caméra. Les profils Beau et mobiles restent inchangés afin de maîtriser le coût GPU. Cette modification est intégrée dans `src/jeu.html`; son appréciation visuelle finale doit être confirmée par captures en navigateur sur plusieurs GPU.
+## Validation requise avant activation
 
+Les tests Node vérifient les contrats JavaScript, les profils, les uniforms, la présence des fonctions shader et la restauration du matériau. Ils ne compilent pas le GLSL et ne valident pas le rendu GPU.
 
-## Mise à jour des profils du shader optique
+L’intégration à la surface principale reste donc volontairement en attente. Elle devra être évaluée dans un navigateur/WebGL avec des captures avant/après, en vérifiant :
 
-Le paramètre `uWaveOctaves` pilote maintenant effectivement les composantes de vagues : les deux composantes de base restent actives, la troisième est ajoutée à partir du profil Standard et la quatrième uniquement en High. Les tests vérifient la présence de ces seuils dans le shader. Cela rend les profils cohérents avec leur coût annoncé, mais ne signifie pas que ce shader remplace déjà le rendu V2 dans la scène de course : le matériau V2 reste actif par défaut tant que la comparaison GPU et visuelle n'a pas été validée.
+1. compilation GLSL sur les GPU ciblés ;
+2. ordre de rendu, transparence et profondeur ;
+3. tone mapping, espaces colorimétriques et éclairage ;
+4. cohérence des vagues visibles avec la simulation ;
+5. coût GPU et stabilité des FPS sur PC et mobile ;
+6. absence de régression sur les reflets, caustiques, sillages et contacts.
+
+Le shader V3 actuel ne prétend pas fournir une réflexion d’environnement complète, une réfraction physique, des caustiques ni une mousse advectée par la simulation. Ces effets restent assurés par le rendu V2 actif jusqu’à validation de son remplacement.
