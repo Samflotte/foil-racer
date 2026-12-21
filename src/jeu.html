@@ -478,7 +478,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-46b Menus en fiches – 21.12.2026',
+  version: 'V2-46c Menus finis – 21.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -536,7 +536,9 @@ const CONFIG = {
   //   logoRond : le logo rond orange au-dessus d'Options, Touches et « Tout effacer » (false : le titre seul)
   //   fiches (v2-46b) : sous les menus, une phrase puis une petite fiche alignée à gauche (Météo, Parcours, Médailles…) au lieu
   //   des pavés de texte · aide (v2-46b) : une seule ligne d'aide des touches, toujours en bas des menus (cachée au tactile)
-  menus: { peints: true, icones: true, logoRond: false, fiches: true, aide: true },
+  //   podium2D (v2-46c) : le petit podium dessiné sur l'écran d'arrivée, en plus du podium 3D (false : le podium 3D seul,
+  //   et la note « ≈ temps estimé » seulement s'il y a un temps estimé)
+  menus: { peints: true, icones: true, logoRond: false, fiches: true, aide: true, podium2D: false },
   // v2-41 (Sam, 11.12.2026 : un onglet « Démo » au-dessus de « Jouer », « une courte vidéo avec les indications des touches »).
   // Choix de Sam (carte) : le jeu se joue tout seul. v2-41c (Sam, 12.12.2026) : 5 étapes, une touche après l'autre (Entrée, Espace, ↑ ↓, ← →, Ctrl).
   //   course, meteo : où se passe la démo (seul, sans obstacles ni bouées) · aile, niveau : réglages de la démo (ceux du joueur reviennent après)
@@ -9960,9 +9962,10 @@ function screenHeader() {
     let html = `<h1>${R.def.adversaires ? (place <= 3 ? 'Bravo !' : 'Arrivée !') : 'Entraînement terminé !'}</h1>`;
     if (R.def.adversaires) {
       const top = [R.results[1], R.results[0], R.results[2]];
-      html += '<div class="podium">' + top.map((r, k) => r ? `<div class="marche m${[2, 1, 3][k]}${r.joueur ? ' moi' : ''}"><i style="background:${r.couleur}"></i><b>${esc(r.nom)}</b><span>${r.estime ? '≈ ' : ''}${fmtTime(r.temps)}</span><div class="socle">${[2, 1, 3][k]}</div></div>` : '').join('') + '</div>';
+      // v2-46c (Q6 de plan/CRITIQUE-MENUS.md) : le petit podium dessiné ne s'affiche plus quand le podium 3D est sur le ponton
+      if (CONFIG.menus.podium2D || !CONFIG.podium.actif) html += '<div class="podium">' + top.map((r, k) => r ? `<div class="marche m${[2, 1, 3][k]}${r.joueur ? ' moi' : ''}"><i style="background:${r.couleur}"></i><b>${esc(r.nom)}</b><span>${r.estime ? '≈ ' : ''}${fmtTime(r.temps)}</span><div class="socle">${[2, 1, 3][k]}</div></div>` : '').join('') + '</div>';
       html += '<table class="resultats">' + R.results.map((r, k) => `<tr class="${r.joueur ? 'moi' : ''}"><td>${placeText(k + 1)}</td><td><i style="background:${r.couleur}"></i>${esc(r.nom)}</td><td>${r.estime ? '≈ ' : ''}${fmtTime(r.temps)}</td></tr>`).join('') + '</table>';
-      html += `<p class="petit">≈ : temps estimé, la course de ce coureur s'est finie en accéléré.</p>`;
+      if (CONFIG.menus.podium2D || R.results.some(r => r.estime)) html += `<p class="petit">≈ : temps estimé, la course de ce coureur s'est finie en accéléré.</p>`;   // v2-46c : seulement s'il y a un ≈
       html += rivalQuotes(R.results);   // v2-09 (R17)
     } else {
       html += `<p class="gros">Ton temps : <b>${fmtTime(me.temps)}</b></p>`;
