@@ -289,6 +289,59 @@
   #erreur { inset: 0; display: none; align-items: center; justify-content: center; background: #0b2a3a; pointer-events: auto; }
   #erreur.visible { display: flex; }
   #erreur .carte { max-width: 560px; font-size: 16px; line-height: 1.5; }
+/* v2-46a (Sam, 21.12.2026, critique Impeccable, plan/CRITIQUE-MENUS.md) : les menus parlent la langue de l'accueil peint.
+   Titres en majuscules penchées, lignes biseautées bleu nuit, ligne choisie en cyan plein comme « JOUER », ▶ devant l'action
+   principale, « ‹ Retour » petit et discret, bord cyan. Seulement si CONFIG.menus.peints (classe menus-peints sur body). */
+body.menus-peints #ecran:not(.accueil-peint) .carte { background: linear-gradient(180deg, rgba(16, 58, 90, .93), rgba(8, 36, 60, .95));
+  border: 2px solid #3ee0e8; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 12, 24, .35); }
+body.menus-peints #ecran:not(.accueil-peint) h1, body.menus-peints #ecran:not(.accueil-peint) h2 { font: italic 800 34px/1.05 'Segoe UI', Arial, sans-serif; text-transform: uppercase;
+  letter-spacing: .03em; text-align: left; margin: 2px 0 12px; color: #fff; text-wrap: balance; }
+body.menus-peints #ecran:not(.accueil-peint) h1 { font-size: 40px; }
+body.menus-peints #ecran.ecran-podium h1 { font-size: 34px; }
+body.menus-peints #ecran:not(.accueil-peint) h3 { font-style: italic; text-transform: uppercase; letter-spacing: .03em; }
+body.menus-peints #ecran:not(.accueil-peint) p, body.menus-peints #ecran:not(.accueil-peint) .info { text-align: left; }
+body.menus-peints #ecran:not(.accueil-peint) .lignes { gap: 8px; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu { border: 0; border-radius: 0; clip-path: polygon(2.2% 0, 100% 0, 97.8% 100%, 0 100%);
+  padding: 10px 22px; font-size: 18px; background: linear-gradient(180deg, #164a70, #0b3150); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu > span { font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+body.menus-peints #ecran.ecran-touches .ligne-menu > span { text-transform: none; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu:hover { background: linear-gradient(180deg, #1b5a85, #0e3a5c); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.principal span { color: inherit; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel b i, body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .barre-volume { color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .barre-volume em { color: rgba(8, 44, 68, .28); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .touche { border-color: rgba(8, 44, 68, .6); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .attente { color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .texte { border-bottom-color: rgba(8, 44, 68, .55); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .texte em { opacity: .6; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu .texte u { background: currentColor; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu b { white-space: nowrap; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.go { padding: 14px 22px; font-size: 23px; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.go > span::before { content: '▶\00a0'; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour { background: none; padding: 6px 22px; font-size: 15px; color: #cfe9f2; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour:hover { color: #fff; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour.sel { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour > span::before { content: '‹\00a0'; }
+body.menus-peints #ecran.ecran-podium .ligne-menu { font-size: 16px; padding: 8px 18px; }
+body.menus-peints #ecran.ecran-podium .ligne-menu.go { font-size: 20px; padding: 11px 18px; }
+body.menus-peints #ecran.ecran-podium .ligne-menu.retour { font-size: 14px; padding: 5px 18px; }
+/* v2-46b : fiches courtes, ligne d'aide des touches */
+#ecran .desc { margin: 12px 2px 4px; font-size: 16px; line-height: 1.4; text-align: left; }
+#ecran .desc b { display: block; margin-bottom: 2px; font: italic 800 17px 'Segoe UI', Arial, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #ffd23f; }
+.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 2px 2px; font-size: 15px; line-height: 1.35; text-align: left; }
+.fiche dt { color: #7ff3e6; font-weight: 700; } .fiche dd { margin: 0; }
+.fiche small { display: block; font-size: 13px; opacity: .8; }
+.pastille-rival { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; border: 1px solid rgba(255,255,255,.6); }
+#ecran .prochain { margin: 4px 0 8px; font-size: 17px; }
+#ecran .aide { margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.16); font-size: 13px; line-height: 1.9; color: #cfe9f2; text-align: left; }
+#ecran .aide span { white-space: nowrap; }
+#ecran .aide kbd { font: 700 12px 'Segoe UI', Arial, sans-serif; border: 1px solid rgba(255,255,255,.5); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; margin: 0 1px; color: #fff; }
+body.tactile #ecran .aide { display: none; }
+/* v2-46a : icônes blanches de l'accueil à la place des émojis (CONFIG.menus.icones, voir iconize) */
+.ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: .35em; }
+.ico svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.ico.cadenas { width: .9em; height: .9em; vertical-align: -0.08em; opacity: .85; }
+.ico.coupe { color: #ffd23f; }
 /* v2-22d : confettis du champion du monde */
 #confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
 #confettis i { position: absolute; top: -20px; border-radius: 2px; animation-name: confetti-tombe, confetti-tourne; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
@@ -4907,7 +4960,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-44d Ultra en Auto – 16.12.2026',
+  version: 'V2-46b Menus en fiches – 21.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -4959,6 +5012,13 @@ const CONFIG = {
   accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil',
     badge: false,      // v2-41 (Sam, 11.12.2026 : « enlève l'onglet en haut à droite ») : cadre « Salut X ! n étoiles » (true = le remettre)
     aidesTouches: false },   // v2-41 (Sam : « enlève les indications en bas à droite ») : la ligne des touches, remplacée par la Démo
+  // v2-46 (Sam, 21.12.2026, « ok » aux recos Q1-Q7 de plan/CRITIQUE-MENUS.md, critique faite avec les règles d'Impeccable) :
+  //   peints : les menus au style de l'accueil peint (titres penchés, lignes biseautées, ligne choisie en cyan, ▶ devant l'action
+  //   principale, « ‹ Retour » discret) ; false = le style d'avant · icones : les icônes blanches de l'accueil à la place des émojis
+  //   logoRond : le logo rond orange au-dessus d'Options, Touches et « Tout effacer » (false : le titre seul)
+  //   fiches (v2-46b) : sous les menus, une phrase puis une petite fiche alignée à gauche (Météo, Parcours, Médailles…) au lieu
+  //   des pavés de texte · aide (v2-46b) : une seule ligne d'aide des touches, toujours en bas des menus (cachée au tactile)
+  menus: { peints: true, icones: true, logoRond: false, fiches: true, aide: true },
   // v2-41 (Sam, 11.12.2026 : un onglet « Démo » au-dessus de « Jouer », « une courte vidéo avec les indications des touches »).
   // Choix de Sam (carte) : le jeu se joue tout seul. v2-41c (Sam, 12.12.2026) : 5 étapes, une touche après l'autre (Entrée, Espace, ↑ ↓, ← →, Ctrl).
   //   course, meteo : où se passe la démo (seul, sans obstacles ni bouées) · aile, niveau : réglages de la démo (ceux du joueur reviennent après)
@@ -5536,7 +5596,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
     // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
     // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
     courseLibreOuverte: true,
@@ -13938,6 +13998,37 @@ function courseInfo(key) {
   if (!courseOpen('course2')) return 'Finis dans les 3 premiers de la course 1 pour la débloquer.';
   return `Le grand triangle : cap à l'est vers la passe du récif, d'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d'obstacles. ${fin(2)}`;
 }
+// v2-46b (Impeccable : pas de pavé de texte centré) : la même information que courseInfo, rangée en fiche.
+const COURSE_TXT = {
+  entrainement: ['Entraînement', 'Au lac de montagne, seul sur l\'eau, avec des conseils.'],
+  lac1: ['La boucle du lac', 'Eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.'],
+  lac2: ['La double banane', 'Comme une vraie régate : deux allers-retours vers le large, avec 4 virages en épingle. La finale du lac.'],
+  port1: ['Le tour du quai', 'On longe la vieille ville : clapot, bouées d\'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.'],
+  port2: ['L\'escargot', 'Un grand tour, puis un petit tour à l\'intérieur, de plus en plus serré. La finale d\'Annecy, au coucher du soleil.'],
+  course1: ['La boucle du gros bateau', 'Contre 4 adversaires, autour du lagon.'],
+  course2: ['Le grand triangle', 'Cap à l\'est vers la passe du récif, d\'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d\'obstacles.'],
+};
+const sheet = (lines) => '<dl class="fiche">' + lines.filter(l => l && l[1]).map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('') + '</dl>';
+function courseSheet(key) {
+  if (!courseOpen(key)) return `<p class="desc">${courseInfo(key)}</p>`;   // fermée : la phrase qui dit comment l'ouvrir
+  const T = COURSE_TXT[key] || [CONFIG.parcours[key].nom, ''], W = weatherOf(key), rec = save.records[key], best = save.medailles[key];
+  const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';
+  const nb = CONFIG.parcours[key].bouees.length, M = rankingOn() && rankingState.meilleurs && rankingState.meilleurs[key];
+  const goal = key === 'entrainement' ? 'Termine-le pour ouvrir la course 1 du lac et la carrière.' : stageGoalText(key).replace(/^<br>/, '');
+  const rivaux = key === 'course1' ? CONFIG.adversaires.map(a => `<i class="pastille-rival" style="background:${a.haut}"></i>${a.nom}`).join(' &nbsp;') : '';
+  const w = CONFIG.ailes[wingKey];
+  return `<p class="desc"><b>${T[0]}</b>${T[1]}</p>` + sheet([
+    ['Météo', `${W.nom}${lightText(key)}${tire}<small>${W.texte}</small>`],
+    ['Parcours', key === 'entrainement' ? `${nb} bouées à garder à gauche · vies illimitées` : `${nb} bouées à garder à gauche · ${CONFIG.course.vies} vies`],
+    ['Rivaux', rivaux],
+    ['Médailles', medalTimes(key) ? medalLine(key) + (best ? ` · ta meilleure : ${medalIcon(best)}` : '') : ''],
+    ['Ton record', rec ? `<b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'pas encore'],
+    ['Record du monde', M ? `<b>${fmtTime(M.temps)}</b> par ${esc(M.pseudo)} (${M.total} joueur${M.total > 1 ? 's' : ''})` : ''],
+    ['Carrière', goal],
+    ['Aile', `${w.nom} <small>tu la choisis après « Partir ! »</small>`],
+    ['Niveau', `${CONFIG.difficultes[levelKey].nom} <small>${LEVEL_INFO[levelKey] || ''}</small>`],
+  ]);
+}
 const LEVEL_INFO = {
   decouverte: 'L\'aile porte plus tôt, les jambes se fatiguent moins, adversaires plus lents.',
   normal: 'Les réglages du jeu, avec les aides au rythme.',
@@ -14113,7 +14204,7 @@ const ultraWatch = {
 function optionsRows() {
   const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
   return [
-    { label: 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
+    { label: CONFIG.menus.peints ? 'Volume' : 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
     { label: 'Bruitages', type: 'choix', valeur: volumeBar(O.bruitages), change: set('bruitages') },
     { label: 'Ambiance', type: 'choix', valeur: volumeBar(O.ambiance), change: set('ambiance') },
     { label: 'Son', type: 'choix', valeur: snd.muted ? 'coupé' : 'allumé', change: () => setMuted(!snd.muted) },
@@ -14284,6 +14375,14 @@ HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
 const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
 HOME_ICONS.classement = '<svg viewBox="0 0 24 24"><path d="M9 6h6v16H9zM2 12h6v10H2zm14 3h6v7h-6zM12 0l1.2 2.5 2.7.4-2 1.9.5 2.7L12 6.2 9.6 7.5l.5-2.7-2-1.9 2.7-.4z"/></svg>';   // v2-43 : podium et étoile
+// v2-46a (Impeccable : pas d'émojis à la place d'icônes) : dans les menus, les icônes blanches de l'accueil remplacent les émojis,
+// qui changent de dessin d'un appareil à l'autre. Les émojis sans icône à l'accueil sont simplement retirés.
+const MENU_ICONS = [['🔒', 'cadenas'], ['🔧', 'garage'], ['🌍', 'classement'], ['⚙️', 'options'], ['🏆', 'coupe']];
+function iconize(html) {
+  if (!CONFIG.menus.icones || !html) return html;
+  for (const [e, k] of MENU_ICONS) html = html.split(e + ' ').join(`<span class="ico ${k}">${HOME_ICONS[k]}</span>`).split(e).join(`<span class="ico ${k}">${HOME_ICONS[k]}</span>`);
+  return html.replace(/🗺️ |⌨️ /g, '').replace(/➕ /g, '+ ');
+}
 const DEMO_SLOT = [112, 318, 236, 42];   // v2-41 : l'onglet « Démo », dans le bleu entre le sous-titre et « Jouer »
 function paintedHomeHtml() {
   const j = save.joueur, n = starsOf();
@@ -14311,26 +14410,27 @@ function titleHtml(w) {
 }
 function screenHeader() {
   const s = game.screen, j = save.joueur;
-  const logoTop = s === 'accueil' && paintedOn() && CONFIG.logo.actif ? titleHtml(CONFIG.logo.largeurMenus) : '';   // v2-38
+  const logoTop = s === 'accueil' && paintedOn() && CONFIG.logo.actif && CONFIG.menus.logoRond ? titleHtml(CONFIG.logo.largeurMenus) : '';   // v2-38 ; v2-46a : plus de logo rond (titre seul)
   if (game.sub === 'options') return `${logoTop}<h2>⚙️ Options</h2>`;   // v2-31
   if (game.sub === 'touches') return `${logoTop}<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
       : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-    if (game.sub === 'effacer') return `${titleHtml()}<h2>Tout effacer ?</h2><p>${CONFIG.choixPerso.profils && j.pseudo ? `Le joueur <b>${esc(j.pseudo)}</b> : son personnage, ses records, ses étoiles et ses courses débloquées seront perdus. Les autres joueurs restent.` : 'Le personnage, les records et les courses débloquées seront perdus.'}</p>`;
+    if (game.sub === 'effacer') return `${paintedOn() && !CONFIG.menus.logoRond ? '' : titleHtml()}<h2>Tout effacer ?</h2><p>${CONFIG.choixPerso.profils && j.pseudo ? `Le joueur <b>${esc(j.pseudo)}</b> : son personnage, ses records, ses étoiles et ses courses débloquées seront perdus. Les autres joueurs restent.` : 'Le personnage, les records et les courses débloquées seront perdus.'}</p>`;
     return `${titleHtml()}<p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
   }
   if (s === 'perso') {
     const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13
     const prof = CONFIG.choixPerso.profils ? 'Joueur : ← → pour choisir ton joueur ou en créer un nouveau. ' : '';   // v2-41b
+    if (CONFIG.menus.aide) return `<h2>Mon personnage</h2><p class="petit">Ton joueur, ton pseudo (tape ton nom, 12 lettres au plus) et ton look.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;   // v2-46b : les touches sont dans la ligne d'aide
     return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
   if (s === 'classement') return rankingScreenHeader();   // v2-43
-  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
@@ -14394,6 +14494,17 @@ function lockedWings() {
 }
 function garageHeader() {
   const n = starsOf(), E = CONFIG.garage.etoiles, star = (k) => `<b class="etoiles">${k} ★</b>`;
+  if (CONFIG.menus.fiches) {   // v2-46b : d'abord le prochain objet à gagner, les courses seulement quand elles ont rapporté des étoiles
+    const items = garageItems(), next = items.find(it => n < it.etoiles), won = TOUTES.filter(k => save.medailles[k]);
+    let h = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>`;
+    h += `<p class="prochain">${next ? `Prochain : <b>${next.nom}</b> · encore ${star(next.etoiles - n)}` : 'Tout est ouvert !'}</p>`;
+    h += `<p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas.</p>`;
+    if (won.length) h += '<table class="resultats">' + won.map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${medalIcon(m)} ${m}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
+    return h + '<table class="resultats garage">' + items.map(it => {
+      const open = n >= it.etoiles, sw = it.couleurs ? it.couleurs.map(swatch).join('') + ' ' : '';
+      return `<tr class="${open ? 'ouvert' : ''}"><td>${open ? '✔' : '🔒'}</td><td>${sw}${it.nom}</td><td>${open ? 'ouvert' : `${it.etoiles} ★`}</td></tr>`;
+    }).join('') + '</table>';
+  }
   let html = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>
     <p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas : un objet s'ouvre quand tu en as assez.</p>`;
   html += '<table class="resultats">' + TOUTES.filter(k => courseOpen(k) || save.medailles[k]).map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
@@ -14413,6 +14524,7 @@ function careerStatus(e) {
   if (C && !C.fini && C.manches.length) return `course ${C.manches.length + 1} sur ${champDef(e.id).courses.length}`;
   // v2-45a (D2) : ✔ = courses finies dans les 3 premiers (les 2 = le lieu suivant s'ouvre)
   const L = champDef(e.id).courses, ok = L.filter(k => save.top3[k]).length;
+  if (CONFIG.menus.fiches) return (ok === L.length ? `✔ ${ok}/${L.length}` : `top 3 : ${ok}/${L.length}`) + (best === 1 ? ' · 🏆' : '');   // v2-46b : pas de ✔ devant 0/2
   return `✔ ${ok}/${L.length}` + (best === 1 ? ' · 🏆' : '');
 }
 // Carte dessinée, vue du ciel : le lagon, le lac de montagne, le port, reliés par une route en pointillés.
@@ -14441,9 +14553,9 @@ function careerMap() {
   const stage = (e) => {
     const [x, y] = P[e.id], on = sel === e.id, won = save.carriere.meilleur[e.id] === 1, shut = e.pret && !stageOpen(e.id);   // v2-21d
     return `<g transform="translate(${x} ${y})" opacity="${e.pret && !shut ? 1 : 0.5}">${art[e.id]}
-      ${shut ? '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">🔒 fermé</text>' : ''}
+      ${shut ? '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">fermé</text>' : ''}
       ${on ? '<ellipse cx="0" cy="-2" rx="76" ry="54" fill="none" stroke="#ffd77a" stroke-width="3" stroke-dasharray="7 5"/>' : ''}
-      ${won ? '<text x="0" y="-48" font-size="22" text-anchor="middle">🏆</text>' : ''}
+      ${won ? `<g transform="translate(-11 -66) scale(.92)" fill="#ffd23f">${HOME_ICONS.coupe.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` : ''}
       ${e.pret ? '' : '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">bientôt</text>'}
       <text x="0" y="74" font-size="13" font-weight="800" fill="${on ? '#ffd77a' : '#fff'}" text-anchor="middle">${e.lieu}</text>
       <text x="0" y="89" font-size="11.5" fill="#cfe9f2" text-anchor="middle">${e.titre}</text></g>`;
@@ -14514,10 +14626,11 @@ function screenFooter() {
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
   }
   if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'qualitePC') {   // v2-44c : ce que veut dire chaque qualité
-    return `<div class="info petit"><b>Auto</b> : Ultra, et Beau tout seul si l'image saccade en course · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).<br>← → : changer · Échap : retour</div>`;
+    return `<div class="info petit"><b>Auto</b> : Ultra, et Beau tout seul si l'image saccade en course · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour'}</div>`;
   }
-  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
-  if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
+  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.${CONFIG.menus.aide ? '' : '<br>Échap : retour'}</div>`;   // v2-33
+  if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour · M : couper ou remettre tout le son'}</div>`;   // v2-31
+  if (s === 'choix' && CONFIG.menus.fiches) return courseSheet(game.courseChoisie);   // v2-46b
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
     return `<div class="info">${courseInfo(game.courseChoisie)}</div>
@@ -14527,6 +14640,15 @@ function screenFooter() {
   if (s === 'ailes') {   // v2-08 : chiffres, caractère et 3 jauges
     const w = CONFIG.ailes[wingKey], f = CONFIG.facteurVitesse || 1, J = w.jauges || {};
     const gauge = (nom, v) => `<div class="jauge-aile"><span>${nom}</span><i>${[1, 2, 3, 4, 5].map(k => `<b class="${k <= v ? 'on' : ''}"></b>`).join('')}</i></div>`;
+    if (CONFIG.menus.fiches) {   // v2-46b : la même information, en fiche
+      const L = Object.values(CONFIG.ailes).filter(a => !itemOpen(a));
+      return `<p class="desc">${w.caractere || ''}</p><div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>` + sheet([
+        ['Taille', `${fmt(w.surface)} cm² · envergure ${fmt(w.envergure / 10)} cm · allongement ${fmt(w.allongement, 1)}`],
+        ['Vitesse', `vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · <b>${fmt(w.glisse.vitesseMax * f)}</b> en pompant · <b>${fmt(w.glisse.vitesseMaxVague * f)}</b> sur une vague`],
+        ['À battre', medalTimes(game.courseChoisie) ? medalLine(game.courseChoisie) : ''],
+        ['Au garage', L.map(a => `🔒 ${a.nom} : ${a.etoiles} ★`).join(' · ') + (L.length ? ` <small>tu en as ${starsOf()}</small>` : '')],
+      ]);
+    }
     return `<div class="info">${w.caractere || ''}</div>
       <div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>
       <div class="info petit">Surface <b>${fmt(w.surface)} cm²</b> · envergure <b>${fmt(w.envergure / 10)} cm</b> · allongement <b>${fmt(w.allongement, 1)}</b><br>
@@ -14541,7 +14663,7 @@ function screenFooter() {
     if (e.pret && !stageOpen(e.id)) return `<div class="info petit"><b>${e.titre}</b> : finis dans les ${top} premiers des ${champDef(prev.id).courses.length} courses de la ${prev.titre} (${prev.lieu}) pour l'ouvrir.</div>`;
     if (e.pret) {
       const best = save.carriere.meilleur[e.id], L = champDef(e.id).courses;
-      const coches = L.map((c, i) => `course ${i + 1} ${save.top3[c] ? '✔' : '·'}`).join(', ');
+      const coches = L.map((c, i) => `course ${i + 1} ${save.top3[c] ? '✔' : CONFIG.menus.fiches ? '(pas encore)' : '·'}`).join(', ');   // v2-46b : « · » se lisait mal
       return `<div class="info petit"><b>${e.titre}</b> : ${L.length} courses à points.${best ? ` Ton meilleur classement : ${placeText(best)}.` : ''}<br>Dans les ${top} premiers : ${coches}.${next ? (save.carriere[next.id] ? ` ${next.lieu} : ouvert.` : ` Les ${L.length} cochées = ${next.lieu} s'ouvre.`) : ''}</div>`;
     }
     const ouvert = save.carriere[e.id];
@@ -14560,18 +14682,35 @@ function screenFooter() {
     return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
+  if (s === 'course' && paused && CONFIG.menus.aide) return '';   // v2-46b : dans la ligne d'aide
   if (s === 'course' && paused) return `<div class="info petit">Échap ou P : reprendre · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>`;
   return '';
 }
 
+// v2-46b (Impeccable : la même aide au même endroit) : une seule ligne d'aide des touches, en bas de chaque menu.
+// Elle dit seulement ce qui sert sur cet écran ; cachée sur écran tactile (on y touche les lignes).
+function aideHtml() {
+  if (!CONFIG.menus.aide || paintedHome()) return '';
+  const k = (t) => `<kbd>${t}</kbd>`, s = game.screen, parts = [];
+  if (rows.length > 1) parts.push(`${k('↑')}${k('↓')} choisir`);
+  if (rows.some(r => r.type === 'choix')) parts.push(`${k('←')}${k('→')} changer`);
+  if (rows.some(r => r.type === 'texte')) parts.push('tape ton pseudo');
+  parts.push(game.sub === 'touches' ? `${k('Entrée')} puis la nouvelle touche` : `${k('Entrée')} valider`);
+  if (s === 'course' && paused && !game.sub) parts.push(`${k('Échap')} ou ${k('P')} reprendre`);
+  else parts.push(`${k('Échap')} retour`);
+  if (game.sub === 'options' || (s === 'course' && paused)) parts.push(`${k('M')} son ${snd.muted ? 'coupé' : 'allumé'}`);
+  return `<div class="aide">${parts.map(t => `<span>${t}</span>`).join(' · ')}</div>`;
+}
 function renderScreen() {
+  document.body.classList.toggle('menus-peints', !!CONFIG.menus.peints);   // v2-46a
   const s = game.screen, show = s !== 'course' || paused;
   ecran.hidden = !show;
   if (!show) return;
   rows = screenRows();
   game.row = THREE.MathUtils.clamp(game.row, 0, Math.max(0, rows.length - 1));
   const lines = rows.map((r, i) => {
-    const cls = `ligne-menu${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}${r.principal ? ' principal' : ''}`;
+    const back = r.label === 'Retour' || r.label === 'Accueil';   // v2-46a : « ‹ Retour » discret, ▶ devant l'action principale
+    const cls = `ligne-menu${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}${r.principal ? ' principal' : ''}${back ? ' retour' : r.principal ? ' go' : ''}`;
     let val = '';
     if (r.type === 'choix') val = `<b><i data-d="-1">‹</i> ${r.valeur} <i data-d="1">›</i></b>`;
     else if (r.type === 'texte') val = `<b class="texte">${esc(r.valeur) || '<em>ton nom</em>'}${i === game.row ? '<u></u>' : ''}</b>`;
@@ -14581,11 +14720,12 @@ function renderScreen() {
   if (paintedHome()) { ecranCarte.innerHTML = touchText(paintedHomeHtml()); ecran.className = 'accueil-peint'; return; }   // v2-38 ; v2-42a : touchText
   // v2-43 : au podium, le classement mondial vient sous les boutons (Rejouer reste à sa place, même sur un petit écran)
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
-  ecranCarte.innerHTML = touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter());
+  ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter() + aideHtml()));   // v2-46a : icônes ; v2-46b : ligne d'aide
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
   ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
+  ecran.classList.toggle('ecran-touches', game.sub === 'touches');   // v2-46a : les longs noms d'actions restent en minuscules
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
@@ -15465,7 +15605,7 @@ function worldRecordText(key) {
 function rankingScreenHeader() {
   const key = game.classementCourse || 'entrainement', H = rankingState.haut[key], C = save.classement;
   let html = '<h2>🌍 Classement mondial</h2>';
-  html += `<p class="petit">Le meilleur temps de chaque joueur, toutes ailes et tous niveaux. ← → pour changer de course.${C.accord === false ? '<br>Tes temps ne sont pas envoyés (Options → Classement mondial).' : ''}</p>`;
+  html += `<p class="petit">Le meilleur temps de chaque joueur, toutes ailes et tous niveaux.${CONFIG.menus.aide ? '' : ' ← → pour changer de course.'}${C.accord === false ? '<br>Tes temps ne sont pas envoyés (Options → Classement mondial).' : ''}</p>`;
   if (!H) html += '<p>Chargement…</p>';
   else if (H.erreur) html += `<p>${H.erreur === 'ferme' ? 'Le classement n\'est pas encore ouvert.' : 'Pas de connexion internet : le classement n\'est pas visible.'}</p>`;
   else if (!H.haut.length) html += '<p>Aucun temps pour l\'instant : sois le premier !</p>';
@@ -16093,6 +16233,185 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
+    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
+    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
+    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
+    fondAvant:   { nom: 'Comme avant la v2-44b : fond du lagon recalculé à chaque image', do() { def({ FLOOR_TEX: 0 }); }, undo() { undef(); } },
+    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
+  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
+  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
+  // v2-44b : 5e banc. Photo de Sam du 16.12 (v2-44a, 1920 × 1200) : lagon 14,3 ms (avant 17,4), lac 11,3, port 11,3 ; fond du lagon sans
+  // calcul − 1,6 ; rides fines + 0,4 / + 0,9 / + 0,7 ; vagues plus rondes + 2,1 / + 1,7 / + 1,4. Ici : ce que gagne le fond préparé (lagon)
+  // et ce que coûtent encore les rides fines.
+  const PLUS = ['base', 'detail3'];
+  const PLAN = [['course1', [...PLUS, 'fondAvant']], ['lac1', PLUS], ['port1', PLUS]];
+  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>
