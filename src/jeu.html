@@ -289,6 +289,47 @@
   #erreur { inset: 0; display: none; align-items: center; justify-content: center; background: #0b2a3a; pointer-events: auto; }
   #erreur.visible { display: flex; }
   #erreur .carte { max-width: 560px; font-size: 16px; line-height: 1.5; }
+/* v2-46a (Sam, 21.12.2026, critique Impeccable, plan/CRITIQUE-MENUS.md) : les menus parlent la langue de l'accueil peint.
+   Titres en majuscules penchées, lignes biseautées bleu nuit, ligne choisie en cyan plein comme « JOUER », ▶ devant l'action
+   principale, « ‹ Retour » petit et discret, bord cyan. Seulement si CONFIG.menus.peints (classe menus-peints sur body). */
+body.menus-peints #ecran:not(.accueil-peint) .carte { background: linear-gradient(180deg, rgba(16, 58, 90, .93), rgba(8, 36, 60, .95));
+  border: 2px solid #3ee0e8; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 12, 24, .35); }
+body.menus-peints #ecran:not(.accueil-peint) h1, body.menus-peints #ecran:not(.accueil-peint) h2 { font: italic 800 34px/1.05 'Segoe UI', Arial, sans-serif; text-transform: uppercase;
+  letter-spacing: .03em; text-align: left; margin: 2px 0 12px; color: #fff; text-wrap: balance; }
+body.menus-peints #ecran:not(.accueil-peint) h1 { font-size: 40px; }
+body.menus-peints #ecran.ecran-podium h1 { font-size: 34px; }
+body.menus-peints #ecran:not(.accueil-peint) h3 { font-style: italic; text-transform: uppercase; letter-spacing: .03em; }
+body.menus-peints #ecran:not(.accueil-peint) p, body.menus-peints #ecran:not(.accueil-peint) .info { text-align: left; }
+body.menus-peints #ecran:not(.accueil-peint) .lignes { gap: 8px; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu { border: 0; border-radius: 0; clip-path: polygon(2.2% 0, 100% 0, 97.8% 100%, 0 100%);
+  padding: 10px 22px; font-size: 18px; background: linear-gradient(180deg, #164a70, #0b3150); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu > span { font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+body.menus-peints #ecran.ecran-touches .ligne-menu > span { text-transform: none; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu:hover { background: linear-gradient(180deg, #1b5a85, #0e3a5c); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.principal span { color: inherit; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel b i, body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .barre-volume { color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .barre-volume em { color: rgba(8, 44, 68, .28); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .touche { border-color: rgba(8, 44, 68, .6); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .attente { color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .texte { border-bottom-color: rgba(8, 44, 68, .55); }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.sel .texte em { opacity: .6; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu .texte u { background: currentColor; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu b { white-space: nowrap; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.go { padding: 14px 22px; font-size: 23px; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.go > span::before { content: '▶\00a0'; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour { background: none; padding: 6px 22px; font-size: 15px; color: #cfe9f2; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour:hover { color: #fff; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour.sel { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); color: #082c44; }
+body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour > span::before { content: '‹\00a0'; }
+body.menus-peints #ecran.ecran-podium .ligne-menu { font-size: 16px; padding: 8px 18px; }
+body.menus-peints #ecran.ecran-podium .ligne-menu.go { font-size: 20px; padding: 11px 18px; }
+body.menus-peints #ecran.ecran-podium .ligne-menu.retour { font-size: 14px; padding: 5px 18px; }
+/* v2-46a : icônes blanches de l'accueil à la place des émojis (CONFIG.menus.icones, voir iconize) */
+.ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: .35em; }
+.ico svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.ico.cadenas { width: .9em; height: .9em; vertical-align: -0.08em; opacity: .85; }
+.ico.coupe { color: #ffd23f; }
 /* v2-22d : confettis du champion du monde */
 #confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
 #confettis i { position: absolute; top: -20px; border-radius: 2px; animation-name: confetti-tombe, confetti-tourne; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
@@ -425,7 +466,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-44d Ultra en Auto – 16.12.2026',
+  version: 'V2-46a Menus peints – 21.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -477,6 +518,11 @@ const CONFIG = {
   accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil',
     badge: false,      // v2-41 (Sam, 11.12.2026 : « enlève l'onglet en haut à droite ») : cadre « Salut X ! n étoiles » (true = le remettre)
     aidesTouches: false },   // v2-41 (Sam : « enlève les indications en bas à droite ») : la ligne des touches, remplacée par la Démo
+  // v2-46 (Sam, 21.12.2026, « ok » aux recos Q1-Q7 de plan/CRITIQUE-MENUS.md, critique faite avec les règles d'Impeccable) :
+  //   peints : les menus au style de l'accueil peint (titres penchés, lignes biseautées, ligne choisie en cyan, ▶ devant l'action
+  //   principale, « ‹ Retour » discret) ; false = le style d'avant · icones : les icônes blanches de l'accueil à la place des émojis
+  //   logoRond : le logo rond orange au-dessus d'Options, Touches et « Tout effacer » (false : le titre seul)
+  menus: { peints: true, icones: true, logoRond: false },
   // v2-41 (Sam, 11.12.2026 : un onglet « Démo » au-dessus de « Jouer », « une courte vidéo avec les indications des touches »).
   // Choix de Sam (carte) : le jeu se joue tout seul. v2-41c (Sam, 12.12.2026) : 5 étapes, une touche après l'autre (Entrée, Espace, ↑ ↓, ← →, Ctrl).
   //   course, meteo : où se passe la démo (seul, sans obstacles ni bouées) · aile, niveau : réglages de la démo (ceux du joueur reviennent après)
@@ -9631,7 +9677,7 @@ const ultraWatch = {
 function optionsRows() {
   const O = save.options, set = (k) => (d) => { O[k] = THREE.MathUtils.clamp(O[k] + d, 0, 10); applyVolumes(); writeSave(save); };
   return [
-    { label: 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
+    { label: CONFIG.menus.peints ? 'Volume' : 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
     { label: 'Bruitages', type: 'choix', valeur: volumeBar(O.bruitages), change: set('bruitages') },
     { label: 'Ambiance', type: 'choix', valeur: volumeBar(O.ambiance), change: set('ambiance') },
     { label: 'Son', type: 'choix', valeur: snd.muted ? 'coupé' : 'allumé', change: () => setMuted(!snd.muted) },
@@ -9802,6 +9848,14 @@ HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
 const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
 HOME_ICONS.classement = '<svg viewBox="0 0 24 24"><path d="M9 6h6v16H9zM2 12h6v10H2zm14 3h6v7h-6zM12 0l1.2 2.5 2.7.4-2 1.9.5 2.7L12 6.2 9.6 7.5l.5-2.7-2-1.9 2.7-.4z"/></svg>';   // v2-43 : podium et étoile
+// v2-46a (Impeccable : pas d'émojis à la place d'icônes) : dans les menus, les icônes blanches de l'accueil remplacent les émojis,
+// qui changent de dessin d'un appareil à l'autre. Les émojis sans icône à l'accueil sont simplement retirés.
+const MENU_ICONS = [['🔒', 'cadenas'], ['🔧', 'garage'], ['🌍', 'classement'], ['⚙️', 'options'], ['🏆', 'coupe']];
+function iconize(html) {
+  if (!CONFIG.menus.icones || !html) return html;
+  for (const [e, k] of MENU_ICONS) html = html.split(e + ' ').join(`<span class="ico ${k}">${HOME_ICONS[k]}</span>`).split(e).join(`<span class="ico ${k}">${HOME_ICONS[k]}</span>`);
+  return html.replace(/🗺️ |⌨️ /g, '').replace(/➕ /g, '+ ');
+}
 const DEMO_SLOT = [112, 318, 236, 42];   // v2-41 : l'onglet « Démo », dans le bleu entre le sous-titre et « Jouer »
 function paintedHomeHtml() {
   const j = save.joueur, n = starsOf();
@@ -9829,14 +9883,14 @@ function titleHtml(w) {
 }
 function screenHeader() {
   const s = game.screen, j = save.joueur;
-  const logoTop = s === 'accueil' && paintedOn() && CONFIG.logo.actif ? titleHtml(CONFIG.logo.largeurMenus) : '';   // v2-38
+  const logoTop = s === 'accueil' && paintedOn() && CONFIG.logo.actif && CONFIG.menus.logoRond ? titleHtml(CONFIG.logo.largeurMenus) : '';   // v2-38 ; v2-46a : plus de logo rond (titre seul)
   if (game.sub === 'options') return `${logoTop}<h2>⚙️ Options</h2>`;   // v2-31
   if (game.sub === 'touches') return `${logoTop}<h2>⌨️ Touches</h2><p class="petit">Choisis une action, Entrée, puis appuie sur la nouvelle touche.</p>`;   // v2-33
   if (s === 'accueil') {
     const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue sur l\'eau !';   // v2-24c : avant « sur le lagon », mais on commence au lac
     const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
       : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-    if (game.sub === 'effacer') return `${titleHtml()}<h2>Tout effacer ?</h2><p>${CONFIG.choixPerso.profils && j.pseudo ? `Le joueur <b>${esc(j.pseudo)}</b> : son personnage, ses records, ses étoiles et ses courses débloquées seront perdus. Les autres joueurs restent.` : 'Le personnage, les records et les courses débloquées seront perdus.'}</p>`;
+    if (game.sub === 'effacer') return `${paintedOn() && !CONFIG.menus.logoRond ? '' : titleHtml()}<h2>Tout effacer ?</h2><p>${CONFIG.choixPerso.profils && j.pseudo ? `Le joueur <b>${esc(j.pseudo)}</b> : son personnage, ses records, ses étoiles et ses courses débloquées seront perdus. Les autres joueurs restent.` : 'Le personnage, les records et les courses débloquées seront perdus.'}</p>`;
     return `${titleHtml()}<p class="sous-titre">Course de pump foil, du lac de montagne à Bora Bora</p><h2>${hello}</h2>${warn}`;
   }
   if (s === 'perso') {
@@ -9959,9 +10013,9 @@ function careerMap() {
   const stage = (e) => {
     const [x, y] = P[e.id], on = sel === e.id, won = save.carriere.meilleur[e.id] === 1, shut = e.pret && !stageOpen(e.id);   // v2-21d
     return `<g transform="translate(${x} ${y})" opacity="${e.pret && !shut ? 1 : 0.5}">${art[e.id]}
-      ${shut ? '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">🔒 fermé</text>' : ''}
+      ${shut ? '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">fermé</text>' : ''}
       ${on ? '<ellipse cx="0" cy="-2" rx="76" ry="54" fill="none" stroke="#ffd77a" stroke-width="3" stroke-dasharray="7 5"/>' : ''}
-      ${won ? '<text x="0" y="-48" font-size="22" text-anchor="middle">🏆</text>' : ''}
+      ${won ? `<g transform="translate(-11 -66) scale(.92)" fill="#ffd23f">${HOME_ICONS.coupe.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` : ''}
       ${e.pret ? '' : '<rect x="-30" y="38" width="60" height="17" rx="8.5" fill="rgba(10,30,45,.85)"/><text x="0" y="50.5" font-size="11" fill="#fff" text-anchor="middle">bientôt</text>'}
       <text x="0" y="74" font-size="13" font-weight="800" fill="${on ? '#ffd77a' : '#fff'}" text-anchor="middle">${e.lieu}</text>
       <text x="0" y="89" font-size="11.5" fill="#cfe9f2" text-anchor="middle">${e.titre}</text></g>`;
@@ -10083,13 +10137,15 @@ function screenFooter() {
 }
 
 function renderScreen() {
+  document.body.classList.toggle('menus-peints', !!CONFIG.menus.peints);   // v2-46a
   const s = game.screen, show = s !== 'course' || paused;
   ecran.hidden = !show;
   if (!show) return;
   rows = screenRows();
   game.row = THREE.MathUtils.clamp(game.row, 0, Math.max(0, rows.length - 1));
   const lines = rows.map((r, i) => {
-    const cls = `ligne-menu${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}${r.principal ? ' principal' : ''}`;
+    const back = r.label === 'Retour' || r.label === 'Accueil';   // v2-46a : « ‹ Retour » discret, ▶ devant l'action principale
+    const cls = `ligne-menu${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}${r.principal ? ' principal' : ''}${back ? ' retour' : r.principal ? ' go' : ''}`;
     let val = '';
     if (r.type === 'choix') val = `<b><i data-d="-1">‹</i> ${r.valeur} <i data-d="1">›</i></b>`;
     else if (r.type === 'texte') val = `<b class="texte">${esc(r.valeur) || '<em>ton nom</em>'}${i === game.row ? '<u></u>' : ''}</b>`;
@@ -10099,11 +10155,12 @@ function renderScreen() {
   if (paintedHome()) { ecranCarte.innerHTML = touchText(paintedHomeHtml()); ecran.className = 'accueil-peint'; return; }   // v2-38 ; v2-42a : touchText
   // v2-43 : au podium, le classement mondial vient sous les boutons (Rejouer reste à sa place, même sur un petit écran)
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
-  ecranCarte.innerHTML = touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter());
+  ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter()));   // v2-46a : icônes
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
   ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
+  ecran.classList.toggle('ecran-touches', game.sub === 'touches');   // v2-46a : les longs noms d'actions restent en minuscules
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
