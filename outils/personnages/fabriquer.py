@@ -142,6 +142,7 @@ def arm_of(P):
     return arm
 def cou(P): return P[:, 1] - 1.15 * np.hypot(P[:, 0], P[:, 2] + .012) + .25 * np.maximum(P[:, 2], 0)   # encolure ronde (même formule dans le jeu)
 COL = 1.315
+def encolure(P): return cou(P) + .3 * np.clip(W[:, ID['head']] - .55, 0, 1)      # le dessous du menton n'est jamais pris pour le col
 def bruit(Q, f, seed):
     r = np.random.default_rng(seed); o = 0
     for _ in range(7): o = o + np.sin(Q @ (r.normal(size=3) * f) + r.uniform(0, 6.28))
@@ -150,7 +151,7 @@ def coquille(P, N0, arm, vals, sm, ep, forme=None, plis=None, ourlet=.007):   # 
     Q = smooth(P, sm); n = normals(Q, TRI); d = ((Q - P) * N0).sum(1); Q = Q + n * np.maximum(0, -d)[:, None] * .9 + n * np.broadcast_to(ep, NV)[:, None]
     if forme: Q = forme(Q)
     if plis: Q = Q + n * plis(Q)[:, None]
-    n = normals(Q, TRI); mix, uv, tri = clip(vals); q, nn, w, ar = mix(Q), mix(n), mix(W), mix(np.c_[arm, cou(P)])
+    n = normals(Q, TRI); mix, uv, tri = clip(vals); q, nn, w, ar = mix(Q), mix(n), mix(W), mix(np.c_[arm, encolure(P)])
     key = {}; pid = np.array([key.setdefault(k, len(key)) for k in map(tuple, np.round(q, 6))]); ed = Counter()
     for t in tri:
         for j in range(3): ed[(pid[t[j]], pid[t[(j + 1) % 3]])] += 1
@@ -166,7 +167,7 @@ def coquille(P, N0, arm, vals, sm, ep, forme=None, plis=None, ourlet=.007):   # 
     bord = np.zeros(len(q)); bord[qi] = 1
     return r(q, q[qi] - nn[qi] * ourlet), r(nn, nn[qi] * .2), r(uv), r(w), r(np.c_[ar, bord]), np.r_[tri, np.array(plus)]
 def corps(P, combi, lisse):
-    arm = arm_of(P); y = P[:, 1]; bras = arm > 0; N0 = normals(P, TRI); enc = cou(P); parts = []
+    arm = arm_of(P); y = P[:, 1]; bras = arm > 0; N0 = normals(P, TRI); enc = encolure(P); parts = []
     if combi:
         vals = np.where(bras, .485 - arm, np.minimum(y - .06, COL + .02 - enc))
         parts.append((3, *coquille(P, N0, arm, vals, lisse, .0035, plis=lambda Q: .0011 * bruit(Q, np.array([22, 55, 22]), 5), ourlet=.005)))
@@ -269,6 +270,49 @@ def image_peau(nom, uv, tri):
 def image_cheveux(nom):
     z = np.asarray(Image.open(TEX + f'hair_{nom}.png').convert('RGBA').resize((512, 512), Image.LANCZOS)).astype(np.float32); g = z[..., :3].mean(2); g = np.clip(g / np.median(g[z[..., 3] > 200]) * 128, 0, 255); z[..., :3] = g[..., None]; return Image.fromarray(z.astype(np.uint8))
 
+# ---------- Le public : les mêmes corps, très allégés, bras le long du corps, couleurs par point ----------
+def Rx(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+def Ry(a): c, s = np.cos(a), np.sin(a); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+def Rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+def coude(a, c, l1, l2, pole):               # articulation du milieu d'un membre (genou, coude), pliée du côté « pole »
+    d = c - a; D = min(np.linalg.norm(d), (l1 + l2) * .998); d = d / np.linalg.norm(d); x = (l1 * l1 - l2 * l2 + D * D) / (2 * D); p = pole - d * (pole @ d); return a + d * x + p / np.linalg.norm(p) * np.sqrt(max(0, l1 * l1 - x * x)), a + d * D
+def attitude(q, n, w, H, Rb, Rt, Rh, chevilles, poignets, genou, coudes, Rf):   # personnage immobile (bateaux) : bassin, buste, tête, chevilles, poignets
+    H = np.array(H, float); X = {}; h0 = np.array([0, .87, 0]); X['hips'] = (Rb, h0, H); X['torso'] = (Rt, h0, H); X['head'] = (Rh, np.array([0, 1.40, -.01]), H + Rt @ (np.array([0, 1.40, -.01]) - h0))
+    for i, S in enumerate((1, -1)):
+        a0, k0, f0 = np.array([.105 * S, .87, 0]), np.array([.105 * S, .44, 0]), np.array([.105 * S, 0, 0]); a = H + Rb @ (a0 - h0); k, f = coude(a, np.array(chevilles[i], float), .43, .44, np.array(genou, float))
+        X[f'thigh{S}'] = (rot(k0 - a0, k - a), a0, a); X[f'shin{S}'] = (rot(f0 - k0, f - k), k0, k); X[f'foot{S}'] = (Rf, f0, f)
+        d = np.array([S * np.sin(ANG), -np.cos(ANG), 0]); s0 = np.array([.15 * S, 1.29, 0]); e0 = s0 + d * .27; p0 = e0 + d * .23; s = H + Rt @ (s0 - h0); e, p = coude(s, np.array(poignets[i], float), .27, .23, np.array(coudes[i], float))
+        X[f'upper{S}'] = (rot(d, e - s), s0, s); X[f'fore{S}'] = (rot(d, p - e), e0, e); X[f'hand{S}'] = (rot(d, p - e), p0, p)
+    Q = np.zeros_like(q); N = np.zeros_like(n)
+    for b, (R, o, t) in X.items(): Q += w[:, [ID[b]]] * ((q - o) @ R.T + t); N += w[:, [ID[b]]] * (n @ R.T)
+    return Q, N, X['head']
+I3 = np.eye(3)
+POSES = {   # pieds sur le pont (debout) ou fesses sur le siège (assis) à y = 0 ; ils regardent vers +z
+    'pilote': dict(H=(0, .89, 0), Rb=I3, Rt=Rx(.06), Rh=Rx(-.02), chevilles=((.13, .023, .02), (-.13, .023, -.03)), poignets=((.17, 1.04, .33), (-.17, 1.04, .33)), genou=(0, 0, 1), coudes=((.5, -1, -.4), (-.5, -1, -.4)), Rf=I3),
+    'assis': dict(H=(0, .10, 0), Rb=Rx(-.12), Rt=Rx(-.05), Rh=Rx(.02), chevilles=((.12, -.40, .40), (-.13, -.40, .36)), poignets=((.14, .22, .30), (-.13, .21, .27)), genou=(0, 1, .6), coudes=((.8, -1, -.6), (-.8, -1, -.6)), Rf=I3),
+    'skieur': dict(H=(-.10, .84, -.05), Rb=Rz(.16) @ Ry(.40), Rt=Rz(.24) @ Ry(.55), Rh=Rz(.05) @ Ry(1.15), chevilles=((.30, .083, 0), (-.30, .083, 0)), poignets=((.24, 1.02, .07), (.20, 1.02, -.03)), genou=(0, 0, 1), coudes=((0, -1, .3), (0, -1, -.3)), Rf=I3)}
+def spectateur(sp, g, V, tete, P, pose=None):
+    q, n, w, uv, so = g['pos'].copy(), g['nor'].copy(), g['w'], g['uv'], g['sorte']; q[g['peau0']:] = g['mix'](P); n[g['peau0']:] = g['mix'](normals(P, TRI))
+    bras = np.zeros(len(q)); T = (I3, np.zeros(3), np.zeros(3))
+    if pose: q, n, T = attitude(q, n, w, **POSES[pose])
+    else:
+     for S in (1, -1):                       # bras baissés (27° -> 7°), coude un peu plié vers l'avant
+        k = w[:, [ID[f'{o}{S}'] for o in ('upper', 'fore', 'hand')]].sum(1); a = -S * .33 * k; c, s = np.cos(a), np.sin(a); d = q - [.15 * S, 1.29, 0]
+        q[:, 0] = .15 * S + c * d[:, 0] - s * d[:, 1]; q[:, 1] = 1.29 + s * d[:, 0] + c * d[:, 1]; n[:, 0], n[:, 1] = c * n[:, 0] - s * n[:, 1], s * n[:, 0] + c * n[:, 1]
+        k2 = w[:, [ID[f'{o}{S}'] for o in ('fore', 'hand')]].sum(1); q[:, 2] += k2 * np.clip(1.03 - q[:, 1], 0, 1) * .45; bras += S * k
+    im = np.asarray(Image.open(TEX + f"skin_{sp['peau']}.jpg").convert('L').filter(ImageFilter.GaussianBlur(5))).astype(float) / 255; Z = len(im)
+    lum = im[np.clip(((1 - uv[:, 1]) * Z).astype(int), 0, Z - 1), np.clip((uv[:, 0] * Z).astype(int), 0, Z - 1)] ** 2.2; lum = np.where(so == 0, np.clip(lum / np.median(lum[so == 0]), .25, 1.3), 1) * g['ao']
+    v, _ = visage(V, tete, sp); h = accessoire(V, tete, f"proxies/hair_{sp['cheveux']}.pack"); parts = [(q, n, so.astype(float), bras, lum, g['tri'])]
+    m = v['sorte'] == 0; vt = v['tri'][m[v['tri']].all(1)]; parts.append((v['pos'] + HC, v['nor'], np.full(len(m), 4.), np.zeros(len(m)), np.ones(len(m)), vt))
+    parts.append((h['pos'] + HC, h['nor'], np.full(len(h['pos']), 3.), np.zeros(len(h['pos'])), np.ones(len(h['pos'])), h['tri']))
+    parts[1:] = [((p - T[1]) @ T[0].T + T[2], m @ T[0].T, *x) for p, m, *x in parts[1:]]      # yeux et cheveux suivent la tête
+    out = [[], [], [], [], [], []]; o = 0
+    for (p, nn, pa, br, lu, tr), nb, er in zip(parts, (1100, 24, 200), (.05, .2, .2)):
+        tr = simplifie(p, tr, np.c_[nn, pa == 0, lu], [.3, .3, .3, 2, .5], [dict(triangles=min(nb, len(tr)), erreur=er)])[0]; use = np.unique(tr); re = np.full(len(p), -1); re[use] = np.arange(len(use)) + o; o += len(use)
+        for l, x in zip(out, (p[use], nn[use], pa[use], br[use], lu[use], re[tr])): l.append(x)
+    p, nn, pa, br, lu, tr = [np.concatenate(x) for x in out]; print('public', len(p), 'points', len(tr), 'triangles')
+    return dict(pos=qp(p), nor=qn(nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)), sorte=b64(pa, 'u1'), bras=b64(np.round(br * 127), 'i1'), lum=q8(lu / 1.3), tri=b64(tr, '<u2'))
+
 HOMME = ({'averagemuscle': .5, 'maxmuscle': .5}, {'averageweight': .8, 'minweight': .2}); FEMME = ({'averagemuscle': .75, 'maxmuscle': .25}, {'averageweight': .75, 'minweight': .25})
 def sourire(x, r='caucasian'): return {f'expression/units/{r}/mouth-corner-puller': x}
 # Allures : base (corps entier) ou variante (même corps, autre tête). « enfant » : part du modèle de 12 ans dans le modèle adulte.
@@ -281,7 +325,7 @@ MODELES = {
     'nina': dict(base='f', morph=mac('female', {'caucasian': 1}, *FEMME, 0, plus=sourire(.6)), peau='young_caucasian_female', sourcils='eyebrow010', cheveux='ponytail01', yeux='blue', tete=.0955),
 }
 if __name__ == '__main__':
-    out = dict(corps={}, tetes={}, cheveux={}, peaux={}); bases = {}; meches = {}
+    out = dict(corps={}, tetes={}, cheveux={}, peaux={}, public=[], bateau={}); bases = {}; meches = {}
     for k, sp in MODELES.items():
         V = morph(sp['morph']); P, tete = posed(V, sp['tete'])
         if 'base' in sp:                     # variante : seuls la tête et le haut du cou changent
@@ -313,4 +357,7 @@ if __name__ == '__main__':
             st.update(uv=quv(h['uv'][use]), tri=b64(re[tr], '<u2'), img=img(image_cheveux(sp['cheveux']), 66)); meches[sp['cheveux']] = use
         use = meches[sp['cheveux']]; t['meches'] = dict(pos=qp(h['pos'][use], .5), pos2=qp((np.where(cache[:, None], D * lim[:, None], q) + C0)[use], .5))
         print(k, 'cheveux', len(use), 'points')
+        if k in ('tom', 'nina'): 
+            out['public'].append(spectateur(sp, g, V, tete, P))
+            for nom, pose in ((('pilote', 'pilote'), ('homme', 'assis'), ('skieur', 'skieur')) if k == 'tom' else (('femme', 'assis'),)): out['bateau'][nom] = spectateur(sp, g, V, tete, P, pose)
     json.dump(out, open(SORTIE, 'w'), separators=(',', ':')); print({k: len(json.dumps(v)) // 1024 for k, v in out.items()}, 'Ko', os.path.getsize(SORTIE) // 1024, 'Ko au total')

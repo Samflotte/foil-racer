@@ -478,7 +478,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-46c Menus finis – 21.12.2026',
+  version: 'V2-47 Vrais personnages – 21.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -569,7 +569,7 @@ const CONFIG = {
   // v2-04 (idée 22, R9 de Sam) : éclaboussures, petit V derrière le mât, écume aux chutes et aux départs. Dessin seulement :
   // le vol et la course ne changent pas (ces effets ont leur propre hasard). distanceMax : au-delà, rien pour les adversaires
   // (mettre 30 si la carte graphique peine, R9). angleV : demi-angle du V (19,5° = sillage de Kelvin d'un objet qui avance).
-  eclaboussures: { actif: true, gerbeContact: 40, longueurV: 3.0, angleV: 19.5, opaciteV: 0.65, distanceMax: 60,
+  eclaboussures: { actif: true, mousseFine: true, gerbeContact: 40, longueurV: 3.0, angleV: 19.5, opaciteV: 0.65, distanceMax: 60,
                    ecumeChute: 3.2, ecumeDepart: 2.2, ecumeSaut: 1.2, dureeEcume: 3.5, son: true },
 
   // v2-15 (idée 9, belle eau 2) : bancs de poissons tropicaux sous l'eau, autour de toi. Décor seulement : on ne les touche
@@ -809,6 +809,8 @@ const CONFIG = {
   // Décor (étape 2b, plan/ETAPE-2-PLAN.md) : montagne centrale, îlots à cocotiers, rouleaux sur la barrière.
   // Inspiré de Bora Bora (E1) : une grande dent de roche face au plan d'eau et un second sommet plus bas, reliés par une arête.
   decor: {
+    // v2-47 : bosses des montagnes du lac et d'Annecy (force : 0 = lisses comme avant, 1 = relief réel). actif: false = l'ancienne image.
+    relief: { actif: true, force: 0.55 },
     // Montagne (2b2, décisions G2-G3 du 30.11.2026 ; photos réelles : recherche/DECOR-REFERENCES.md) : une tour de roche
     // à parois verticales (l'esprit du mont Otemanu), un bloc au sommet presque plat, posés sur un grand massif vert
     // creusé de ravines qui descendent vers la mer. Même taille qu'en 2b.
@@ -4488,6 +4490,22 @@ function passengerHeadGeo() {
   g.computeVertexNormals();
   return g;
 }
+// v2-47 : gens des bateaux sculptés (mêmes modèles que les coureurs, posés une fois pour toutes). Pieds sur le pont ou assis à
+// la hauteur y, tournés vers l'avant (+x). Une seule matière par bateau, la couleur est dans les points : moins de dessins qu'avant.
+// pose : 'pilote' (debout), 'homme' / 'femme' (assis), 'skieur'. Renvoie false si les personnages sculptés sont coupés.
+function sculptPerson(group, mat, pose, x, y, z, shirt, turn = Math.PI / 2) {
+  if (!sculptOn()) return false;
+  const D = COUREURS.bateau[pose], geo = new THREE.BufferGeometry(), sorte = unpack(D.sorte, Uint8Array), lum = unpack(D.lum, Uint8Array);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(unpack(D.pos, Int16Array), v => v * 2 / 32767), 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(Float32Array.from(unpack(D.nor, Int8Array), v => v / 127), 3));
+  const cols = [[0.60, 0.33, 0.21], new THREE.Color(shirt).toArray(), [0.03, 0.045, 0.07], pose === 'femme' ? [0.16, 0.085, 0.04] : [0.04, 0.022, 0.013], [0.03, 0.02, 0.015]], col = [];
+  sorte.forEach((s, i) => { for (const c of cols[s]) col.push(c * lum[i] / 255 * 1.3); });
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(Array.from(unpack(D.tri, Uint16Array)));
+  if (!group.userData.gens) group.userData.gens = mat('#ffffff', { roughness: 0.75, vertexColors: true });
+  const m = new THREE.Mesh(geo, group.userData.gens); m.position.set(x, y, z); m.rotation.y = turn; group.add(m);
+  return true;
+}
 function createBoatMesh() {
   const B = CONFIG.bateau, L = B.longueur, hb = B.largeur / 2;
   const group = new THREE.Group(), mats = [];
@@ -4560,6 +4578,7 @@ function createBoatMesh() {
   // Pilote debout à la console et deux passagers assis (personnages simples : on les voit de loin).
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, seated) => {
+    if (sculptPerson(group, mat, seated ? (z > 0 ? 'homme' : 'femme') : 'pilote', x, y + (seated ? 0.10 : 0), z, shirt)) return;
     const t = new THREE.Mesh(passengerTorsoGeo(seated ? 0.35 : 0.55), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + (seated ? 0.35 : 0.95), z); group.add(t);
     const h = new THREE.Mesh(passengerHeadGeo(), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
@@ -4656,6 +4675,7 @@ function createSkiBoatMesh() {
   // Pilote assis à la console, et le « spotter » qui regarde le skieur, assis à l'arrière.
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, h) => {
+    if (sculptPerson(group, mat, 'homme', x, y + 0.02, z, shirt, x < 0 ? -Math.PI / 2 : Math.PI / 2)) return;   // v2-47 : le guetteur regarde vraiment le skieur, derrière
     const t = new THREE.Mesh(passengerTorsoGeo(0.35), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + 0.35, z); group.add(t);
     const hd = new THREE.Mesh(passengerHeadGeo(), skin); hd.position.set(x, y + h, z); group.add(hd);
@@ -4676,6 +4696,7 @@ function createSkiBoatMesh() {
   };
   const wb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.42), sm(C.skieur.planche, { roughness: 0.35 })); wb.position.y = 0.04; skier.add(wb);
   const suit = sm(C.skieur.gilet, { roughness: 0.7 }), legs = sm('#1f2630', { roughness: 0.8 });
+  if (!sculptPerson(skier, mat, 'skieur', 0, 0, 0, C.skieur.gilet, 0)) {
   for (const s of [1, -1]) {                                                    // pieds écartés sur la planche, genoux pliés
     cap(0.08, 0.5, legs, [s * 0.3, 0.08, 0], [s * 0.12 - 0.12, 0.5, 0.05]);
     cap(0.09, 0.5, legs, [s * 0.12 - 0.12, 0.5, 0.05], [-0.2, 0.9, 0]);
@@ -4683,6 +4704,7 @@ function createSkiBoatMesh() {
   cap(0.17, 0.5, suit, [-0.2, 0.92, 0], [-0.45, 1.45, 0]);                      // buste penché en arrière
   const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); hd.position.set(-0.5, 1.68, 0); skier.add(hd);
   for (const s of [1, -1]) cap(0.05, 0.55, skin, [-0.42, 1.38, s * 0.2], [0.25, 1.0, s * 0.08]);   // bras tendus
+  }
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), sm('#222222')); handle.rotation.x = Math.PI / 2; handle.position.set(0.3, 1.0, 0); skier.add(handle);
   mergeByMaterial(skier);
   skier.visible = false; scene.add(skier); reflectInclude(skier);
@@ -4857,6 +4879,7 @@ function createPortBoatMesh(kind) {
   const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(roundBoxGeo(w, h, d), m); o.position.set(x, y, z); group.add(o); return o; };
   const skin = mat('#c68a5e', { roughness: 0.6 });
   const person = (x, y, z, shirt, seated) => {
+    if (sculptPerson(group, mat, seated ? (z > 0 ? 'homme' : 'femme') : 'pilote', x, y + (seated ? (kind === 'canot' ? 0.28 : 0.05) : 0), z, shirt)) return;
     const t = new THREE.Mesh(passengerTorsoGeo(seated ? 0.35 : 0.55), mat(shirt, { roughness: 0.8 }));
     t.position.set(x, y + (seated ? 0.35 : 0.95), z); group.add(t);
     const h = new THREE.Mesh(passengerHeadGeo(), skin); h.position.set(x, y + (seated ? 0.8 : 1.5), z); group.add(h);
@@ -6172,20 +6195,22 @@ let boardParts = null;
 // 1u (jeu fluide) : colle plusieurs morceaux qui ne bougent pas entre eux en une seule forme, dessinée en une seule fois.
 // Chaque morceau garde sa place, son orientation et sa taille (sa « matrice »). Même image, moins de travail par image.
 function mergeParts(meshes) {
-  const pos = [], nor = [], uv = [];
+  const pos = [], nor = [], uv = [], col = [];   // col : couleurs par point (v2-47, passagers des bateaux), si tous les morceaux en ont
   for (const m of meshes) {
     m.updateMatrix();
     const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
-    const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : null;
+    const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : null, C = g.attributes.color ? g.attributes.color.array : null;
     const flip = m.matrix.determinant() < 0;      // morceau retourné en miroir : on remet les triangles dans le bon sens
     for (let t = 0; t < P.length / 9; t++) for (const k of (flip ? [0, 2, 1] : [0, 1, 2])) {
       const v = t * 3 + k;
       pos.push(P[3 * v], P[3 * v + 1], P[3 * v + 2]); nor.push(N[3 * v], N[3 * v + 1], N[3 * v + 2]);
       uv.push(U ? U[2 * v] : 0, U ? U[2 * v + 1] : 0);
+      if (C) col.push(C[3 * v], C[3 * v + 1], C[3 * v + 2]);
     }
     g.dispose();
   }
   const geo = new THREE.BufferGeometry();
+  if (col.length && col.length === pos.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -7125,7 +7150,7 @@ function makeSculptMaterial() {
       float skinK = gCloth < 0.5 ? 1.0 : 0.0, wetK, roughOut;
       vec3 tx = texture2D(uPeau, vPeau).rgb;
       if (skinK > 0.5) {
-        diffuseColor.rgb = uSkin * 0.86 * mix(vec3(1.0), tx / uRef, ${f(S.grainPeau)}) * mix(vec3(0.62, 0.42, 0.36), vec3(1.0), vAO);   // vraie peau ; ombres chaudes dans les creux
+        diffuseColor.rgb = uSkin * min(0.86, 0.60 / uSkin.r) * mix(vec3(1.0), tx / uRef, ${f(S.grainPeau)}) * mix(vec3(0.62, 0.42, 0.36), vec3(1.0), vAO);   // vraie peau ; ombres chaudes dans les creux
         wetK = (uWet.x + uWet.y * (1.0 - smoothstep(0.18, 0.5, vRest.y))) * ${f(S.brillancePeau / 0.4)};
         roughOut = 0.52;
       } else {
@@ -7725,6 +7750,20 @@ const fxVs = [], fxFoams = [];
 function makeFoamCanvas(kind) {
   const c = document.createElement('canvas'), x = c.getContext('2d');
   if (kind === 'v') {
+    if (CONFIG.eclaboussures.mousseFine) {    // v2-47 : crête fine et vive au bord, dentelle d'écume qui se déchire vers l'intérieur
+      c.width = 512; c.height = 256;
+      const dot = (u, w, side, rad, a) => { x.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.beginPath(); x.ellipse(512 - u * 512, 128 + side * Math.max(0, u * 124 - w), rad * 1.8, rad, side * -0.24, 0, Math.PI * 2); x.fill(); };
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 3000; k++) {
+          const u = Math.pow(fxRand(), 0.8), clump = 0.5 + 0.5 * Math.sin(u * 61 + side) * Math.sin(u * 23 + 2 * side), w = Math.pow(fxRand(), 2.2) * (6 + 46 * u);
+          dot(u, w, side, 1.0 + fxRand() * 2.2, (1 - u * 0.7) * (0.3 + 0.6 * clump) * (1 - w / (10 + 60 * u)));
+        }
+        for (let k = 0; k < 700; k++) { const u = k / 700; if (fxRand() < 0.95 - 0.4 * u) dot(u, fxRand() * (3 + 5 * u), side, 1.6 + fxRand() * 2.4, (1 - u * 0.65) * (0.55 + fxRand() * 0.45)); }
+      }
+      x.globalCompositeOperation = 'destination-out';      // trous dans la mousse
+      for (let k = 0; k < 420; k++) { const u = 0.08 + fxRand() * 0.92; dot(u, 3 + fxRand() * (4 + 50 * u), fxRand() < 0.5 ? -1 : 1, 1 + fxRand() * 3.2 * (0.5 + u), 0.7); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    }
     c.width = 256; c.height = 128;            // pointe à droite (le mât), les 2 bras s'ouvrent vers la gauche (l'arrière)
     for (let k = 0; k < 900; k++) {
       const u = fxRand(), side = fxRand() < 0.5 ? -1 : 1, spread = (fxRand() - 0.5) * (2 + 10 * u);
@@ -8546,6 +8585,27 @@ function makePodium() {
 // une seule « maille répétée » (InstancedMesh) : un seul dessin pour tout le public. Les gestes sont calculés dans la carte
 // graphique (rien pour le processeur). aPart : 0 corps, 1 bras gauche, 2 bras droit ; aPaint : 0 peau, 1 tee-shirt, 2 couleur fixe.
 const crowd = { mesh: null, flags: null, cheer: { value: 0 }, target: 0, lastSound: -99, wasNear: false };
+// v2-47 : public sculpté (mêmes modèles que les coureurs, très allégés : ≈ 1 300 triangles). k = 0 homme, 1 femme.
+// aPaint : 0 peau, 1 tee-shirt, 2 short, 3 cheveux, 4 yeux, 5 chapeau de paille (une personne sur trois).
+function sculptSpectator(k) {
+  const D = COUREURS.public[k], geo = new THREE.BufferGeometry();
+  const pos = Array.from(unpack(D.pos, Int16Array), v => v * 2 / 32767), nor = Array.from(unpack(D.nor, Int8Array), v => v / 127);
+  const paint = Array.from(unpack(D.sorte, Uint8Array)), arm = Array.from(unpack(D.bras, Int8Array), v => v / 127), lum = Array.from(unpack(D.lum, Uint8Array), v => v / 255 * 1.3);
+  const tri = Array.from(unpack(D.tri, Uint16Array));
+  const hat = new THREE.LatheGeometry([[0.19, 1.605], [0.115, 1.625], [0.108, 1.70], [0.07, 1.735], [0, 1.74]].map(p => new THREE.Vector2(...p)), 14), n0 = pos.length / 3;
+  const HP = hat.attributes.position, HN = hat.attributes.normal;
+  for (let i = 0; i < HP.count; i++) {
+    pos.push(HP.getX(i), HP.getY(i) - HP.getZ(i) * 0.12, HP.getZ(i) - 0.005); nor.push(HN.getX(i), HN.getY(i), HN.getZ(i)); paint.push(5); arm.push(0); lum.push(1);
+  }
+  for (const i of hat.index.array) tri.push(n0 + i);
+  hat.dispose();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(arm, 1));
+  geo.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 1));
+  geo.setAttribute('aLum', new THREE.Float32BufferAttribute(lum, 1));
+  geo.setIndex(tri); return geo;
+}
 function makeSpectatorGeometry() {
   const parts = [];
   const add = (geo, x, y, z, part, paint, col = '#000000') => { geo.translate(x, y, z); parts.push({ geo, part, paint, col: new THREE.Color(col) }); };
@@ -8611,11 +8671,38 @@ function createCrowd() {
     const o = end * (P.largeur / 2 - 0.7 - row * 0.85), f = (col - 1) * 0.9 + (rnd() - 0.5) * 0.3;
     spots.push({ x: P.c[0] + sx * o + dx * f, z: P.c[1] + sz * o + dz * f, y: H.hauteurPlancher, fx: dx + sx * end * -0.4, fz: dz + sz * end * -0.4 });
   }
-  const geo = makeSpectatorGeometry();
+  const sculpt = sculptOn();
   const look = new Float32Array(spots.length * 3);
   const shirts = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#ffffff', '#00acc1', '#f06292', '#212121'];
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  mat.onBeforeCompile = (sh) => {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: !sculpt, roughness: 0.85, side: sculpt ? THREE.DoubleSide : THREE.FrontSide });
+  if (sculpt) mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = decor.time; sh.uniforms.uCheer = crowd.cheer;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime; uniform float uCheer;
+        attribute float aPart; attribute float aPaint; attribute float aLum; attribute vec3 aLook;
+        vec3 crowdRot(vec3 v, float isPos) {   // bras levés et agités quand on applaudit ; l'épaule suit en douceur (aPart = poids du bras, signe = côté)
+          float ph = aLook.y * 6.2831, ch = uCheer * (0.55 + 0.45 * aLook.z);
+          float a = aPart * (ch * (2.75 + 0.35 * sin(uTime * (8.0 + 3.0 * aLook.z) + ph * 3.0)) + 0.05 * sin(uTime * 1.3 + ph));
+          vec3 sh = vec3(0.15 * sign(aPart), 1.29, 0.0) * isPos, r = v - sh; float c = cos(a), s = sin(a);
+          r.xy = vec2(c * r.x - s * r.y, s * r.x + c * r.y); return sh + r;
+        }`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  objectNormal = crowdRot(objectNormal, 0.0);')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed = crowdRot(transformed, 1.0);
+        float ph2 = aLook.y * 6.2831, hat = step(fract(aLook.y * 7.0), 0.34);
+        if (aPaint > 4.5) transformed = mix(vec3(0.0, 1.6, 0.0), transformed, hat);   // chapeau rentré dans la tête pour les autres
+        transformed.y += uCheer * aLook.z * max(0.0, sin(uTime * 7.0 + ph2 * 4.0)) * 0.1;
+        transformed.x += 0.025 * sin(uTime * 0.9 + ph2 * 5.0) * transformed.y;`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        vec3 skin = mix(vec3(0.68, 0.40, 0.27), vec3(0.17, 0.085, 0.05), aLook.x * aLook.x);
+        float h1 = fract(aLook.y * 13.7), h2 = fract(aLook.y * 29.3);
+        vec3 shortC = h1 < 0.3 ? vec3(0.02, 0.03, 0.06) : (h1 < 0.55 ? vec3(0.32, 0.26, 0.18) : (h1 < 0.8 ? vec3(0.05, 0.12, 0.25) : vec3(0.45, 0.45, 0.43)));
+        vec3 hairC = aLook.x > 0.6 ? vec3(0.012, 0.009, 0.007) : (h2 < 0.45 ? vec3(0.045, 0.024, 0.013) : (h2 < 0.75 ? vec3(0.14, 0.075, 0.035) : vec3(0.24, 0.15, 0.06)));
+        vec3 crowdC = aPaint < 0.5 ? skin : (aPaint < 1.5 ? instanceColor.xyz : (aPaint < 2.5 ? shortC : (aPaint < 3.5 ? hairC : (aPaint < 4.5 ? vec3(0.03, 0.02, 0.015) : vec3(0.55, 0.42, 0.22)))));
+        vColor.xyz = crowdC * aLum;`);
+  };
+  else mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = decor.time; sh.uniforms.uCheer = crowd.cheer;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + CROWD_GLSL)
@@ -8629,19 +8716,26 @@ function createCrowd() {
         vec3 skin = mix(vec3(0.80, 0.52, 0.38), vec3(0.20, 0.10, 0.06), aLook.x);
         vColor.xyz = aPaint < 0.5 ? skin : (aPaint < 1.5 ? instanceColor.xyz : color.xyz);`);
   };
-  const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+  // Public sculpté : un groupe d'hommes et un groupe de femmes (2 dessins au lieu d'1), une personne sur deux.
+  const groups = (sculpt ? [0, 1] : [0]).map(k => {
+    const list = spots.map((s, i) => i).filter(i => !sculpt || i % 2 === k), geo = sculpt ? sculptSpectator(k) : makeSpectatorGeometry();
+    return { list, geo, mesh: new THREE.InstancedMesh(geo, mat, list.length) };
+  });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
   spots.forEach((sp, i) => {
     const h = (C.taille[0] + rnd() * (C.taille[1] - C.taille[0])) / 1.75;
     e.set(0, Math.atan2(sp.fx, sp.fz) + (rnd() - 0.5) * 0.6, 0); q.setFromEuler(e); p.set(sp.x, sp.y, sp.z); sc.set(h, h, h);
-    m.compose(p, q, sc); mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, c.set(shirts[Math.floor(rnd() * shirts.length)]));
+    if (sculpt) sc.multiplyScalar(1.75 / 1.70);   // le corps sculpté mesure 1,70 m
+    m.compose(p, q, sc); const G = groups[sculpt ? i % 2 : 0], j = G.list.indexOf(i); G.mesh.setMatrixAt(j, m);
+    G.mesh.setColorAt(j, c.set(shirts[Math.floor(rnd() * shirts.length)]));
     look[3 * i] = rnd(); look[3 * i + 1] = rnd(); look[3 * i + 2] = 0.55 + 0.45 * rnd();
   });
-  geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 3));
-  mesh.frustumCulled = false;   // les bras levés dépassent la boîte de départ
-  scene.add(mesh); reflectInclude(mesh);
-  crowd.mesh = mesh;
+  for (const G of groups) {
+    G.geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(Float32Array.from(G.list.flatMap(i => [look[3 * i], look[3 * i + 1], look[3 * i + 2]])), 3));
+    G.mesh.frustumCulled = false;   // les bras levés dépassent la boîte de départ
+    scene.add(G.mesh); reflectInclude(G.mesh);
+  }
+  crowd.mesh = groups[0].mesh; crowd.meshes = groups.map(G => G.mesh);
   // Drapeaux : mâts le long de la passerelle, côté course ; tissus qui flottent au vent (decor.wind), aux couleurs des coureurs.
   const F = C.drapeaux, cols = ['#7ff3e6', ...CONFIG.adversaires.map(a => a.haut), '#7ff3e6'].slice(0, F.nombre);
   const poles = [], flagMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide });
@@ -8878,6 +8972,27 @@ function lakeNoiseTexture(size, cell) {
   tex.needsUpdate = true;
   return tex;
 }
+// v2-47 : relief des montagnes du lac et d'Annecy. 1. Sur les parois raides, le bruit est posé de face (et plus vu de dessus) :
+// il ne s'étire plus en longues coulures verticales. 2. Le même bruit sert de petites bosses (croupes, cimes, arêtes de roche) qui prennent la lumière.
+const RELIEF_N = () => CONFIG.decor.relief.actif ? `
+          vec2 pw = abs(vWN.x) > abs(vWN.z) ? vec2(vLP.z, vLP.y) : vec2(vLP.x, vLP.y); float wall = smoothstep(0.22, 0.42, 1.0 - vWN.y);
+          #define TN(f, o) mix(dNoise(p * f + o), dNoise(pw * f + o), wall)` : `
+          #define TN(f, o) dNoise(p * f + o)`;
+const RELIEF_H = `float nm = TN(0.011, 9.0), rough = smoothstep(4.0, 60.0, y);
+          gRelief = rough * (nm * 46.0 + n1 * 14.0 * (1.0 - smoothstep(4.0, 14.0, length(fwidth(vLP)))));   // les petites bosses s'effacent au loin`;
+function reliefShader(shader) {
+  const R = CONFIG.decor.relief;
+  if (!R.actif) return;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nfloat gRelief = 0.0;')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec3 rx = dFdx(-vViewPosition), ry = dFdy(-vViewPosition), c1 = cross(ry, normal), c2 = cross(normal, rx);
+        float det = dot(rx, c1); vec3 gr = sign(det) * (dFdx(gRelief) * c1 + dFdy(gRelief) * c2);
+        vec3 nR = normalize(max(abs(det), 1e-6) * normal - ${R.force.toFixed(2)} * gr);
+        normal = normalize(mix(normal, nR, 0.85));
+      }`);
+}
 function makeLake() {
   const K = CONFIG.lac, M = K.montagnes, group = new THREE.Group(), n1 = makeNoise2(2021), n2 = makeNoise2(2022), rnd = mulberry32(20261221);
   const fbm = (x, z) => 0.5 * n1(x, z) + 0.3 * n1(x * 2.03, z * 2.03) + 0.2 * n1(x * 4.1, z * 4.1);
@@ -8940,8 +9055,10 @@ function makeLake() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 p = vLP.xz; float y = vLP.y;
-          float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
+          ${RELIEF_N()}
+          float n0 = TN(0.004, 0.0), n1 = TN(0.03, 3.0), n2 = TN(0.15, 7.0), n4 = dNoise(p * 0.6 + 2.0);
           float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
+          ${RELIEF_H}
           // Forêt de sapins : taches claires et sombres, cimes.
           float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
           vec3 forest = mix(${v3(C.foretSombre)} * vec3(0.8, 0.9, 1.0), ${v3(C.foretClaire)} * vec3(0.75, 0.85, 0.8), smoothstep(0.35, 0.75, canopy));
@@ -8962,6 +9079,7 @@ function makeLake() {
           col = mix(col, vec3(0.16, 0.15, 0.13) * (0.8 + 0.4 * n4), 1.0 - smoothstep(0.6, 2.2, y + (n4 - 0.5) * 0.8));   // graviers du bord
           diffuseColor.rgb = col;
         }`);
+    reliefShader(shader);
   };
   const terrain = new THREE.Mesh(geo, mat);
   group.add(terrain);
@@ -9100,8 +9218,10 @@ function makePort() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 p = vLP.xz; float y = vLP.y, d = vSD.x, city = vSD.y;
-          float n0 = dNoise(p * 0.004), n1 = dNoise(p * 0.03 + 3.0), n2 = dNoise(p * 0.15 + 7.0), n4 = dNoise(p * 0.6 + 2.0);
+          ${RELIEF_N()}
+          float n0 = TN(0.004, 0.0), n1 = TN(0.03, 3.0), n2 = TN(0.15, 7.0), n4 = dNoise(p * 0.6 + 2.0);
           float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
+          ${RELIEF_H}
           // Forêts (feuillus bruns d'hiver mêlés de sapins) et prés.
           float canopy = 0.4 * n0 + 0.3 * n1 + 0.2 * n2 + 0.1 * n4;
           vec3 forest = mix(${v3(C.foretSombre)} * vec3(1.0, 0.95, 0.9), ${v3(C.foretClaire)} * vec3(0.85, 0.8, 0.7), smoothstep(0.35, 0.75, canopy));
@@ -9135,6 +9255,7 @@ function makePort() {
           col = mix(col, mur, city * (1.0 - smoothstep(0.25, 0.6, d)));
           diffuseColor.rgb = col;
         }`);
+    reliefShader(shader);
   };
   const terrain = new THREE.Mesh(geo, mat);
   group.add(terrain);
