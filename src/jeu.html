@@ -325,6 +325,18 @@ body.menus-peints #ecran:not(.accueil-peint) .ligne-menu.retour > span::before {
 body.menus-peints #ecran.ecran-podium .ligne-menu { font-size: 16px; padding: 8px 18px; }
 body.menus-peints #ecran.ecran-podium .ligne-menu.go { font-size: 20px; padding: 11px 18px; }
 body.menus-peints #ecran.ecran-podium .ligne-menu.retour { font-size: 14px; padding: 5px 18px; }
+/* v2-46b : fiches courtes, ligne d'aide des touches */
+#ecran .desc { margin: 12px 2px 4px; font-size: 16px; line-height: 1.4; text-align: left; }
+#ecran .desc b { display: block; margin-bottom: 2px; font: italic 800 17px 'Segoe UI', Arial, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #ffd23f; }
+.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 2px 2px; font-size: 15px; line-height: 1.35; text-align: left; }
+.fiche dt { color: #7ff3e6; font-weight: 700; } .fiche dd { margin: 0; }
+.fiche small { display: block; font-size: 13px; opacity: .8; }
+.pastille-rival { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; border: 1px solid rgba(255,255,255,.6); }
+#ecran .prochain { margin: 4px 0 8px; font-size: 17px; }
+#ecran .aide { margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.16); font-size: 13px; line-height: 1.9; color: #cfe9f2; text-align: left; }
+#ecran .aide span { white-space: nowrap; }
+#ecran .aide kbd { font: 700 12px 'Segoe UI', Arial, sans-serif; border: 1px solid rgba(255,255,255,.5); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; margin: 0 1px; color: #fff; }
+body.tactile #ecran .aide { display: none; }
 /* v2-46a : icônes blanches de l'accueil à la place des émojis (CONFIG.menus.icones, voir iconize) */
 .ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: .35em; }
 .ico svg { display: block; width: 100%; height: 100%; fill: currentColor; }
@@ -466,7 +478,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-46a Menus peints – 21.12.2026',
+  version: 'V2-46b Menus en fiches – 21.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -522,7 +534,9 @@ const CONFIG = {
   //   peints : les menus au style de l'accueil peint (titres penchés, lignes biseautées, ligne choisie en cyan, ▶ devant l'action
   //   principale, « ‹ Retour » discret) ; false = le style d'avant · icones : les icônes blanches de l'accueil à la place des émojis
   //   logoRond : le logo rond orange au-dessus d'Options, Touches et « Tout effacer » (false : le titre seul)
-  menus: { peints: true, icones: true, logoRond: false },
+  //   fiches (v2-46b) : sous les menus, une phrase puis une petite fiche alignée à gauche (Météo, Parcours, Médailles…) au lieu
+  //   des pavés de texte · aide (v2-46b) : une seule ligne d'aide des touches, toujours en bas des menus (cachée au tactile)
+  menus: { peints: true, icones: true, logoRond: false, fiches: true, aide: true },
   // v2-41 (Sam, 11.12.2026 : un onglet « Démo » au-dessus de « Jouer », « une courte vidéo avec les indications des touches »).
   // Choix de Sam (carte) : le jeu se joue tout seul. v2-41c (Sam, 12.12.2026) : 5 étapes, une touche après l'autre (Entrée, Espace, ↑ ↓, ← →, Ctrl).
   //   course, meteo : où se passe la démo (seul, sans obstacles ni bouées) · aile, niveau : réglages de la démo (ceux du joueur reviennent après)
@@ -9502,6 +9516,37 @@ function courseInfo(key) {
   if (!courseOpen('course2')) return 'Finis dans les 3 premiers de la course 1 pour la débloquer.';
   return `Le grand triangle : cap à l'est vers la passe du récif, d'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d'obstacles. ${fin(2)}`;
 }
+// v2-46b (Impeccable : pas de pavé de texte centré) : la même information que courseInfo, rangée en fiche.
+const COURSE_TXT = {
+  entrainement: ['Entraînement', 'Au lac de montagne, seul sur l\'eau, avec des conseils.'],
+  lac1: ['La boucle du lac', 'Eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.'],
+  lac2: ['La double banane', 'Comme une vraie régate : deux allers-retours vers le large, avec 4 virages en épingle. La finale du lac.'],
+  port1: ['Le tour du quai', 'On longe la vieille ville : clapot, bouées d\'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.'],
+  port2: ['L\'escargot', 'Un grand tour, puis un petit tour à l\'intérieur, de plus en plus serré. La finale d\'Annecy, au coucher du soleil.'],
+  course1: ['La boucle du gros bateau', 'Contre 4 adversaires, autour du lagon.'],
+  course2: ['Le grand triangle', 'Cap à l\'est vers la passe du récif, d\'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d\'obstacles.'],
+};
+const sheet = (lines) => '<dl class="fiche">' + lines.filter(l => l && l[1]).map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('') + '</dl>';
+function courseSheet(key) {
+  if (!courseOpen(key)) return `<p class="desc">${courseInfo(key)}</p>`;   // fermée : la phrase qui dit comment l'ouvrir
+  const T = COURSE_TXT[key] || [CONFIG.parcours[key].nom, ''], W = weatherOf(key), rec = save.records[key], best = save.medailles[key];
+  const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';
+  const nb = CONFIG.parcours[key].bouees.length, M = rankingOn() && rankingState.meilleurs && rankingState.meilleurs[key];
+  const goal = key === 'entrainement' ? 'Termine-le pour ouvrir la course 1 du lac et la carrière.' : stageGoalText(key).replace(/^<br>/, '');
+  const rivaux = key === 'course1' ? CONFIG.adversaires.map(a => `<i class="pastille-rival" style="background:${a.haut}"></i>${a.nom}`).join(' &nbsp;') : '';
+  const w = CONFIG.ailes[wingKey];
+  return `<p class="desc"><b>${T[0]}</b>${T[1]}</p>` + sheet([
+    ['Météo', `${W.nom}${lightText(key)}${tire}<small>${W.texte}</small>`],
+    ['Parcours', key === 'entrainement' ? `${nb} bouées à garder à gauche · vies illimitées` : `${nb} bouées à garder à gauche · ${CONFIG.course.vies} vies`],
+    ['Rivaux', rivaux],
+    ['Médailles', medalTimes(key) ? medalLine(key) + (best ? ` · ta meilleure : ${medalIcon(best)}` : '') : ''],
+    ['Ton record', rec ? `<b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'pas encore'],
+    ['Record du monde', M ? `<b>${fmtTime(M.temps)}</b> par ${esc(M.pseudo)} (${M.total} joueur${M.total > 1 ? 's' : ''})` : ''],
+    ['Carrière', goal],
+    ['Aile', `${w.nom} <small>tu la choisis après « Partir ! »</small>`],
+    ['Niveau', `${CONFIG.difficultes[levelKey].nom} <small>${LEVEL_INFO[levelKey] || ''}</small>`],
+  ]);
+}
 const LEVEL_INFO = {
   decouverte: 'L\'aile porte plus tôt, les jambes se fatiguent moins, adversaires plus lents.',
   normal: 'Les réglages du jeu, avec les aides au rythme.',
@@ -9896,13 +9941,14 @@ function screenHeader() {
   if (s === 'perso') {
     const n = garageItems().filter(it => it.type !== 'Aile' && !itemOpen(it)).length;   // v2-13
     const prof = CONFIG.choixPerso.profils ? 'Joueur : ← → pour choisir ton joueur ou en créer un nouveau. ' : '';   // v2-41b
+    if (CONFIG.menus.aide) return `<h2>Mon personnage</h2><p class="petit">Ton joueur, ton pseudo (tape ton nom, 12 lettres au plus) et ton look.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;   // v2-46b : les touches sont dans la ligne d'aide
     return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
   if (s === 'classement') return rankingScreenHeader();   // v2-43
-  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)} · ← → pour changer, Entrée pour partir.</p>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
@@ -9966,6 +10012,17 @@ function lockedWings() {
 }
 function garageHeader() {
   const n = starsOf(), E = CONFIG.garage.etoiles, star = (k) => `<b class="etoiles">${k} ★</b>`;
+  if (CONFIG.menus.fiches) {   // v2-46b : d'abord le prochain objet à gagner, les courses seulement quand elles ont rapporté des étoiles
+    const items = garageItems(), next = items.find(it => n < it.etoiles), won = TOUTES.filter(k => save.medailles[k]);
+    let h = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>`;
+    h += `<p class="prochain">${next ? `Prochain : <b>${next.nom}</b> · encore ${star(next.etoiles - n)}` : 'Tout est ouvert !'}</p>`;
+    h += `<p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas.</p>`;
+    if (won.length) h += '<table class="resultats">' + won.map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${medalIcon(m)} ${m}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
+    return h + '<table class="resultats garage">' + items.map(it => {
+      const open = n >= it.etoiles, sw = it.couleurs ? it.couleurs.map(swatch).join('') + ' ' : '';
+      return `<tr class="${open ? 'ouvert' : ''}"><td>${open ? '✔' : '🔒'}</td><td>${sw}${it.nom}</td><td>${open ? 'ouvert' : `${it.etoiles} ★`}</td></tr>`;
+    }).join('') + '</table>';
+  }
   let html = `<h2>🔧 Garage</h2><p class="gros">${star(n)} sur ${starsMax()}</p>
     <p class="petit">Chaque course te donne des étoiles selon ta meilleure médaille : or ${E.or}, argent ${E.argent}, bronze ${E.bronze}. Elles ne se dépensent pas : un objet s'ouvre quand tu en as assez.</p>`;
   html += '<table class="resultats">' + TOUTES.filter(k => courseOpen(k) || save.medailles[k]).map(k => { const m = save.medailles[k]; return `<tr><td>${courseLabel(k).replace(/ <i.*$/, '').replace('🔒 ', '')}</td><td>${m ? medalIcon(m) + ' ' + m : '–'}</td><td>${E[m] || 0} ★</td></tr>`; }).join('') + '</table>';
@@ -9985,6 +10042,7 @@ function careerStatus(e) {
   if (C && !C.fini && C.manches.length) return `course ${C.manches.length + 1} sur ${champDef(e.id).courses.length}`;
   // v2-45a (D2) : ✔ = courses finies dans les 3 premiers (les 2 = le lieu suivant s'ouvre)
   const L = champDef(e.id).courses, ok = L.filter(k => save.top3[k]).length;
+  if (CONFIG.menus.fiches) return (ok === L.length ? `✔ ${ok}/${L.length}` : `top 3 : ${ok}/${L.length}`) + (best === 1 ? ' · 🏆' : '');   // v2-46b : pas de ✔ devant 0/2
   return `✔ ${ok}/${L.length}` + (best === 1 ? ' · 🏆' : '');
 }
 // Carte dessinée, vue du ciel : le lagon, le lac de montagne, le port, reliés par une route en pointillés.
@@ -10086,10 +10144,11 @@ function screenFooter() {
     return `<div class="info petit"><b>${CONFIG.difficultes[save.niveau].nom}</b> : ${LEVEL_INFO[save.niveau] || ''}${later}</div>`;
   }
   if (game.sub === 'options' && rows[game.row] && rows[game.row].id === 'qualitePC') {   // v2-44c : ce que veut dire chaque qualité
-    return `<div class="info petit"><b>Auto</b> : Ultra, et Beau tout seul si l'image saccade en course · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).<br>← → : changer · Échap : retour</div>`;
+    return `<div class="info petit"><b>Auto</b> : Ultra, et Beau tout seul si l'image saccade en course · <b>Beau</b> : réglé pour un PC portable ordinaire · <b>Ultra</b> : plus de détails sur l'eau, pour une carte graphique puissante. Sur un PC trop faible, Ultra rend l'image moins fine ou saccadée (touche I en course pour vérifier).${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour'}</div>`;
   }
-  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.<br>Échap : retour</div>`;   // v2-33
-  if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse<br>← → : changer · Échap : retour · M : couper ou remettre tout le son</div>`;   // v2-31
+  if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.${CONFIG.menus.aide ? '' : '<br>Échap : retour'}</div>`;   // v2-33
+  if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour · M : couper ou remettre tout le son'}</div>`;   // v2-31
+  if (s === 'choix' && CONFIG.menus.fiches) return courseSheet(game.courseChoisie);   // v2-46b
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
     return `<div class="info">${courseInfo(game.courseChoisie)}</div>
@@ -10099,6 +10158,15 @@ function screenFooter() {
   if (s === 'ailes') {   // v2-08 : chiffres, caractère et 3 jauges
     const w = CONFIG.ailes[wingKey], f = CONFIG.facteurVitesse || 1, J = w.jauges || {};
     const gauge = (nom, v) => `<div class="jauge-aile"><span>${nom}</span><i>${[1, 2, 3, 4, 5].map(k => `<b class="${k <= v ? 'on' : ''}"></b>`).join('')}</i></div>`;
+    if (CONFIG.menus.fiches) {   // v2-46b : la même information, en fiche
+      const L = Object.values(CONFIG.ailes).filter(a => !itemOpen(a));
+      return `<p class="desc">${w.caractere || ''}</p><div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>` + sheet([
+        ['Taille', `${fmt(w.surface)} cm² · envergure ${fmt(w.envergure / 10)} cm · allongement ${fmt(w.allongement, 1)}`],
+        ['Vitesse', `vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · <b>${fmt(w.glisse.vitesseMax * f)}</b> en pompant · <b>${fmt(w.glisse.vitesseMaxVague * f)}</b> sur une vague`],
+        ['À battre', medalTimes(game.courseChoisie) ? medalLine(game.courseChoisie) : ''],
+        ['Au garage', L.map(a => `🔒 ${a.nom} : ${a.etoiles} ★`).join(' · ') + (L.length ? ` <small>tu en as ${starsOf()}</small>` : '')],
+      ]);
+    }
     return `<div class="info">${w.caractere || ''}</div>
       <div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>
       <div class="info petit">Surface <b>${fmt(w.surface)} cm²</b> · envergure <b>${fmt(w.envergure / 10)} cm</b> · allongement <b>${fmt(w.allongement, 1)}</b><br>
@@ -10113,7 +10181,7 @@ function screenFooter() {
     if (e.pret && !stageOpen(e.id)) return `<div class="info petit"><b>${e.titre}</b> : finis dans les ${top} premiers des ${champDef(prev.id).courses.length} courses de la ${prev.titre} (${prev.lieu}) pour l'ouvrir.</div>`;
     if (e.pret) {
       const best = save.carriere.meilleur[e.id], L = champDef(e.id).courses;
-      const coches = L.map((c, i) => `course ${i + 1} ${save.top3[c] ? '✔' : '·'}`).join(', ');
+      const coches = L.map((c, i) => `course ${i + 1} ${save.top3[c] ? '✔' : CONFIG.menus.fiches ? '(pas encore)' : '·'}`).join(', ');   // v2-46b : « · » se lisait mal
       return `<div class="info petit"><b>${e.titre}</b> : ${L.length} courses à points.${best ? ` Ton meilleur classement : ${placeText(best)}.` : ''}<br>Dans les ${top} premiers : ${coches}.${next ? (save.carriere[next.id] ? ` ${next.lieu} : ouvert.` : ` Les ${L.length} cochées = ${next.lieu} s'ouvre.`) : ''}</div>`;
     }
     const ouvert = save.carriere[e.id];
@@ -10132,10 +10200,25 @@ function screenFooter() {
     return lock + `<div class="info petit">${keyName('pomper')} : pomper · ${keyName('gauche')} ${keyName('droite')} : tourner (avec ${keyName('arriere')} : virage serré) · ${keyName('avant')} ${keyName('arriere')} : descendre, monter · ${keyName('sauter')} : sauter · Entrée : partir du ponton · Échap : pause · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>
       <div class="version">${CONFIG.version}</div>`;
   }
+  if (s === 'course' && paused && CONFIG.menus.aide) return '';   // v2-46b : dans la ligne d'aide
   if (s === 'course' && paused) return `<div class="info petit">Échap ou P : reprendre · M : son ${snd.muted ? 'coupé' : 'allumé'}</div>`;
   return '';
 }
 
+// v2-46b (Impeccable : la même aide au même endroit) : une seule ligne d'aide des touches, en bas de chaque menu.
+// Elle dit seulement ce qui sert sur cet écran ; cachée sur écran tactile (on y touche les lignes).
+function aideHtml() {
+  if (!CONFIG.menus.aide || paintedHome()) return '';
+  const k = (t) => `<kbd>${t}</kbd>`, s = game.screen, parts = [];
+  if (rows.length > 1) parts.push(`${k('↑')}${k('↓')} choisir`);
+  if (rows.some(r => r.type === 'choix')) parts.push(`${k('←')}${k('→')} changer`);
+  if (rows.some(r => r.type === 'texte')) parts.push('tape ton pseudo');
+  parts.push(game.sub === 'touches' ? `${k('Entrée')} puis la nouvelle touche` : `${k('Entrée')} valider`);
+  if (s === 'course' && paused && !game.sub) parts.push(`${k('Échap')} ou ${k('P')} reprendre`);
+  else parts.push(`${k('Échap')} retour`);
+  if (game.sub === 'options' || (s === 'course' && paused)) parts.push(`${k('M')} son ${snd.muted ? 'coupé' : 'allumé'}`);
+  return `<div class="aide">${parts.map(t => `<span>${t}</span>`).join(' · ')}</div>`;
+}
 function renderScreen() {
   document.body.classList.toggle('menus-peints', !!CONFIG.menus.peints);   // v2-46a
   const s = game.screen, show = s !== 'course' || paused;
@@ -10155,7 +10238,7 @@ function renderScreen() {
   if (paintedHome()) { ecranCarte.innerHTML = touchText(paintedHomeHtml()); ecran.className = 'accueil-peint'; return; }   // v2-38 ; v2-42a : touchText
   // v2-43 : au podium, le classement mondial vient sous les boutons (Rejouer reste à sa place, même sur un petit écran)
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
-  ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter()));   // v2-46a : icônes
+  ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter() + aideHtml()));   // v2-46a : icônes ; v2-46b : ligne d'aide
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
   ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
@@ -11040,7 +11123,7 @@ function worldRecordText(key) {
 function rankingScreenHeader() {
   const key = game.classementCourse || 'entrainement', H = rankingState.haut[key], C = save.classement;
   let html = '<h2>🌍 Classement mondial</h2>';
-  html += `<p class="petit">Le meilleur temps de chaque joueur, toutes ailes et tous niveaux. ← → pour changer de course.${C.accord === false ? '<br>Tes temps ne sont pas envoyés (Options → Classement mondial).' : ''}</p>`;
+  html += `<p class="petit">Le meilleur temps de chaque joueur, toutes ailes et tous niveaux.${CONFIG.menus.aide ? '' : ' ← → pour changer de course.'}${C.accord === false ? '<br>Tes temps ne sont pas envoyés (Options → Classement mondial).' : ''}</p>`;
   if (!H) html += '<p>Chargement…</p>';
   else if (H.erreur) html += `<p>${H.erreur === 'ferme' ? 'Le classement n\'est pas encore ouvert.' : 'Pas de connexion internet : le classement n\'est pas visible.'}</p>`;
   else if (!H.haut.length) html += '<p>Aucun temps pour l\'instant : sois le premier !</p>';
