@@ -446,6 +446,12 @@ const CONFIG = {
     actif: true, mouille: 0.3, mouilleJambes: 0.55, assombrirMouille: 0.82, lustreTissu: 0.55, rougeurs: 0.6, contreJour: 1.0,
     forceRebond: 0.24, rebond: { lagon: [0.30, 0.78, 0.74], lac: [0.16, 0.40, 0.42], port: [0.26, 0.70, 0.68] },
   },
+  // v2-47 (Sam, 21.12.2026 : « améliore du mieux que tu peux le graphisme ») : de vrais corps humains sculptés, à la place des
+  // volumes fondus. Modèles libres MakeHuman (licence CC0), posés sur le même squelette : les gestes et le vol ne changent pas.
+  // Fabriqués par outils/personnages (src/coureurs.json). Si actif = false, le jeu reprend les personnages d'avant.
+  //   grainPeau : force de la vraie image de peau (0 = couleur unie) ; brillancePeau, brillanceTissu : film d'eau (1 = très mouillé)
+  //   plis : relief du tissu (0 = lisse) ; distanceAllege : au-delà (m), un coureur est dessiné avec 3 fois moins de triangles
+  personnagesSculptes: { actif: true, grainPeau: 0.95, brillancePeau: 0.4, brillanceTissu: 0.3, plis: 1.0, distanceAllege: 11 },
   // v2-39 (Sam, 10.12.2026 : « améliore le graphisme des visages… pour qu'il soit plus joli ») : visages plus fins et plus vivants.
   // Seuls le dessin de la tête et sa peinture changent (aucun objet en plus : les courses ne changent pas).
   //   finesse : taille des petits cubes qui sculptent la tête (m ; 0,005 avant : plus petit = traits plus nets)
@@ -1579,19 +1585,19 @@ const CONFIG = {
   // v2-06 : vagues prenables. Le robot va ≈ 0,9 s plus vite ; les adversaires aussi (bonus de vague, « vagues » = talent),
   // mais moins : vitesses × 1,008 (19,59 / 18,30 / 18,51 / 17,91 avant) et course 2 × 1,045 au lieu de 1,03 (24 courses de robot).
   adversaires: [
-    { nom: 'Tom Tornade', vagues: 0.4, caractere: 'Rapide, mais tombe souvent', haut: '#e53935', short: '#1b1b1b', peau: '#e0ac85', cheveux: '#3a2516', fille: false, casque: '#ffffff', planche: '#e53935', planche2: '#ffffff',
+    { nom: 'Tom Tornade', tete: 'tom', vagues: 0.4, caractere: 'Rapide, mais tombe souvent', haut: '#e53935', short: '#1b1b1b', peau: '#e0ac85', cheveux: '#3a2516', fille: false, casque: '#ffffff', planche: '#e53935', planche2: '#ffffff',
       vitesse: 19.75, chute: 0.010, rateBouee: 0.08, reaction: [0.25, 0.55], virage: 9, fauxDepart: 0.05,
       allure: [[0, 1.07], [0.35, 1.07], [0.6, 0.97], [1, 0.95]], chuteFatigue: 1.8,   // attaque fort puis faiblit, tombe de plus en plus
       phrases: { depart: 'Je vais tout donner dès le début !', gagne: 'Personne n\'arrête la Tornade !', perd: 'J\'ai tout donné trop tôt… La prochaine fois, je garde des forces.' } },
-    { nom: 'Rocket Léo', vagues: 0.5, caractere: 'Roi du départ', haut: '#fb8c00', short: '#263238', peau: '#c68a5e', cheveux: '#1b1b1b', fille: false, casque: null, planche: '#fb8c00', planche2: '#263238',
+    { nom: 'Rocket Léo', tete: 'leo', vagues: 0.5, caractere: 'Roi du départ', haut: '#fb8c00', short: '#263238', peau: '#c68a5e', cheveux: '#1b1b1b', fille: false, casque: null, planche: '#fb8c00', planche2: '#263238',
       vitesse: 18.45, chute: 0.004, rateBouee: 0.05, reaction: [0.02, 0.15], virage: 9, fauxDepart: 0.12,
       allure: [[0, 1.12], [0.08, 1.12], [0.2, 1.0], [1, 1.0]],   // part le premier, puis régulier
       phrases: { depart: 'Le premier à l\'eau, ce sera moi !', gagne: 'Parti premier, arrivé premier !', perd: 'Bien parti… mais tu as fini plus fort. Bravo !' } },
-    { nom: 'Nina Turbo', vagues: 1.0, caractere: 'Régulière, rate rarement une bouée', haut: '#8e24aa', short: '#f5f5f5', peau: '#f1c7a5', cheveux: '#c89b5a', fille: true, casque: null, planche: '#8e24aa', planche2: '#7ff3e6',
+    { nom: 'Nina Turbo', tete: 'nina', vagues: 1.0, caractere: 'Régulière, rate rarement une bouée', haut: '#8e24aa', short: '#f5f5f5', peau: '#f1c7a5', cheveux: '#c89b5a', fille: true, casque: null, planche: '#8e24aa', planche2: '#7ff3e6',
       vitesse: 18.66, chute: 0.0015, rateBouee: 0.02, reaction: [0.3, 0.5], virage: 8, fauxDepart: 0.0,
       allure: [[0, 0.97], [0.5, 1.0], [0.8, 1.04], [1, 1.05]],   // garde son énergie, finit en accélérant
       phrases: { depart: 'Doucement au début : le turbo, c\'est pour la fin.', gagne: 'Le turbo s\'est allumé au bon moment !', perd: 'Joli rythme, tu m\'as eue !' } },
-    { nom: 'Max Requin', vagues: 0.6, caractere: 'Serre les bouées au plus près', haut: '#1e88e5', short: '#0d47a1', peau: '#8d5a3b', cheveux: '#1b1b1b', fille: false, casque: '#1e88e5', planche: '#90a4ae', planche2: '#1e88e5',
+    { nom: 'Max Requin', tete: 'max', vagues: 0.6, caractere: 'Serre les bouées au plus près', haut: '#1e88e5', short: '#0d47a1', peau: '#8d5a3b', cheveux: '#1b1b1b', fille: false, casque: '#1e88e5', planche: '#90a4ae', planche2: '#1e88e5',
       vitesse: 18.05, chute: 0.004, rateBouee: 0.05, reaction: [0.3, 0.6], virage: 5, fauxDepart: 0.03,
       virageSerre: true,   // serre les bouées en virage serré : tourne plus court, perd un peu de vitesse
       phrases: { depart: 'Les bouées, je les rase comme un requin.', gagne: 'Virage serré, victoire assurée !', perd: 'J\'ai serré mes virages, mais tu as été plus fort. Bien joué !' } },
@@ -4171,7 +4177,7 @@ function createOpponents() {
   CONFIG.adversaires.forEach((d, i) => {
     const b = createBoard({ couleur: d.planche, couleur2: d.planche2 }, true, true);
     b.scale.z = -1;                                  // de l'autre côté du ponton : coureur en miroir (pied droit devant)
-    const parts = createRider({ peau: d.peau, haut: d.haut, short: d.short, cheveux: d.cheveux, fille: d.fille, casque: d.casque, dossard: i + 2 }, b);
+    const parts = createRider({ peau: d.peau, haut: d.haut, short: d.short, cheveux: d.cheveux, fille: d.fille, casque: d.casque, dossard: i + 2, tete: d.tete }, b);
     const label = document.createElement('div');
     label.className = 'etiquette';
     label.innerHTML = `<i style="background:${d.haut}"></i>${d.nom}`;
@@ -4736,7 +4742,9 @@ function updateFarDetails() {
     o.vis.parts.eyes[0].visible = d < D.petits;
     b.userData.logos.visible = d < D.petits;
     b.userData.wings.course.visible = d < D.aile;
+    sculptDetail(o.vis.parts, d);   // v2-47
   }
+  if (riderParts) sculptDetail(riderParts, camera.position.distanceTo(board.position));   // v2-47
 }
 // v2-22b (R32) : au port, 2 bateaux de passage inventés (aucune marque, aucun logo) dont le sillage se prend :
 // un canot automobile en bois vernis (« canot ») et un bateau de promenade à une cabine et un pont supérieur (« promenade »).
@@ -6816,6 +6824,7 @@ const REAL_LIGHT_GLSL = `
 `;
 function makeSkinMaterial(head) {
   const P = CONFIG.personnagesRealistes;
+  if (!head && sculptOn()) return makeSculptMaterial();   // v2-47
   // v2-34 : matière « physique » : un film d'eau brillant (clearcoat) et le lustre doux du tissu (sheen)
   const m = P.actif ? new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.16, sheen: 1, sheenRoughness: 0.42, sheenColor: 0xffffff })
     : new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
@@ -6879,6 +6888,262 @@ function bibGeometry(prims, cx, cy, w, h, back) {
   return geo;
 }
 
+// ---------- v2-47 : coureurs sculptés (MakeHuman, licence CC0) ----------
+// Les données (points, triangles, images) sont rangées dans le fichier par outils/assembler.mjs, à la place du repère.
+const COUREURS = /*%%COUREURS%%*/ null;
+function sculptOn() { return CONFIG.personnagesSculptes.actif && !!COUREURS; }
+const unpack = (b, T, k = 1) => {                  // texte → nombres (k : par combien multiplier)
+  const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  const a = new T(u.buffer);
+  return k === 1 ? a : Float32Array.from(a, v => v * k);
+};
+const POS = 1 / 32767, BYTE = 1 / 255;
+const sculptTextures = {};
+function sculptTexture(url) {
+  if (sculptTextures[url]) return sculptTextures[url];
+  const t = new THREE.Texture(), im = new Image();
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  im.onload = () => { t.image = im; t.needsUpdate = true; };
+  im.src = url;
+  return (sculptTextures[url] = t);
+}
+// Normales douces, calculées en recollant les points posés au même endroit (coutures des images).
+function softNormals(pos, tri) {
+  const n = pos.length / 3, id = new Uint32Array(n), map = new Map(), sum = [], out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(pos[3 * i] * 2e4) + ',' + Math.round(pos[3 * i + 1] * 2e4) + ',' + Math.round(pos[3 * i + 2] * 2e4);
+    let j = map.get(k); if (j === undefined) { j = sum.length / 3; map.set(k, j); sum.push(0, 0, 0); } id[i] = j;
+  }
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const p of [a, b, c]) { const j = id[p / 3] * 3; sum[j] += nx; sum[j + 1] += ny; sum[j + 2] += nz; }
+  }
+  for (let i = 0; i < n; i++) { const j = id[i] * 3, l = Math.hypot(sum[j], sum[j + 1], sum[j + 2]) || 1; out[3 * i] = sum[j] / l; out[3 * i + 1] = sum[j + 1] / l; out[3 * i + 2] = sum[j + 2] / l; }
+  return out;
+}
+function plainGeometry(pos, tri, uv, extra = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(softNormals(pos, tri), 3));
+  if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  for (const n in extra) g.setAttribute(n, new THREE.BufferAttribute(extra[n], extra[n].length / (pos.length / 3)));
+  g.setIndex(new THREE.BufferAttribute(tri, 1));
+  return g;
+}
+// Le corps et la tête d'une allure (tete : 'g', 'f', 'tom', 'leo', 'max', 'nina' ; combi : combinaison), fabriqués une fois.
+const sculptCache = {};
+function sculptRider(tete, combi) {
+  const H = COUREURS.tetes[tete], key = tete + (combi && !H.pos ? 'c' : '');
+  if (sculptCache[key]) return sculptCache[key];
+  const D = COUREURS.corps[H.corps + (combi && !H.pos ? 'c' : '')], g = new THREE.BufferGeometry();
+  const pos = unpack(D.pos, Int16Array, 2 * POS), nor = unpack(D.nor, Int8Array, 1 / 127);
+  if (H.pos) { pos.set(unpack(H.pos, Int16Array, 2 * POS), D.debutPeau * 3); nor.set(unpack(H.nor, Int8Array, 1 / 127), D.debutPeau * 3); }   // même corps, autre tête
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(unpack(D.uv, Uint16Array, 1 / 65535), 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(unpack(D.os, Uint8Array)), 4));
+  const w = unpack(D.poids, Uint8Array, BYTE);
+  for (let i = 0; i < w.length; i += 4) { const s = w[i] + w[i + 1] + w[i + 2] + w[i + 3]; for (let k = 0; k < 4; k++) w[i + k] /= s; }
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+  g.setAttribute('aArm', new THREE.BufferAttribute(unpack(D.bras, Uint8Array, BYTE), 1));
+  g.setAttribute('aCou', new THREE.BufferAttribute(Float32Array.from(unpack(D.cou, Uint8Array), v => 1.2 + 0.15 * v * BYTE), 1));
+  g.setAttribute('aCloth', new THREE.BufferAttribute(Float32Array.from(unpack(D.sorte, Uint8Array)), 1));   // 0 peau, 1 lycra, 2 short, 3 combinaison
+  g.setAttribute('aAO', new THREE.BufferAttribute(unpack(D.ao, Uint8Array, BYTE), 1));
+  g.setIndex(new THREE.BufferAttribute(unpack(D.tri, Uint16Array), 1));
+  const far = new THREE.BufferGeometry();            // les mêmes points, 3 fois moins de triangles (coureurs loin de la caméra)
+  for (const n in g.attributes) far.setAttribute(n, g.attributes[n]);
+  far.setIndex(new THREE.BufferAttribute(unpack(D.tri2, Uint16Array), 1));
+  const V = H.visage, M = H.meches, S = COUREURS.cheveux[H.cheveux], K = H.casque || COUREURS.tetes[H.corps].casque, P = COUREURS.peaux[H.peau];
+  const hUv = unpack(S.uv, Uint16Array, 1 / 65535), hTri = unpack(S.tri, Uint16Array);
+  return (sculptCache[key] = {
+    near: g, far, peau: sculptTexture(P.img), ref: P.ref, visageImg: sculptTexture(V.img), cheveuxImg: sculptTexture(S.img),
+    visage: plainGeometry(unpack(V.pos, Int16Array, 0.25 * POS), unpack(V.tri, Uint16Array), unpack(V.uv, Uint16Array, 1 / 65535)), sorte: unpack(V.sorte, Uint8Array),
+    cheveux: plainGeometry(unpack(M.pos, Int16Array, 0.5 * POS), hTri, hUv), cheveuxCasque: plainGeometry(unpack(M.pos2, Int16Array, 0.5 * POS), hTri, hUv),
+    casque: plainGeometry(unpack(K.pos, Int16Array, 0.25 * POS), unpack(K.tri, Uint16Array), null, { aTeinte: unpack(K.teinte, Uint8Array, 2 * BYTE) }),
+  });
+}
+// Dossard posé sur le lycra : à chaque endroit, le point du tissu le plus en avant (ou le plus en arrière).
+function sculptBib(geo, cx, cy, w, h, back) {
+  const g = new THREE.PlaneGeometry(w, h, 10, 7), p = g.attributes.position, s = back ? -1 : 1, P = geo.attributes.position, C = geo.attributes.aCloth, I = geo.index;
+  const z = new Float32Array(p.count).fill(-9);
+  for (let i = 0; i < p.count; i++) p.setXY(i, cx + s * p.getX(i), cy + p.getY(i));
+  for (let t = 0; t < I.count; t += 3) {
+    const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
+    if (C.getX(a) < 0.5) continue;
+    const ay = P.getY(a), by = P.getY(b), dy = P.getY(c);
+    if (Math.max(ay, by, dy) < cy - h || Math.min(ay, by, dy) > cy + h) continue;
+    const ax = P.getX(a), bx = P.getX(b), dx = P.getX(c), D = (by - dy) * (ax - dx) + (dx - bx) * (ay - dy);
+    if (Math.abs(D) < 1e-12) continue;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), u = ((by - dy) * (x - dx) + (dx - bx) * (y - dy)) / D, v = ((dy - ay) * (x - dx) + (ax - dx) * (y - dy)) / D;
+      if (u > -1e-4 && v > -1e-4 && u + v < 1.0001) z[i] = Math.max(z[i], s * (u * P.getZ(a) + v * P.getZ(b) + (1 - u - v) * P.getZ(c)));
+    }
+  }
+  for (let i = 0; i < p.count; i++) p.setZ(i, s * (z[i] + 0.004));
+  g.computeVertexNormals();
+  return g;
+}
+// Couleurs du lycra, du short et de la combinaison, choisies par la carte graphique d'après la place sur le corps au repos.
+const SCULPT_GLSL = `
+float gCloth;
+vec4 zoneColor(vec3 rp, vec3 nn, float armv) {
+  vec3 n = normalize(nn); float y = rp.y, sx = rp.x >= 0.0 ? 1.0 : -1.0, ax = abs(rp.x);
+  bool arm = armv > 0.0;
+  float neck = vCou;                                                                        // hauteur sur le cou (1,315 = bord de l'encolure)
+  vec3 white = vec3(0.82), dark = uTop * 0.30;
+  if (gCloth > 2.5) {                                                                       // combinaison néoprène
+    vec3 col = vec3(0.0085, 0.0090, 0.0115);
+    vec3 outA = normalize(vec3(sx * 0.9, 0.435, 0.0));
+    if (!arm) {
+      float e = 0.030 + 0.024 * smoothstep(1.0, 1.22, y) - abs(rp.z + 0.004);
+      if (y > 0.80 && y < 1.27 && ax > 0.06 && e > 0.0) col = e < 0.004 ? white * 0.5 : uTop;
+      float q = atan(rp.z, (rp.x - sx * 0.1) * sx);
+      if (y < 0.80 && y > 0.075 && (rp.x - sx * 0.1) * sx > 0.0 && abs(q) < 0.30) col = uTop;
+      if (y < 0.075 || neck > 1.310) col = vec3(0.004);
+    } else {
+      float d = dot(n, outA);
+      if (armv < 0.46 && d > 0.80) col = d < 0.83 ? white * 0.5 : uTop;
+      if (armv > 0.46) col = vec3(0.004);
+    }
+    return vec4(col, 0.52);
+  }
+  if (gCloth > 1.5) {                                                                       // short de bain
+    vec3 col = uShort; float q = atan(rp.z, (rp.x - sx * 0.105) * sx);
+    if (y < 0.80 && (rp.x - sx * 0.105) * sx > 0.0 && abs(q) < 0.30) col = abs(q) > 0.25 ? white : uTop;
+    if (y < 0.548) col = uShort * 0.6;
+    if (y > 0.958) col = uShort * 0.6;
+    if (rp.z > 0.0 && y > 0.885 && y < 0.957 && abs(ax - (0.957 - y) * 0.42) < 0.0022) col = white;      // cordon
+    return vec4(col, 0.78);
+  }
+  vec3 col = uTop;                                                                          // lycra
+  if (arm) {
+    if (armv > 0.146) col = dark; else if (armv > 0.139) col = white;
+  } else {
+    float e = 0.030 + 0.024 * smoothstep(1.0, 1.22, y) - abs(rp.z + 0.004);                // empiècement sombre sur le côté, liseré blanc
+    if (y < 1.262 && ax > 0.06 && e > 0.0) col = e < 0.0045 ? white : dark;
+    else {
+      float s = fract((y + ax * 0.55) * 26.0);                                              // rayures ton sur ton, vers le bas
+      col = mix(uTop, uTop * 0.62, (1.0 - smoothstep(0.99, 1.13, y + ax * 0.55)) * step(0.5, s) * 0.8);
+    }
+    if (neck > 1.303) col = dark;                                                           // col
+    if (y < 0.966) col = dark;
+  }
+  return vec4(col, 0.6);
+}
+// Hauteur du tissu (plis et trame), pour le relief.
+float clothH(vec3 p, float armv) {
+  float k = gCloth > 1.5 && gCloth < 2.5 ? 1.0 : 0.55;
+  vec3 q = p * vec3(16.0, 46.0, 16.0);
+  float a = sin(q.x + 1.7 * sin(q.y * 0.55 + q.z)) * sin(q.y + 1.4 * sin(q.x * 0.8)) + 0.5 * sin(q.y * 1.9 - q.z * 1.3 + 2.0 * sin(q.x));
+  float w = 0.45 + 1.0 * exp(-pow((p.y - 1.0) / 0.06, 2.0)) + 0.8 * exp(-pow((p.y - 0.82) / 0.07, 2.0)) + (armv > 0.0 ? 0.6 : 0.0);
+  return 0.0011 * k * w * a;
+}`;
+function makeSculptMaterial() {
+  const S = CONFIG.personnagesSculptes, P = CONFIG.personnagesRealistes, f = (x) => x.toFixed(3);
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.22, sheen: 1, sheenRoughness: 0.5, sheenColor: 0xffffff });
+  const U = { uSkin: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uShort: { value: new THREE.Color() }, uHair: { value: new THREE.Color() },
+    uCombi: { value: 0 }, uFille: { value: 0 }, uPeau: { value: null }, uRef: { value: new THREE.Vector3(1, 1, 1) } };
+  m.userData.u = U;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, RIDER_LIGHT, { uRed: { value: P.rougeurs }, uDark: { value: P.assombrirMouille } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute float aAO; attribute float aArm; attribute float aCloth; attribute float aCou; varying float vCou;
+      varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying float vArm; varying float vCloth; varying vec2 vPeau;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position; vRestN = normal; vAO = aAO; vArm = aArm; vCloth = aCloth; vPeau = uv; vCou = aCou;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec3 uSkin; uniform vec3 uTop; uniform vec3 uShort; uniform vec3 uRef; uniform sampler2D uPeau;
+      varying vec3 vRest; varying vec3 vRestN; varying float vAO; varying float vArm; varying float vCloth; varying vec2 vPeau; varying float vCou;
+      uniform vec3 uBounce; uniform vec3 uWet; uniform float uDark; uniform vec3 uSunW; uniform vec3 uSunC; uniform float uRim;
+      ${SCULPT_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      gCloth = floor(vCloth + 0.5);
+      float skinK = gCloth < 0.5 ? 1.0 : 0.0, wetK, roughOut;
+      vec3 tx = texture2D(uPeau, vPeau).rgb;
+      if (skinK > 0.5) {
+        diffuseColor.rgb = uSkin * 0.86 * mix(vec3(1.0), tx / uRef, ${f(S.grainPeau)}) * mix(vec3(0.62, 0.42, 0.36), vec3(1.0), vAO);   // vraie peau ; ombres chaudes dans les creux
+        wetK = (uWet.x + uWet.y * (1.0 - smoothstep(0.18, 0.5, vRest.y))) * ${f(S.brillancePeau / 0.4)};
+        roughOut = 0.52;
+      } else {
+        ${AA_GLSL('zoneColor', 'diffuseColor.rgb = zc.rgb * vAO * 0.80; roughOut = zc.a;').replace(/float roughOut = [^;]*;/, '')}
+        wetK = uWet.x;
+        diffuseColor.rgb *= mix(1.0, uDark, wetK);
+      }`)
+      .replace('float roughnessFactor = roughness;', 'float roughnessFactor = roughOut;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #if PLIS
+      if (skinK < 0.5) {                                                                    // relief du tissu : la lumière accroche les plis
+        float h0 = clothH(vRest, vArm) * ${f(S.plis)}; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+        vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dFdx(h0) * r1 + dFdy(h0) * r2));
+      }
+      #endif`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + REAL_LIGHT_GLSL
+        .replace('saturate(wetK * mix(0.65, 1.0, skinK))', `saturate(wetK * mix(${f(S.brillanceTissu)}, ${f(S.brillancePeau)}, skinK))`)
+        .replace('* uWet.z;', '* uWet.z * 0.25;'))
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      #if defined( USE_ENVMAP )
+      if (skinK > 0.5) { vec3 upV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;               // la peau diffuse la lumière : douce et chaude
+        vec3 soft = 0.5 * (iblIrradiance + getIBLIrradiance(normalize(geometryNormal + upV))); float l = dot(soft, vec3(0.299, 0.587, 0.114));
+        iblIrradiance = mix(vec3(l), soft, 0.55) * vec3(1.06, 0.99, 0.93); }
+      #endif`);
+  };
+  m.defines = { ...m.defines, PLIS: S.plis > 0 ? 1 : 0 };
+  m.customProgramCacheKey = () => 'sculpte-v2-47';
+  return m;
+}
+// Matières de la tête (une par coureur) : visage (yeux, sourcils, cils), cheveux, casque et jugulaire.
+function makeSculptHead(head) {
+  const hair = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide });   // bords fondus sur la peau
+  const face = new THREE.MeshStandardMaterial({ roughness: 0.3, transparent: true, alphaTest: 0.03, vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.45 });
+  const helmet = new THREE.MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
+  helmet.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTeinte; varying float vT; varying vec3 vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aTeinte; vH = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vH;').replace('#include <color_fragment>', `#include <color_fragment>
+      float inside = smoothstep(1.02, 1.08, vT), aw = fwidth(vH.x) + 1e-5;
+      float band = 1.0 - smoothstep(0.013 - aw, 0.013 + aw, abs(vH.x));                                 // bande claire (ou foncée) sur le dessus
+      float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+      diffuseColor.rgb = mix(diffuseColor.rgb, lum > 0.5 ? vec3(0.05, 0.16, 0.42) : vec3(0.85), band * (1.0 - smoothstep(0.80, 0.82, vT)));
+      vec2 hole = vec2(abs(vH.x) - 0.045, 0.0); float vent = 0.0;                                       // aérations
+      for (int i = 0; i < 3; i++) { vec2 q = vec2(abs(vH.x) - 0.046, vH.z - (0.045 - 0.042 * float(i))); vent = max(vent, 1.0 - smoothstep(0.9, 1.1, length(q / vec2(0.0065, 0.014)))); }
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), max(inside, vent * step(0.05, vH.y)));
+      diffuseColor.rgb *= mix(1.0, 0.45, smoothstep(0.945, 0.96, vT) * (1.0 - inside));                  // joint au bord`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, inside);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - inside;');
+  };
+  helmet.customProgramCacheKey = () => 'casque-v2-47';
+  const mesh = (m) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); head.add(o); return o; };
+  return { visage: mesh(face), cheveux: mesh(hair), casque: mesh(helmet) };
+}
+// Habille un coureur sculpté : sa tête, sa tenue, ses couleurs.
+function applySculptLook(parts, c) {
+  const S = sculptRider(c.tete || (c.fille ? 'f' : 'g'), !!c.combi), Q = parts.sculpt, U = parts.mats.body.userData.u;
+  Q.data = S;
+  parts.body.geometry = Q.far ? S.far : S.near;
+  U.uPeau.value = S.peau; U.uRef.value.set(...S.ref);
+  const set = (m, tex) => { if (m.map !== tex) { m.map = tex; m.needsUpdate = true; } };
+  set(Q.visage.material, S.visageImg); set(Q.cheveux.material, S.cheveuxImg);
+  // Sourcils de la couleur des cheveux (un peu plus foncés), cils presque noirs, yeux à leur couleur.
+  const hc = new THREE.Color(c.cheveux), brow = hc.clone().multiplyScalar(0.55), n = S.sorte.length, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const k = S.sorte[i]; col.set(k === 0 ? [0.86, 0.86, 0.86] : k === 1 ? [brow.r, brow.g, brow.b] : [0.012, 0.009, 0.008], 3 * i); }
+  const vg = S.visage.clone(); vg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  Q.visage.geometry.dispose(); Q.visage.geometry = vg;
+  Q.cheveux.geometry = c.casque ? S.cheveuxCasque : S.cheveux;
+  Q.cheveux.material.color.copy(hc).multiplyScalar(2.4);
+  Q.casque.geometry = S.casque; Q.casque.visible = !!c.casque;
+  if (c.casque) Q.casque.material.color.set(c.casque);
+}
+// De près : tout le détail ; de loin (ou sur téléphone) : le même corps avec 3 fois moins de triangles.
+function sculptDetail(parts, d) {
+  const Q = parts.sculpt;
+  if (!Q || !Q.data) return;
+  const D = CONFIG.personnagesSculptes.distanceAllege, light = qualityKey === 'leger' || qualityKey === 'tresLeger';
+  const far = d > (light ? 2.5 : D) * (Q.far ? 0.92 : 1);
+  if (far !== Q.far) { Q.far = far; parts.body.geometry = far ? Q.data.far : Q.data.near; }
+}
+
 let riderParts = null;
 
 // look : couleurs et allure du coureur ; parent : la planche à laquelle il s'accroche. Renvoie ses morceaux.
@@ -6908,7 +7173,8 @@ function createRider(look = CONFIG.personnage, parent = board) {
   });
   const skeleton = new THREE.Skeleton(bones, boneRestMatrices().map(m => m.invert()));
   const bodyMat = makeSkinMaterial(false);
-  const body = new THREE.SkinnedMesh(bodyGeometry(!!c.fille, !!c.combi), bodyMat);
+  const sculpt = sculptOn();   // v2-47
+  const body = new THREE.SkinnedMesh(sculpt ? sculptRider(c.tete || (c.fille ? 'f' : 'g'), !!c.combi).near : bodyGeometry(!!c.fille, !!c.combi), bodyMat);
   body.bind(skeleton, new THREE.Matrix4());
   // 1u : le corps n'est plus dessiné quand il est hors de l'écran (derrière la caméra…). Boule englobante large et fixe
   // (2 m autour du bassin) : tous les gestes y tiennent, même allongé sur la planche.
@@ -6917,7 +7183,7 @@ function createRider(look = CONFIG.personnage, parent = board) {
   g.add(body);
   // Tête sculptée, yeux (blanc, iris, pupille) et paupières.
   const headMat = makeSkinMaterial(true);
-  const face = new THREE.Mesh(headGeometry(!!c.fille), headMat);
+  const face = new THREE.Mesh(sculpt ? new THREE.BufferGeometry() : headGeometry(!!c.fille), headMat);
   const eyeMat = new THREE.MeshStandardMaterial({ map: makeEyeTexture(c.yeux || '#4a3424'), roughness: 0.15 });
   const eyeParts = [];
   for (const s of [1, -1]) {
@@ -6947,6 +7213,7 @@ function createRider(look = CONFIG.personnage, parent = board) {
   const helmet = new THREE.Mesh(new THREE.SphereGeometry(HEAD_R * 1.12, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), helmetMat);
   helmet.position.set(0, 0.01, -0.012); helmet.rotation.x = -0.38; helmet.scale.set(1.04, 0.95, 1.06);
   skull.add(hairCap, tail, helmet);
+  if (sculpt) { parts.sculpt = makeSculptHead(head); eyes[0] = parts.sculpt.visage; } else   // v2-47 : la tête sculptée remplace le visage, les yeux, les cheveux et le casque d'avant
   head.add(face, ...eyes, skull);
   // Dossards (dos et poitrine), collés au buste.
   const bibs = [];
@@ -6979,9 +7246,9 @@ function applyLook(parts, c) {
   const hx = v => '#' + new THREE.Color(v).getHexString();
   const look = { ...c, peau: hx(c.peau), haut: hx(c.haut), short: hx(c.short), cheveux: hx(c.cheveux) };
   // Bonne peau pour l'allure (garçon ou fille, short ou combinaison).
-  const want = bodyGeometry(!!c.fille, !!c.combi);
-  parts.body.geometry = want;
-  parts.face.geometry = headGeometry(!!c.fille);
+  const want = parts.sculpt ? null : bodyGeometry(!!c.fille, !!c.combi);
+  if (parts.sculpt) applySculptLook(parts, c);   // v2-47
+  else { parts.body.geometry = want; parts.face.geometry = headGeometry(!!c.fille); }
   for (const m of [M.body, M.head]) {
     const U = m.userData.u;
     U.uSkin.value.set(look.peau); U.uTop.value.set(look.haut); U.uShort.value.set(look.short); U.uHair.value.set(look.cheveux);
@@ -6990,11 +7257,11 @@ function applyLook(parts, c) {
   M.tailMat.color.set(c.cheveux);
   setMap(M.hair, makeHairTexture(look));
   // Dossards : dans le dos (grand) et sur la poitrine (petit), collés sur la peau de cette allure.
-  const prims = want.userData.prims, num = c.dossard || 1, torsoRest = BODY_REST.torso.p;
+  const prims = want && want.userData.prims, num = c.dossard || 1, torsoRest = BODY_REST.torso.p;
   const fy = c.fille ? 1.245 : 1.25;
   // 1u : les 2 dossards sont collés en un seul morceau (même image de numéro), dessiné en une seule fois.
   const bibParts = [[0, 1.165, 0.17, 0.13, true], [0, fy, 0.07, 0.05, false]].map(([x, y, w, h, back]) => {
-    const g = bibGeometry(prims, x, y, w, h, back);
+    const g = parts.sculpt ? sculptBib(parts.sculpt.data.near, x, y, w, h, back) : bibGeometry(prims, x, y, w, h, back);
     g.translate(-torsoRest.x, -torsoRest.y, -torsoRest.z);
     return new THREE.Mesh(g);
   });

@@ -30,6 +30,13 @@ if (sortie.includes(REPERE_IMAGE)) {
   sortie = sortie.replace(REPERE_IMAGE, () => `data:image/jpeg;base64,${image}`);
 }
 
+// v2-47 : les coureurs sculptés (src/coureurs.json, fabriqué par outils/personnages) sont rangés dans le fichier.
+const REPERE_COUREURS = '/*%%COUREURS%%*/ null';
+if (sortie.split(REPERE_COUREURS).length !== 2) throw new Error('Le repère des coureurs doit apparaître une seule fois');
+const coureurs = readFileSync(join(racine, 'src', 'coureurs.json'), 'utf8');
+if (/<\/script/i.test(coureurs)) throw new Error('coureurs.json contient « </script »');
+sortie = sortie.replace(REPERE_COUREURS, () => coureurs);
+
 // Contrôle « hors ligne » : aucune ressource externe chargée par la page.
 const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?:/i, /@import/i];
 for (const motif of interdits) {
