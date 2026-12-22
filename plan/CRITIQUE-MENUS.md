@@ -47,7 +47,7 @@ Les « après » sont des **maquettes** : le vrai jeu, la même caméra, avec un
 | F9 | P2 | Téléphone | Textes d'aide très petits ; en Course libre la description est coupée et il faut faire défiler pour voir le bas. | Le passage F3 (fiche courte) règle la plus grande partie ; aide de touches cachée au tactile |
 | F10 | P3 | Carrière | « ✔ 0/2 » : la coche fait croire que c'est fait. | « 0/2 dans les 3 premiers » sans coche, la coche seulement à 2/2 |
 | F11 | P3 | Garage | Pour un nouveau joueur : 7 lignes « – 0 ★ » puis 6 objets fermés : un mur de zéros. | Montrer d'abord le prochain objet à gagner (« Encore 2 ★ pour la tenue Médaille »), puis la liste |
-| F12 | P3 (pour info, HUD) | En course | Deux messages peuvent s'afficher en même temps et se chevaucher (« Une raie ! » et « Tu surfes la vague… »). | Hors périmètre : à traiter seulement si tu le veux |
+| F12 | P3 (pour info, HUD) | En course | Deux messages peuvent s'afficher en même temps et se chevaucher (« Une raie ! » et « Tu surfes la vague… »). | Corrigé en v2-51 (22.12.2026) |
 
 ## Joueurs types
 
