@@ -164,8 +164,10 @@ def coquille(P, N0, arm, vals, sm, ep, forme=None, plis=None, ourlet=.007):   # 
                 if i not in idx: idx[i] = len(q) + len(qi); qi.append(i)
             plus += [[i1, i0, idx[i0]], [i1, idx[i0], idx[i1]]]
     r = lambda Z, Y=None: np.r_[Z, Z[qi] if Y is None else Y]
+    # Le repli s'arrête toujours SOUS la peau : s'il finit à fleur de peau, les deux surfaces se mélangent et font des dents (col, v2-51).
+    haut = ((q - mix(P)) * mix(N0)).sum(1); pli = np.where(haut < .02, np.maximum(ourlet, haut + .008), ourlet)
     bord = np.zeros(len(q)); bord[qi] = 1
-    return r(q, q[qi] - nn[qi] * ourlet), r(nn, nn[qi] * .2), r(uv), r(w), r(np.c_[ar, bord]), np.r_[tri, np.array(plus)]
+    return r(q, q[qi] - (nn * pli[:, None])[qi]), r(nn, nn[qi] * .2), r(uv), r(w), r(np.c_[ar, bord]), np.r_[tri, np.array(plus)]
 def corps(P, combi, lisse):
     arm = arm_of(P); y = P[:, 1]; bras = arm > 0; N0 = normals(P, TRI); enc = encolure(P); parts = []
     if combi:
@@ -294,7 +296,10 @@ POSES = {   # pieds sur le pont (debout) ou fesses sur le siège (assis) à y = 
 def spectateur(sp, g, V, tete, P, pose=None):
     q, n, w, uv, so = g['pos'].copy(), g['nor'].copy(), g['w'], g['uv'], g['sorte']; q[g['peau0']:] = g['mix'](P); n[g['peau0']:] = g['mix'](normals(P, TRI))
     bras = np.zeros(len(q)); T = (I3, np.zeros(3), np.zeros(3))
-    if pose: q, n, T = attitude(q, n, w, **POSES[pose])
+    tri = g['tri']; nb0 = 1100
+    if pose:                                 # vus de plus près que le public : tee-shirt un peu décollé à la taille, sans le short caché dessous (il ressortait), bords gardés nets (v2-51)
+        y0 = g['pos'][:, 1]; q += n * (.006 * (so == 1) * (g['arm'] <= 0) * np.clip((1.06 - y0) / .06, 0, 1))[:, None]
+        tri = tri[~((so[tri] == 2) & (y0[tri] > .962)).all(1)]; nb0 = 2300; q, n, T = attitude(q, n, w, **POSES[pose])
     else:
      for S in (1, -1):                       # bras baissés (27° -> 7°), coude un peu plié vers l'avant
         k = w[:, [ID[f'{o}{S}'] for o in ('upper', 'fore', 'hand')]].sum(1); a = -S * .33 * k; c, s = np.cos(a), np.sin(a); d = q - [.15 * S, 1.29, 0]
@@ -302,13 +307,13 @@ def spectateur(sp, g, V, tete, P, pose=None):
         k2 = w[:, [ID[f'{o}{S}'] for o in ('fore', 'hand')]].sum(1); q[:, 2] += k2 * np.clip(1.03 - q[:, 1], 0, 1) * .45; bras += S * k
     im = np.asarray(Image.open(TEX + f"skin_{sp['peau']}.jpg").convert('L').filter(ImageFilter.GaussianBlur(5))).astype(float) / 255; Z = len(im)
     lum = im[np.clip(((1 - uv[:, 1]) * Z).astype(int), 0, Z - 1), np.clip((uv[:, 0] * Z).astype(int), 0, Z - 1)] ** 2.2; lum = np.where(so == 0, np.clip(lum / np.median(lum[so == 0]), .25, 1.3), 1) * g['ao']
-    v, _ = visage(V, tete, sp); h = accessoire(V, tete, f"proxies/hair_{sp['cheveux']}.pack"); parts = [(q, n, so.astype(float), bras, lum, g['tri'])]
+    v, _ = visage(V, tete, sp); h = accessoire(V, tete, f"proxies/hair_{sp['cheveux']}.pack"); parts = [(q, n, so.astype(float), bras, lum, tri)]
     m = v['sorte'] == 0; vt = v['tri'][m[v['tri']].all(1)]; parts.append((v['pos'] + HC, v['nor'], np.full(len(m), 4.), np.zeros(len(m)), np.ones(len(m)), vt))
     parts.append((h['pos'] + HC, h['nor'], np.full(len(h['pos']), 3.), np.zeros(len(h['pos'])), np.ones(len(h['pos'])), h['tri']))
     parts[1:] = [((p - T[1]) @ T[0].T + T[2], m @ T[0].T, *x) for p, m, *x in parts[1:]]      # yeux et cheveux suivent la tête
     out = [[], [], [], [], [], []]; o = 0
-    for (p, nn, pa, br, lu, tr), nb, er in zip(parts, (1100, 24, 200), (.05, .2, .2)):
-        tr = simplifie(p, tr, np.c_[nn, pa == 0, lu], [.3, .3, .3, 2, .5], [dict(triangles=min(nb, len(tr)), erreur=er)])[0]; use = np.unique(tr); re = np.full(len(p), -1); re[use] = np.arange(len(use)) + o; o += len(use)
+    for (p, nn, pa, br, lu, tr), nb, er in zip(parts, (nb0, 24, 200), (.05, .2, .2)):
+        tr = simplifie(p, tr, np.c_[nn, pa == 0, lu], [.3, .3, .3, 2, .5], [dict(triangles=min(nb, len(tr)), erreur=er)], g['bord'] if pose and nb == nb0 else None)[0]; use = np.unique(tr); re = np.full(len(p), -1); re[use] = np.arange(len(use)) + o; o += len(use)
         for l, x in zip(out, (p[use], nn[use], pa[use], br[use], lu[use], re[tr])): l.append(x)
     p, nn, pa, br, lu, tr = [np.concatenate(x) for x in out]; print('public', len(p), 'points', len(tr), 'triangles')
     return dict(pos=qp(p), nor=qn(nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)), sorte=b64(pa, 'u1'), bras=b64(np.round(br * 127), 'i1'), lum=q8(lu / 1.3), tri=b64(tr, '<u2'))
