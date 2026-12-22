@@ -890,7 +890,7 @@ function surfPanel() {
     keys = k(keyName('gauche'), !far && next !== 1) + k(keyName('droite'), !far && next !== -1);
     mot = far ? 'Prépare-toi' : 'Rame !'; dit = far ? 'La vague arrive : ← puis →, sans t\'arrêter' : 'Une main, puis l\'autre, de plus en plus vite';
   } else if (S.step === 'pris') { keys = k('Entrée'); mot = 'Debout !'; dit = 'La vague te porte : lève-toi'; }
-  else if (S.step === 'surf' && S.n <= 2 && S.debout < 7) { keys = k(keyName('gauche')) + k(keyName('droite')) + k(keyName('pomper')); mot = 'Surfe !'; dit = '← descendre, → monter, Espace pomper'; }
+  else if (S.step === 'surf' && S.n <= 2 && S.debout < 7) { keys = k(keyName('gauche')) + k(keyName('droite')) + k(keyName('pomper')); mot = 'Surfe !'; dit = '← descendre, → monter, Espace accélérer'; }
   const html = keys ? `<div class="touches${keys.split('<kbd').length > 3 ? ' trois' : ''}">${keys}</div><div class="mot">${mot}</div><div class="dit">${keysIn(dit)}</div>` : '';
   if (html === S.keys) return;
   S.keys = html;

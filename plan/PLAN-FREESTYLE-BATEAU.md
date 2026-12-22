@@ -99,3 +99,5 @@ Le tableau `CONFIG.figures` et le calcul des points sont écrits dans la version
 [7] Première Coupe du monde de wake foil (avec et sans sangles) : https://www.surffoilworldtour.com/history-made-at-fahid-island-the-first-sft-wake-foil-world-cup-concludes-in-abu-dhabi/
 
 Différences avec le vrai wake foil : les vrais riders sont tirés par une corde, ici on part du ponton et on attrape la vague en pompant, comme dans les films de Tahiti envoyés par Sam (05.12 et 09.12.2026).
+
+**v2-54c (22.12.2026, retour de Sam)** : forme des vagues refaite (la plus grosse près du bateau, puis × 0,5 à chaque vague) et retour sur la vague en 2 s quand on l'a ratée. Voir la fiche de `versions/etape-v2-54c/`.

@@ -92,3 +92,9 @@ Mesure de Sam (22.12.2026, 17:26, PC de référence, fenêtre Chrome non plein �
 | Beau | 59,7 | 10 | 10,1 ms | 85 % (le plancher) |
 
 Critère tenu (≥ 58 i/s, ≤ 12 ms), mais grâce à la finesse automatique : il reste peu de marge. En plein écran il y a ≈ 30 % de points en plus. À remesurer en plein écran quand le mode sera jouable ; piste si besoin : maillage et écume de la vague plus légers.
+
+## État au 22.12.2026 (v2-55a livrée)
+
+– Fait : allongé, rame, Entrée, pomper, 4 tailles de vagues, tube varié et progressif, côte, dauphins, points du tube.
+– Entrée remplace Espace pour se lever (Sam, 22.12).
+– Reste : sauts et figures (socle commun), rejoindre la vague suivante en pompant, mesure plein écran, vrai téléphone.

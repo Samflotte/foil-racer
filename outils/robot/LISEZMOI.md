@@ -47,3 +47,5 @@
 – v2-53 : `node rejouer.cjs /chemin/ABSOLU/index.html` : relance une partie par tous les boutons (Rejouer, Recommencer, Changer de course, Accueil, Course suivante) dans les 7 courses et vérifie que la planche et le foil sont visibles.
 – v2-54a : `node freestyle.cjs /chemin/ABSOLU/index.html [préfixe d'images] [options JSON]` : joue une partie de freestyle derrière le bateau (points, passages, figures, chutes). Options en tête du fichier ; `{"debutant":true}` joue comme un débutant.
 – v2-54b : `node tuto-freestyle.cjs /chemin/ABSOLU/index.html [préfixe d'images] [passer]` : suit le tuto du freestyle, une image par étape, puis vérifie que la vraie partie démarre.
+– v2-54c : `node vague-ratee.cjs /chemin/ABSOLU/index.html` : joueurs maladroits en freestyle (retard, chute, virage) ; montre en combien de temps ils reviennent sur la vague.
+– v2-55a : `node surf.cjs /chemin/ABSOLU/index.html [préfixe d'images] ['{"size":null,"brake":2,"max":136,"fast":1}']` : une partie de Surf jouée par un robot (vagues, points, chutes). Options en tête du fichier.
