@@ -38,7 +38,7 @@ const { open } = require('./harness.cjs');
   if (out) {
     await page.evaluate((k) => { window.__n = prep(k); }, key);
     let i = 0;
-    for (const s of [0.4, 0.45, 0.5, 1.2]) { await page.evaluate((s) => { go(window.__n, s); renderNow(); }, s); await page.screenshot({ path: `${out}-${++i}.png` }); }
+    for (const s of [0.4, 0.25, 0.6, 3]) { await page.evaluate((s) => { go(window.__n, s); renderNow(); }, s); await page.screenshot({ path: `${out}-${++i}.png` }); }
   }
   await browser.close();
 })();

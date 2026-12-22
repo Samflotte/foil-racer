@@ -26,7 +26,9 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Météo et lumière au hasard, v2-50 livrée le 22.12.2026** (Sam : « changer à chaque fois les conditions météorologiques », choix A) : en course libre, une météo et une lumière tirées au hasard à chaque départ (« Rejouer » et « Recommencer » compris, jamais deux fois la même de suite) dans les 3 lieux : `CONFIG.meteo.auHasard`, `CONFIG.lumiere.auHasard`, `drawFreeConditions`, `replayRace`. Toujours tirées AVANT `startRace` (le hasard de la course ne bouge pas) et affichées avant le départ. Entraînement : eau toujours calme, seule la lumière change. Carrière (`parCourse`) et démo : fixes. Pluie, brouillard, orage : pas demandés. Essais : `outils/robot/hasard-libre.cjs`, `conditions.cjs` ; pour comparer deux versions, vider `game.meteoLibre` et `game.lumiereLibre`.
 
-– **Petites corrections, v2-51 livrée le 22.12.2026** (= `main` ; Sam : « Oui, corrige les défauts. ») : les messages en course se rangent l'un sous l'autre (`stackMessages`, `MESSAGE_STACK` : conseil, vague, grand message ; un message qui s'efface compte encore 0,35 s) ; col net (`fabriquer.py` : l'ourlet finit sous la peau ; dans le jeu, pas de plis calculés sur l'ourlet) ; skieur et gens des bateaux à bords nets (≈ 2 750 triangles au lieu de 1 550). Essai : `MSG=1 node outils/robot/chevauchements.cjs`.
+– **Petites corrections, v2-51 livrée le 22.12.2026** (Sam : « Oui, corrige les défauts. ») : les messages en course se rangent l'un sous l'autre (`stackMessages`, `MESSAGE_STACK` : conseil, vague, grand message ; un message qui s'efface compte encore 0,35 s) ; col net (`fabriquer.py` : l'ourlet finit sous la peau ; dans le jeu, pas de plis calculés sur l'ourlet) ; skieur et gens des bateaux à bords nets (≈ 2 750 triangles au lieu de 1 550). Essai : `MSG=1 node outils/robot/chevauchements.cjs`.
+
+– **Chocs entre coureurs, v2-52 livrée le 22.12.2026** (= `main` ; Sam : « quand deux joueurs se croisent, ils tombent les deux », choix « Vrai choc, 1 vie perdue ») : `CONFIG.chocs`, `crashRacers`, `separateRacers`. À moins de 1 m en vol, les deux tombent (joueur et adversaires) ; pas de choc pendant les 3 premières secondes de vol ni en sautant par-dessus. L'écartement invisible reste, 3 fois plus faible en vol (`forceVol`) : à 0, les adversaires se font tomber ≈ 3 fois par course et on gagne trop facilement. Essai : `outils/robot/chocs.cjs`.
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
@@ -104,7 +106,7 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 | Obstacle touché | Chute à l'eau, perte d'une vie, on repart 2 mètres derrière le point de chute |
 | Chute par arrêt du pompage | Comme un obstacle touché : perte d'une vie, on repart 2 mètres derrière (décidé par Sam le 25.11.2026) |
 | 3 vies perdues (joueur) | Course terminée, à recommencer |
-| Collision entre coureurs | Ils se repoussent un peu |
+| Collision entre coureurs | Ils tombent tous les deux ; le joueur perd une vie (Sam, 22.12.2026, v2-52, `CONFIG.chocs`). Avant : ils se repoussaient un peu |
 | Arrivée | Le premier à passer la ligne gagne. Podium des 3 premiers avec les temps |
 | Adversaires | Peuvent eux aussi tomber et rater une bouée, mais n'ont pas de vies : ils finissent toujours la course (décidé par Sam le 25.11.2026) |
 
