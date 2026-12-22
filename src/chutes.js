@@ -242,8 +242,8 @@ function gagMessage(detail) {
   const c = race.chute;
   showMessage(CONFIG.chutes.liste[c.type].nom, detail);
   hud.message.classList.add('chute');
-  hud.message.insertAdjacentHTML('beforeend', `<div class="jury">${CONFIG.chutes.jury.juges.map((j, i) => `<div class="juge"><div class="tete">${JURY_HEADS[j.id]}</div><b>${noteTxt(c.notes[i])}</b></div>`).join('')}</div>`
-    + `<div class="jury-total">Note du jury : <b>${noteTxt(c.note)}</b>${c.nouvelle ? ' · nouvelle chute dans ton album !' : c.record ? ' · ton record !' : ''}</div>`);
+  hud.message.insertAdjacentHTML('beforeend', `<div class="notes"><div class="jury">${CONFIG.chutes.jury.juges.map((j, i) => `<div class="juge"><div class="tete">${JURY_HEADS[j.id]}</div><b>${noteTxt(c.notes[i])}</b></div>`).join('')}</div>`
+    + `<div class="jury-total">Note du jury : <b>${noteTxt(c.note)}</b>${c.nouvelle ? ' · nouvelle chute dans ton album\u00a0!' : c.record ? ' · ton record\u00a0!' : ''}</div></div>`);
   race.juryShown = 0;
 }
 function juryUpdate() {

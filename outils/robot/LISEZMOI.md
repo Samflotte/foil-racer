@@ -50,3 +50,4 @@
 – v2-54c : `node vague-ratee.cjs /chemin/ABSOLU/index.html` : joueurs maladroits en freestyle (retard, chute, virage) ; montre en combien de temps ils reviennent sur la vague.
 – v2-55a : `node surf.cjs /chemin/ABSOLU/index.html [préfixe d'images] ['{"size":null,"brake":2,"max":136,"fast":1}']` : une partie de Surf jouée par un robot (vagues, points, chutes). Options en tête du fichier.
 – v2-55b : `node modes-accueil.cjs /chemin/ABSOLU/index.html 1366 768 /tmp/essai` : les trois modes de l'accueil au clavier et au clic, avec photos.
+– v2-56 : `node chutes.cjs /chemin/ABSOLU/index.html /chemin/prefixe [types] [instants] [course] [largeur hauteur]` : les chutes rigolotes image par image et leur durée (5 s). `JOUEUR=0` : la chute d'un adversaire ; `UI=0` : sans l'affichage.

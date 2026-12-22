@@ -42,6 +42,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Les trois modes dès l'accueil, v2-55b livrée le 22.12.2026** (Sam : « Fais apparaître tout de suite dans le menu déroulant : surf foil, pumping foil et foil derrière bateau. ») : liste toujours dépliée à droite de « Jouer » et trois onglets en haut de l'écran suivant, avec les mots de Sam (`CONFIG.modes`, `modeList`, `MODE_SLOTS`). « Pumping foil » = la compétition autour des bouées (`game.mode = 'course'`). Menus seulement. Essai : `outils/robot/modes-accueil.cjs`.
 
+– **Chutes rigolotes, v2-56 livrée le 22.12.2026** (Sam : « OK pour tout. » aux choix J1-J5 de `plan/PLAN-CHUTES.md`) : 6 chutes selon la cause (coulé debout, plat, ricochet, roue, chapeau, course dans le vide), notées par un canard, une mouette et une tortue ; album « Chutes » à l'accueil (`save.chutes`), « Ta plus belle chute » à l'arrivée, option « Chutes rigolotes » (`save.chutesRigolotes`). Jamais de points ni d'étoiles. Code à part dans `src/chutes.js` (repère `%%CHUTES%%`), images de l'album dans `src/chutes/`, réglages `CONFIG.chutes`. `fall(raison, type)` : tout nouvel appel donne son type. Seul le dessin change : durée (5 s), vie, vol et classement identiques. `race.chute = { type, note, t }` est lu par le commentateur. Pas encore dans le surf ni le freestyle. Le foil ne touche jamais le coureur (Le Chapeau). Pas mesurée sur le PC de Sam. Essai : `outils/robot/chutes.cjs`.
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.

@@ -16,7 +16,7 @@ const { open } = require('./harness.cjs');
       while (simTime < until) { if (rider.state === 'vol' && simTime > next) { press('Space'); next = simTime + 0.35 + (rider.speed * 3.6 > 20 ? 1 : 0); } step(1); }
       rider.protect = 0;
       if (joueur) { window.__who = rider; if (type === 'roue') rider.gagSide = 1; fall('Essai', type); if (type === 'roue') rider.gagSide = 1; }
-      else { const n = window.__who = opponents[2]; Object.assign(n, { x: rider.x + 3 * Math.cos(rider.heading) - 0.5, z: rider.z + 3 * Math.sin(rider.heading), heading: rider.heading, state: 'chute', stateTime: 0, gagType: type, jumpY: 0 }); rider.protect = 99; }
+      else { const n = window.__who = opponents[2]; Object.assign(n, { x: rider.x + 5 * Math.cos(rider.heading) - 2 * Math.sin(rider.heading), z: rider.z + 5 * Math.sin(rider.heading) + 2 * Math.cos(rider.heading), heading: rider.heading, state: 'chute', stateTime: 0, gagType: type, jumpY: 0 }); rider.protect = 99; }
       window.__t0 = simTime;
       if (!ui) document.getElementById('ui').style.visibility = 'hidden';
     }, { type, key, joueur: process.env.JOUEUR !== '0', ui: process.env.UI !== '0' });

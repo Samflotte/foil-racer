@@ -100,6 +100,10 @@
   .juge:nth-child(1) b { rotate: -4deg; } .juge:nth-child(3) b { rotate: 5deg; }
   .jury-total { margin-top: 12px; font-size: 20px; font-weight: 700; letter-spacing: 0; opacity: 0; }
   .jury-total.leve { opacity: 1; } .jury-total b { color: #ffe27a; }
+  /* téléphone : la note à droite des cartons, sinon la croix tactile la cache */
+  body.petit-ecran #message.chute { top: 16%; max-width: 47%; padding: 10px 18px 12px; }
+  body.petit-ecran #message.chute .notes { display: flex; align-items: center; gap: 18px; }
+  body.petit-ecran .jury { margin-top: 6px; } body.petit-ecran .jury-total { margin-top: 0; max-width: 230px; }
   #astuce.visible.en-l-air { opacity: 0; transition: none; }
   #vague { top: 24%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #bff9ff; opacity: 0; transition: opacity .3s; }
   #vague.visible { opacity: 1; }
