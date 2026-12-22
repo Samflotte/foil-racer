@@ -4,3 +4,6 @@ telechargement/
 recherche/**/*.mp4
 versions/*/ecoute/
 essais/tube/sortie/
+# v2-57 : les voix (Sam et Maël) ne vont JAMAIS dans ce dépôt public sans l'accord explicite de Sam
+voix-privees/
+src/voix.json

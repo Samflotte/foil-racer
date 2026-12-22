@@ -3,7 +3,7 @@
 // Exemple     : node outils/assembler.mjs 0  ->  versions/etape-0/index.html
 // Aucune dépendance : seulement Node.js.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,6 +43,22 @@ if (sortie.split(REPERE_SURF).length !== 2) throw new Error('Le repère du mode 
 const surf = readFileSync(join(racine, 'src', 'surf.js'), 'utf8');
 if (/<\/script/i.test(surf)) throw new Error('surf.js contient « </script »');
 sortie = sortie.replace(REPERE_SURF, () => surf);
+
+// v2-57 : le commentateur (src/commentateur.js) et ses voix. Les voix viennent de src/voix.json, ou du fichier donné par la
+// variable VOIX (essai privé) ; sans voix, le jeu est le même qu'avant. src/voix.json n'est ajouté au dépôt PUBLIC qu'avec l'accord de Sam.
+const REPERE_COM = '/*%%COMMENTATEUR%%*/', REPERE_VOIX = '/*%%VOIX%%*/ null';
+if (sortie.split(REPERE_COM).length !== 2) throw new Error('Le repère du commentateur doit apparaître une seule fois');
+const com = readFileSync(join(racine, 'src', 'commentateur.js'), 'utf8');
+if (/<\/script/i.test(com)) throw new Error('commentateur.js contient « </script »');
+sortie = sortie.replace(REPERE_COM, () => com);
+if (sortie.split(REPERE_VOIX).length !== 2) throw new Error('Le repère des voix doit apparaître une seule fois');
+const fichierVoix = process.env.VOIX || join(racine, 'src', 'voix.json');
+if (existsSync(fichierVoix)) {
+  const voix = JSON.stringify(JSON.parse(readFileSync(fichierVoix, 'utf8')));
+  if (/<\/script/i.test(voix)) throw new Error('voix : contient « </script »');
+  sortie = sortie.replace(REPERE_VOIX, () => voix);
+  console.log(`Voix du commentateur : ${fichierVoix} (${Math.round(voix.length / 1024)} Ko)`);
+} else if (process.env.VOIX) throw new Error(`Fichier de voix introuvable : ${fichierVoix}`);
 
 // Contrôle « hors ligne » : aucune ressource externe chargée par la page.
 const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?:/i, /@import/i];

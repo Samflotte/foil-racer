@@ -1898,7 +1898,7 @@ const CONFIG = {
     volumeGeneral: 1.0, volumeBruitages: 0.6,
     volumeAmbiance: 1.0,        // v2-31 : vagues, clapot, vent de la glisse (avant : branchés sur le volume général)
     // v2-31 (Sam, 10.12.2026, écran Options) : 3 réglages de 0 à 10 (× 10 %), gardés dans la sauvegarde. 10 = le son d'avant.
-    optionsDepart: { general: 10, bruitages: 10, ambiance: 10 },
+    optionsDepart: { general: 10, bruitages: 10, ambiance: 10, commentateur: 10 },   // v2-57 : commentateur (0 = il se tait)
     // v2-29 (Sam, 10.12.2026 : « enlève tous les bips sonores, ne garde que des sons naturels ») : false = plus aucun bip
     // (compte à rebours, signal de départ, bouée passée ou ratée, menus, fanfare, klaxon du bateau, « toc » de l'aide au rythme).
     bips: false,
@@ -1929,6 +1929,20 @@ const CONFIG = {
       cygne: { intervalle: [9, 16], siffle: 10 },   // cri doux et rare ; il siffle si tu passes à moins de « siffle » m
       grebe: { intervalle: [5, 10] },      // « kek-kek-kek », et un « plop » quand il plonge ou ressort
     },
+  },
+  // v2-57 (Sam, 22.12.2026 : idée 4 « Commentateur qui se moque gentiment, avec les voix de Maël et toi », « OK pour tout » : voix de
+  // Maël transformée, surtout aux moments calmes, allumé au départ avec un volume dans Options). Code : src/commentateur.js.
+  // Exception voulue par Sam à « que des sons naturels » (v2-29) et à « aucun fichier son » : les voix sont rangées dans index.html.
+  commentateur: { actif: true,
+    volume: 0.8,
+    ecart: 10,                // s de silence au moins entre deux phrases (l'arrivée et les 3 vies perdues passent toujours)
+    ecartEnVol: 20,           // s de silence au moins avant une phrase dite en pleine glisse (doublé, vague, saut…)
+    volApres: 20,             // s après « Partez ! » avant la première phrase en pleine glisse
+    delaiChute: 0.6,          // s après la chute ou la bouée ratée : on laisse d'abord entendre le plouf
+    delaiArrivee: 0.8,        // s après la ligne
+    dureeVague: 1.5,          // s sur une vague avant d'en parler
+    distanceAdversaire: 40,   // m : un adversaire qui tombe plus loin n'est pas commenté
+    placeStable: 1.0,         // s : la nouvelle place doit tenir
   },
   // v2-42a (Sam, 15.12.2026 : « rendre compatible téléphone iPhone et Android, et tablette tactile » ; recos M1-M9 acceptées).
   // Les boutons « appuient » sur les mêmes touches que le clavier : la glisse ne change pas. Sur un PC qu'on ne touche pas, rien ne change.
@@ -10987,6 +11001,7 @@ function optionsRows() {
     { label: CONFIG.menus.peints ? 'Volume' : 'Volume général', type: 'choix', valeur: volumeBar(O.general), change: set('general') },
     { label: 'Bruitages', type: 'choix', valeur: volumeBar(O.bruitages), change: set('bruitages') },
     { label: 'Ambiance', type: 'choix', valeur: volumeBar(O.ambiance), change: set('ambiance') },
+    ...(commentOn() ? [{ id: 'commentateur', label: 'Commentateur', type: 'choix', valeur: volumeBar(O.commentateur), change: set('commentateur') }] : []),   // v2-57
     { label: 'Son', type: 'choix', valeur: snd.muted ? 'coupé' : 'allumé', change: () => setMuted(!snd.muted) },
     // v2-32 : la difficulté, facile à changer. Dans la pause, elle compte à la course suivante (ou avec « Recommencer »).
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
@@ -11706,7 +11721,7 @@ function updateMenuScene(dt) {
    Le son tire son hasard à part (aRand) : il ne change jamais le déroulement d'une course.
    ===================================================================== */
 let audio = null;
-const snd = { master: null, sfx: null, amb: null, muted: false, noise: null, ressac: null, ressacLfo: null };
+const snd = { master: null, sfx: null, amb: null, voice: null, muted: false, noise: null, ressac: null, ressacLfo: null };
 const aRand = mulberry32(2718);                       // hasard du son, séparé de celui du jeu
 const aBetween = (a, b) => a + (b - a) * aRand();
 function initAudio() {
@@ -11716,6 +11731,7 @@ function initAudio() {
   snd.master = audio.createGain(); snd.master.gain.value = snd.muted ? 0 : S.volumeGeneral; snd.master.connect(audio.destination);
   snd.sfx = audio.createGain(); snd.sfx.gain.value = S.volumeBruitages; snd.sfx.connect(snd.master);
   snd.amb = audio.createGain(); snd.amb.gain.value = S.volumeAmbiance; snd.amb.connect(snd.master);   // v2-31 : l'ambiance a son volume
+  snd.voice = audio.createGain(); snd.voice.gain.value = CONFIG.commentateur.volume; snd.voice.connect(snd.master);   // v2-57 : le commentateur
   applyVolumes();
   const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = aRand() * 2 - 1;
@@ -11747,6 +11763,7 @@ function applyVolumes() {
   snd.master.gain.setTargetAtTime(snd.muted ? 0 : S.volumeGeneral * O.general / 10, t, 0.03);
   snd.sfx.gain.setTargetAtTime(S.volumeBruitages * O.bruitages / 10, t, 0.03);
   snd.amb.gain.setTargetAtTime(S.volumeAmbiance * O.ambiance / 10, t, 0.03);
+  snd.voice.gain.setTargetAtTime(CONFIG.commentateur.volume * O.commentateur / 10, t, 0.03);
 }
 
 // Une note : fréquence (Hz), durée (s), forme, volume, départ retardé (s), fréquence d'arrivée (glissando).
@@ -11930,6 +11947,8 @@ function updateGlideSound(mute) {
   glideSound.wave.gain.setTargetAtTime(rider.onWave && kmh > 0 ? V.volume * (0.4 + 0.6 * k) : 0, t, rider.onWave ? 0.15 : 0.4);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && glideSound) { glideSound.gain.gain.value = 0; glideSound.wave.gain.value = 0; } });
+
+/*%%COMMENTATEUR%%*/
 
 // v2-27 : l'ambiance de l'eau, à chaque image (menus compris) : le ressac suit le lieu et la houle, le clapot tombe au hasard.
 const ambience = { next: 0, key: '' };
@@ -12989,6 +13008,7 @@ function frame(now) {
   const t0 = performance.now();
   handleKeys();
   update(dt);
+  commentUpdate(dt);   // v2-57
   updateFarDetails();
   const t1 = performance.now();
   const q = gpuTimer.begin();
