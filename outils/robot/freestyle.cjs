@@ -1,5 +1,5 @@
 // node freestyle.cjs </chemin/ABSOLU/index.html> [préfixe d'images] [options JSON]
-// v2-54a : le robot joue une partie de freestyle derrière le bateau (2 minutes) et note ce qui se passe.
+// v2-54a : le robot joue une partie de freestyle derrière le bateau (1 minute, v2-54b) et note ce qui se passe.
 // Options : level, aile, seed, figures (liste de flèches à enchaîner : "", "ArrowLeft", "ArrowRight", "ArrowUp"), chute (s : chute forcée),
 //           crete (hauteur sur la vague à attendre avant de sauter, 0 à 1), rien (vrai : attrape la vague et ne saute pas),
 //           debutant (vrai : pompe au hasard sans regarder sa vitesse, vise mal, saute sans remonter à la crête),
@@ -7,11 +7,11 @@
 const { open } = require('./harness.cjs');
 (async () => {
   const [file, prefix, ov] = process.argv.slice(2);
-  const O = Object.assign({ level: 'normal', aile: 'course', seed: 5, figures: ['', 'ArrowLeft', 'ArrowRight', 'ArrowUp'], crete: 0.6 }, ov ? JSON.parse(ov) : {});
+  const O = Object.assign({ level: 'normal', aile: 'course', seed: 5, figures: ['', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'], crete: 0.6 }, ov ? JSON.parse(ov) : {});
   const { browser, page } = await open(file, O.w || 1280, O.h || 720, 1);
   await page.evaluate((O) => {
     if (O.js) eval(O.js);
-    save.joueur.pseudo = 'Robot'; game.mode = 'freestyle';
+    save.joueur.pseudo = 'Robot'; save.tutoFreestyle = !O.tuto; game.mode = 'freestyle';
     applyLevel(O.level); save.niveau = O.level; applyWing(O.aile);
     let s = O.seed; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     if (O.lumiere) game.lumiereLibre[CONFIG.freestyle.parcours] = O.lumiere;
@@ -49,7 +49,7 @@ const { open } = require('./harness.cjs');
       const sec = Math.floor(t);
       if (O.trace && sec !== B.last) { B.last = sec; const c = S.slot >= 0 ? race.boat.slots[S.slot] : null, W = c && wakes[S.slot];
         B.log.push([sec, st, (rider.speed * 3.6).toFixed(1), 'h' + rider.height.toFixed(2), 'e' + rider.energy.toFixed(2), rider.onWake ? 'VAGUE' : '-', 'crête' + crestLevel().toFixed(2), 'x' + rider.x.toFixed(0), 'z' + rider.z.toFixed(0),
-          W ? 'bateau' + ((rider.x - W.qx) * W.ux + (rider.z - W.qz) * W.uz - wakeShape.V * (simTime - W.t0)).toFixed(0) + '/' + ((rider.x - W.qx) * W.nx + (rider.z - W.qz) * W.nz).toFixed(0) : 'pas de bateau', S.points].join(' ')); }
+          W ? ((P) => 'xb' + P.xb.toFixed(1) + ' lat' + P.lat.toFixed(1))(boatSpot(rider.x, rider.z)) : 'pas de bateau', S.points, '|', ...opponents.map(o => { const P = c && boatSpot(o.x, o.z); return o.state + (P ? ' ' + P.xb.toFixed(0) + '/' + P.lat.toFixed(0) : '') + ' ' + (o.fs ? o.fs.points : 0); })].join(' ')); }
     };
   }, O);
   const at = O.images || [];
@@ -70,7 +70,7 @@ const { open } = require('./harness.cjs');
     if (r.a !== undefined) { done[r.a] = 1; await shot(r.a); }
     if (r.end) break;
   }
-  const out = await page.evaluate(() => { const S = game.freeResult; return { points: S.points, passages: S.passes, figures: S.list.map(f => f.id + ' ' + f.points).join(', '), sauts: B.jumps, vague: +B.wave.toFixed(1), chutes: B.falls, enchainement: S.bestChain, record: save.freestyle, log: B.log }; });
+  const out = await page.evaluate(() => { const S = game.freeResult; return { points: S.points, figures: S.list.map(f => f.id + ' ' + f.points).join(', '), sauts: B.jumps, vague: +B.wave.toFixed(1), chutes: B.falls, enchainement: S.bestChain, place: S.place, classement: S.ranking.map(q => q.nom + ' ' + q.points).join(', '), record: save.freestyle, log: B.log }; });
   for (const l of out.log) console.log(l); delete out.log;
   console.log(JSON.stringify(out));
   if (prefix) { await page.evaluate(() => { step(40); renderNow(); }); await page.screenshot({ path: `${prefix}fin.png` }); }

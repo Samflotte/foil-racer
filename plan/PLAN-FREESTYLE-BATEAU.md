@@ -2,6 +2,8 @@
 
 Proposé le 22.12.2026. **Statut : choix de jeu validés par Sam le 22.12.2026 (08:42, « OK pour toutes tes reco », réponse A aux 13 questions du chat du projet). Version A choisie par Sam le 22.12 (« Version A, puis vous testez ») et livrée le même jour (v2-54a). Les versions B et C attendent son essai.** Demande de Sam (22.12.2026) : « un mode où les participants partent du ponton, et le but n'est pas de faire le tour de bouées, mais d'attraper une vague derrière un bateau et d'en faire des figures freestyle ».
 
+> **Mis à jour le 22.12.2026 (v2-54b)** d'après l'essai de Sam et Maël : 1 minute au lieu de 2, un seul long passage, les 5 coureurs ensemble sur les deux vagues, vague plus facile à prendre, rodéo (Ctrl puis ↓), tuto. Le « superman » prévu sur ↓ devra changer de touche. Une figure compte moins si elle est dans tes 3 dernières (`figuresScore.memoire`), plus par passage.
+
 La compétition autour des bouées (carrière, course libre, vol, touches) ne change pas.
 
 ## Choix validés par Sam
