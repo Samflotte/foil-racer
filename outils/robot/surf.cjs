@@ -10,7 +10,8 @@ const { open } = require('./harness.cjs');
     if (O.sansDauphin) CONFIG.surf.dauphins.partTube = 0;
     const ns = surfNewWave; if (O.size !== null) { const st = surfState; surfState = () => Object.assign(st(), { force: O.size }); }
     window.__doRender = !O.fast; startRace('surfRecif'); window.__doRender = false;
-    window.log = []; window.last = '';
+    window.log = []; window.last = ''; window.duo = 0;
+    const cf = surfCrewFall; surfCrewFall = (o, ty) => { log.push([+race.surf.time.toFixed(1), '   ' + o.def.nom, 'tombe', ty, 'à ' + Math.hypot(o.x - rider.x, o.z - rider.z).toFixed(1) + ' m, sec', surfSea.section(o.sf.q).q.toFixed(1), 'jump', !!o.sf.jump]); cf(o, ty); };   // v2-61
     window.bot = () => {
       const S = race && race.surf; if (!S) return;
       const H = keyboard.held; H.clear();
@@ -45,6 +46,6 @@ const { open } = require('./harness.cjs');
       await page.screenshot({ path: `${process.argv[3] || '/tmp/surf'}_${next}.jpg`, type: 'jpeg', quality: 88 });
     }
   }
-  console.log((await page.evaluate(() => { const S = race && race.surf || game.freeResult; return log.map(l => l.join(' ')).join('\n') + '\nfigures ' + (S ? S.list.map(l => l.id + ' ' + l.points).join(', ') : '') + '\npoints ' + (S && S.points) + ' ' + game.screen; })));
+  console.log((await page.evaluate(() => { const S = race && race.surf || game.freeResult; return log.map(l => l.join(' ')).join('\n') + '\nfigures ' + (S ? S.list.map(l => l.id + ' ' + l.points).join(', ') : '') + '\npoints ' + (S && S.points) + ' ' + game.screen + ' ' + (S && S.ranking ? S.ranking.map(q => q.nom + ' ' + q.points).join(', ') : ''); })));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

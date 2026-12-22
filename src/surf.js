@@ -229,7 +229,12 @@ const surfSea = (() => {
       float wall = vData.x, thick = vData.y, occ = clamp(vData.z, 0.0, 1.0);
       vec3 tTan = normalize(vec3(uTD.x * tn.y, -tn.x, uTD.y * tn.y) + 1e-5), tBin = vec3(uTH.x, 0.0, uTH.y);
       vec3 Nw = vec3(uTD.x * tn.x + uTH.x * tn.z, tn.y, uTD.y * tn.x + uTH.y * tn.z);
-      vec3 N = normalize(mix(waveNormal(vWorld.xz, vFade), Nw, clamp(wall * 1.4 + 0.25, 0.0, 1.0)));`);
+      float only = clamp(wall * 1.4 + 0.25, 0.0, 1.0);
+      vec3 N = only < 1.0 ? normalize(mix(waveNormal(vWorld.xz, vFade), Nw, only)) : Nw;`);
+    // v2-61 (mesure de Sam du 22.12.2026 : 12,2 ms, limite 12) : ce qui comptait pour zéro n'est plus calculé. Même image.
+    f = patch(f, 'wakeH(vParam, wakeGrad, wakeCrest, wakeTrail);', '');   // ni bateau ni vague à mousse dans ce mode
+    f = patch(f, 'foamWaveH(vParam, wakeGrad, foamWave);', '');
+    f = patch(f, 'vec4 rc = uReflMat * vec4(vWorld.x, 0.0, vWorld.z, 1.0);', 'if (wall < 0.35) {\n      vec4 rc = uReflMat * vec4(vWorld.x, 0.0, vWorld.z, 1.0);');
     f = patch(f, 'N = normalize(vec3(N.x + slope.x * ds * uRipple, N.y, N.z + slope.y * ds * uRipple));', `
       { vec2 sl = slope * ds * uRipple * mix(1.0, 0.8, wall);
         N = normalize(N + tTan * dot(sl, uTD) + tBin * dot(sl, uTH));
@@ -249,7 +254,7 @@ const surfSea = (() => {
         float k = (1.0 - wall) * step(0.0, vShape.x) * smoothstep(0.0, 0.12, seen - up) * smoothstep(0.0, 0.3, -dot(R.xz, uTD)) * smoothstep(13.0, 3.0, vShape.x);
         reflection = mix(reflection, inside * 2.0, k * 0.7); }`);
     f = patch(f, 'foam *= 1.0 - reefPass(vParam);', 'foam *= (1.0 - reefPass(vParam)) * (1.0 - smoothstep(0.0, 0.3, wall));');   // l'écume du récif reste sur le récif
-    f = patch(f, 'rf.a * uReflK.x);', 'rf.a * uReflK.x * (1.0 - smoothstep(0.0, 0.35, wall)));');   // pas de miroir plat sur la paroi
+    f = patch(f, 'rf.a * uReflK.x);', 'rf.a * uReflK.x * (1.0 - smoothstep(0.0, 0.35, wall))); }');   // pas de miroir plat sur la paroi
     // Le fond de la mer (sable, corail, reflets) n'est calculé que là où on le voit : pas sur la paroi. Pareil pour l'écume du récif.
     f = patch(f, 'vec3 T = refract(-V, N, 0.75);', 'vec3 under = vec3(0.0);\n    if (wall < 0.8) {\n    vec3 T = refract(-V, N, 0.75);');
     f = patch(f, 'vec3 under = sand * floorLight', 'under = sand * floorLight');
@@ -330,7 +335,7 @@ const surfSea = (() => {
     V.mesh.frustumCulled = false; V.mesh.renderOrder = 0.9;
     // D'abord la forme seule (sans couleur) : la carte graphique sait ensuite ce qui est caché et ne calcule chaque point qu'une fois.
     const only = new THREE.ShaderMaterial({ vertexShader: TUBE_VERTEX(), fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', uniforms, defines: defs(), side: THREE.DoubleSide, colorWrite: false });
-    V.pre = new THREE.Mesh(V.mesh.geometry, only); V.pre.frustumCulled = false; V.pre.renderOrder = 0.8; V.mesh.add(V.pre);
+    V.pre = new THREE.Mesh(V.mesh.geometry, only); V.pre.frustumCulled = false; V.pre.renderOrder = -1; V.mesh.add(V.pre);
     scene.add(V.mesh);
     // Une 2e version de l'eau du jeu, qui laisse un trou à la place de la vague. L'eau des courses, elle, n'est pas touchée.
     V.hole = new THREE.ShaderMaterial({ vertexShader: base.vertexShader, uniforms, defines: base.defines, side: base.side, transparent: base.transparent, depthWrite: base.depthWrite,
@@ -343,12 +348,18 @@ const surfSea = (() => {
   function sync() {
     if (!V.mesh) return;
     for (const m of [V.mesh.material, V.pre.material]) { m.defines = Object.assign({}, V.base.defines, { FISH_COUNT: 0 }); m.needsUpdate = true; }
-    V.hole.needsUpdate = V.base.needsUpdate = true;
+    V.hole.needsUpdate = V.base.needsUpdate = true; V.grid = ''; lighten();
+  }
+  // v2-61 : dans ce mode, la mer est presque plate et souvent cachée par la vague : maillage de « Beau » et reflet du décor plus petit.
+  function lighten() {
+    const Q = CONFIG.niveaux, a = V.on ? Math.min(quality.anneauxEau, Q.beau.anneauxEau) : quality.anneauxEau, b = V.on ? Math.min(quality.rayonsEau, Q.beau.rayonsEau) : quality.rayonsEau;
+    if (V.grid === a + '/' + b) return;
+    V.grid = a + '/' + b; water.geometry.dispose(); water.geometry = makeWaterGeometry(a, b);
   }
   function show(on) {
     if (on === V.on) return;
     if (on) make();
-    V.on = on; V.mesh.visible = on;
+    V.on = on; V.mesh.visible = on; lighten();
     water.material = on ? V.hole : V.base;
     if (!on) V.base.needsUpdate = true;
   }
@@ -524,15 +535,18 @@ function surfStart() {
   race.goTime = simTime;
   document.body.classList.add('surf');
   surfPod.next = 6;
+  opponents.forEach((o, i) => { o.active = o.vis.board.visible = surfCrewOn() && CONFIG.surf.surfeurs.qui.includes(i); o.sf = { points: 0, score: newFigureScore(), step: 'perdu' }; });   // v2-61
+  race.rankNext = 0;
   surfNewWave(true);
   showMessage(S.wave.forme.nom, 'Rame : ← puis →'); S.msgUntil = 2.5;
 }
+// v2-61 : les rouleaux blancs du récif aussi : la vague passait dessus, et ils faisaient un voile blanc dans le tube.
 // Le décor du lagon trop loin d'ici (hôtel, public, bateaux) n'est pas dessiné : la carte graphique garde ses forces pour la vague.
 let surfHidden = null;
 function surfScenery(on) {
   if (on && !surfHidden) {
-    const G = decor.group.children, keep = new Set([sky, sunLight, sunLight.target, skyFill, water, board, surfSea.mesh, particles.mesh, decor.group, surfCoast.group, ...surfPod.list.map(o => o.mesh), ...fxFoams]);
-    surfHidden = [...scene.children.filter(o => !keep.has(o) && !o.isLight), G[G.length - 1], G[G.length - 2]].filter(o => o.visible);
+    const G = decor.group.children, keep = new Set([sky, sunLight, sunLight.target, skyFill, water, board, surfSea.mesh, particles.mesh, decor.group, surfCoast.group, ...surfPod.list.map(o => o.mesh), ...fxFoams, ...opponents.map(o => o.vis.board)]);
+    surfHidden = [...scene.children.filter(o => !keep.has(o) && !o.isLight), G[G.length - 1], G[G.length - 2], G[G.length - 3]].filter(o => o.visible);
     for (const o of surfHidden) o.visible = false;
   } else if (!on && surfHidden) { for (const o of surfHidden) o.visible = true; surfHidden = null; }
   if (surfCoast.group) surfCoast.group.visible = on;
@@ -544,6 +558,8 @@ function surfLeave() {
   document.body.classList.remove('surf');
   hideKeyPanel(); surfSound(0, 0);
   if (rider) rider.strokes = null;
+  for (const o of opponents) { o.active = false; o.vis.board.visible = false; o.strokes = null; o.tuck = 0; o.trick = null; o.sf = null; }   // v2-61
+  if (autoRes.scale < CONFIG.resolutionAuto.finesseMin) { autoRes.scale = CONFIG.resolutionAuto.finesseMin; autoRes.apply(); }   // v2-61 : hors du surf, l'image redevient aussi fine qu'avant
 }
 // Une nouvelle vague, jamais la même : elle naît derrière le coureur, qui l'attend allongé.
 function surfNewWave(place) {
@@ -566,6 +582,7 @@ function surfNewWave(place) {
   S.wave = { t: 0, k, fast, av: C.avance * fast, grow: 0, forme: F, along: 0, vq: 0, end: 26 * k + F.duree, wob: r(0, 6.28) };
   S.waves.push({ tube: 0, points: 0, figures: 0, nom: F.nom });
   surfWaveStep(0);
+  surfCrewPlace();                                               // v2-61
 }
 // La vague avance. Toute sa vie, dans le temps : elle gonfle, se redresse, s'enroule petit à petit, tient, puis s'éteint.
 function surfWaveStep(dt) {
@@ -728,7 +745,7 @@ function surfUpdate(dt) {
         S.step = 'pris'; S.stepTime = 0; S.caught = S.time; sons.vague();
         showMessage('Elle te prend !', 'Entrée : debout !'); hud.message.classList.add('figure'); S.msgUntil = S.time + 9;
       } else if (X < -4.5 && S.wave.lost === undefined && S.wave.t > 4) { S.wave.lost = 0; toast('Elle est passée sans toi : rame plus tôt et plus vite', 3.5); }
-      if (S.wave.lost > 2.4) surfNewWave(false);
+      if (S.wave.lost > 2.4) { if (surfCrewOn()) surfAgain(); else surfNewWave(false); }   // v2-61 : les autres sont partis avec elle, on se retrouve tous au départ
     } else {
       S.v += (S.wave.av + (1.0 - X) * 0.9 * W.Z - S.v) * Math.min(1, dt * 3);
       if (S.step === 'pris' && S.stepTime > lv.seLever) { surfFall('Trop tard : lève-toi dès que la vague te porte (Entrée)'); }
@@ -761,16 +778,14 @@ function surfUpdate(dt) {
   [X, q] = W.toWave(rider.x, rider.z); S.X = X; S.q = q; S.sec = W.section(q).q;
   rider.waterY = waterHeight(rider.x, rider.z, simTime);
   if (S.step !== 'surf' && S.step !== 'fin' && S.step !== 'chute') {   // la pose allongée, puis le lever (même dessin que l'arrivée des courses)
-    const A = CONFIG.course.arrivee, t1 = A.accroupi, t2 = t1 + A.genoux, t3 = t2 + A.mains, t4 = t3 + A.allonge, u = S.step === 'leve' ? clamp(S.stepTime / G.lever, 0, 1) : 0;
-    const at = u <= 0 ? t4 + 0.6 : W.curve([0, 0.38, 0.52, 0.62, 1], [-t4, -t3, -t2, -t1, -0.0], u) * -1;
-    rider.stateTime = A.glisse + Math.max(0, at);
+    rider.stateTime = surfRise(S.step === 'leve' ? clamp(S.stepTime / G.lever, 0, 1) : 0);
     rider.heading = Math.atan2(W.D.z, W.D.x) + Math.PI / 2 - S.th;
   }
   animateRacer(rider, { board, parts: riderParts }, dt || 1e-4);
   if (rider.state === 'arrive') {                                 // la planche allongée suit toute la pente de la vague
-    const sl = waterSlope(rider.x, rider.z, simTime), c = Math.cos(rider.heading), s = Math.sin(rider.heading);
-    board.rotation.set(Math.atan(-sl.sx * s + sl.sz * c) * -0.6 + (S.step === 'rame' && S.v > 0.3 ? 0.07 * Math.sin(S.row * 2 * Math.PI) : 0), -rider.heading, Math.atan(sl.sx * c + sl.sz * s) * 0.9 + 0.03, 'YXZ');
-  }
+    surfLie(rider, board, S.step === 'rame' && S.v > 0.3 ? S.row : null);
+  } else if (rider.state === 'chute') surfLie(rider, board, null, 0.55);   // v2-61 : tombé, il reste sur la pente de l'eau au lieu de disparaître dessous
+  surfCrew(dt);                                                  // v2-61
   surfDolphins(dt);
   surfSpray(dt);
   if (rider.state === 'vol') emitSprayAndWake(dt);
@@ -786,6 +801,175 @@ function surfUpdate(dt) {
   syncWakeUniforms();
   if (decor) decor.time.value = simTime;
   sky.material.uniforms.time.value = simTime;
+}
+// De allongé (u = 0) à debout (u = 1) : la même suite de gestes que l'arrivée des courses, à l'envers.
+function surfRise(u) {
+  const A = CONFIG.course.arrivee, t1 = A.accroupi, t2 = t1 + A.genoux, t3 = t2 + A.mains, t4 = t3 + A.allonge;
+  return A.glisse + Math.max(0, u <= 0 ? t4 + 0.6 : surfSea.curve([0, 0.38, 0.52, 0.62, 1], [t4, t3, t2, t1, 0], u));
+}
+// La planche allongée suit toute la pente de la vague et roule un peu à chaque coup de bras.
+function surfLie(r, b, row, side = 0.6) {
+  const sl = waterSlope(r.x, r.z, simTime), c = Math.cos(r.heading), s = Math.sin(r.heading);
+  b.rotation.set(Math.atan(-sl.sx * s + sl.sz * c) * -side + (row !== null ? 0.07 * Math.sin(row * 2 * Math.PI) : 0), -r.heading, Math.atan(sl.sx * c + sl.sz * s) * 0.9 + 0.03, 'YXZ');
+}
+
+// ---------- v2-61 : trois autres surfeurs sur la même vague ----------
+// Sam, 22.12.2026 : « Et ajoute trois autres surfeurs sur la même vague. Si les surfeurs se touchent, ils tombent tous les deux. »
+// Ils rament, se lèvent, montent et descendent, sautent et passent dans le tube tout seuls. o.sf : { step, X, q (place dans la vague),
+// vX, vq (m/s dans la vague), points… }. Hasard : fxRand seulement. Rien n'agit hors du mode Surf.
+function surfCrewOn() { return CONFIG.surf.surfeurs.actif; }
+// Au début de chaque vague : allongés devant le joueur, à quelques mètres les uns des autres.
+function surfCrewPlace() {
+  const G = CONFIG.surf.surfeurs, W = surfSea, r = (a, b) => a + fxRand() * (b - a);
+  let k = 0;
+  for (const o of opponents) {
+    if (!o.active) continue;
+    const f = o.sf, gap = G.ecart[k++], d = r(-0.7, 0.7);
+    Object.assign(o, makeRacerState(), { x: rider.x + W.H.x * gap + W.D.x * d, z: rider.z + W.H.z * gap + W.D.z * d, heading: Math.atan2(W.D.z, W.D.x), state: 'arrive', stateTime: 99, height: 0, trick: null, tuck: 0,
+      strokes: { 1: 0, '-1': 0.5 } });
+    Object.assign(f, { step: 'rame', t: 0, v: 0, row: r(0, 1), pace: r(0.92, 1.08), gap, X: 0, q: 0, vX: 0, vq: 0, slope: 0, ph: r(0, 6.28), late: r(0.15, 0.7), rate: fxRand() < G.loupe, next: r(3, 6), tube: 0, tubeAt: r(9, 15), tubeEnd: 0, th: Math.PI / 2, safe: 0, jump: null, climb: 0 });
+    o.vis.board.visible = true;
+  }
+}
+function surfCrewFall(o, type) {
+  const f = o.sf;
+  Object.assign(o, { state: 'chute', stateTime: 0, jumpY: 0, jumpVel: 0, trick: null, strokes: null, turn: 0, tuck: 0, gagType: type || '' });
+  f.step = 'chute'; f.t = 0; f.tube = 0; f.score.chain = 0; f.score.lastTime = -99;
+  _dfA.set(o.x, o.waterY, o.z); fxSplash(_dfA, 70); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute);
+}
+function surfCrew(dt) {
+  const S = race.surf, G = CONFIG.surf, K = G.surfeurs, W = surfSea, w = S.wave, Z = W.Z, clamp = THREE.MathUtils.clamp, sm = THREE.MathUtils.smoothstep;
+  if (!surfCrewOn()) return;
+  const base = Math.atan2(W.D.z, W.D.x), crew = opponents.filter(o => o.active), win = (f, p) => { if (!S.over) f.points += Math.round(p / 10) * 10; };
+  const mine = S.step === 'surf';
+  for (const o of crew) {
+    const f = o.sf, A = K.style[o.i]; if (f.step === 'perdu') continue;
+    f.t += dt; f.safe -= dt; o.stateTime += dt; o.pumpAnim += dt;
+    [f.X, f.q] = W.toWave(o.x, o.z);
+    const slope = (W.face(f.X + 0.25, f.q) - W.face(f.X - 0.25, f.q)) / (0.5 * Z), sec = W.section(f.q).q;
+    if (f.step === 'rame') {                                     // il rame au même rythme que toi, puis la vague le prend
+      const near = clamp(1 - (f.X * Z - 15) / 6, 0, 1), push = GRAVITY * -slope / (1 + slope * slope) * G.rame.pente;
+      f.v += ((1.7 * near * f.pace - f.v) * 1.2 + (slope < -0.12 ? push : 0)) * dt; f.v = clamp(f.v, 0, 9);
+      f.row += dt * near * 0.5 / G.rame.geste * f.pace;
+      if (w.lost === undefined && w.grow > 0.6 && slope < -0.12 && (f.X < 1.3 || S.step !== 'rame' && f.v > w.av * 0.8)) { f.step = 'pris'; f.t = 0; }
+      else if (f.X < -5) { f.step = 'perdu'; o.vis.board.visible = false; continue; }
+    } else if (f.step === 'pris' || f.step === 'leve') {
+      f.v += (w.av + (1.0 - f.X) * 0.9 * Z - f.v) * Math.min(1, dt * 3);
+      if (f.step === 'pris' && f.t > f.late) { f.step = 'leve'; f.t = 0; }
+      else if (f.step === 'leve' && f.t > G.lever) {
+        if (f.rate) { surfCrewFall(o, 'plat'); continue; }       // de temps en temps, il rate son départ
+        Object.assign(o, { state: 'vol', stateTime: 0, height: 0.02, strokes: null, pumpAnim: 9 });
+        Object.assign(f, { step: 'surf', t: 0, vX: 0, vq: 0, safe: 1.2, hold: f.X, y: null }); win(f, (f.late < 0.45 ? 200 : 100) * w.forme.points);
+      }
+    } else if (f.step === 'chute') {                             // la vague continue sans lui
+      o.speed = Math.max(0, o.speed - 5 * dt); o.x += S.vx * 0.35 * dt; o.z += S.vz * 0.35 * dt;
+      if (f.t > 3.2 || f.q < S.q - 14 / Z) { f.step = 'perdu'; o.vis.board.visible = false; continue; }
+    } else if (f.step === 'fin') {
+      f.s = Math.max(1.5, f.s - 1.6 * dt); o.speed = f.s; o.height = Math.max(0.02, o.height - 0.14 * dt); o.turn *= 1 - Math.min(1, dt * 3); o.tuck = Math.max(0, o.tuck - dt * 3);
+      o.x += Math.cos(o.heading) * f.s * dt; o.z += Math.sin(o.heading) * f.s * dt;
+    } else surfCrewRide(o, f, A, dt, sec, mine, win);
+    if (['rame', 'pris', 'leve'].includes(f.step)) {
+      const u = f.step === 'leve' ? clamp(f.t / G.lever, 0, 1) : 0, side = f.step === 'leve' ? w.vq * sm(u, 0.3, 1) : 0;
+      o.x += (W.D.x * f.v + W.H.x * side) * dt; o.z += (W.D.z * f.v + W.H.z * side) * dt; o.speed = f.v;
+      o.strokes[1] = f.row % 1; o.strokes[-1] = (f.row + 0.5) % 1;
+      o.stateTime = surfRise(u); f.th = THREE.MathUtils.lerp(Math.PI / 2, Math.asin(clamp(w.av / Math.max(w.av * 1.08, Math.hypot(w.av, w.vq)), 0, 1)), sm(u, 0.4, 1));
+      o.heading = base + Math.PI / 2 - f.th;
+    }
+    o.waterY = waterHeight(o.x, o.z, simTime);
+    animateRacer(o, o.vis, dt || 1e-4);
+    if (o.state === 'arrive') surfLie(o, o.vis.board, f.step === 'rame' && f.v > 0.3 ? f.row : null);
+    else if (o.state === 'chute') surfLie(o, o.vis.board, null, 0.95);
+    if (o.state === 'vol') emitSprayAndWake(dt, o);
+    // La caméra ne passe jamais au travers de lui.
+    o.vis.board.visible = Math.hypot(o.x - camera.position.x, o.z - camera.position.z) > 1.3;
+  }
+  surfCrewTouch(crew);
+}
+// Debout : il se place par rapport au tube (et à toi), monte et descend, saute, va dans le tube.
+function surfCrewRide(o, f, A, dt, sec, mine, win) {
+  const S = race.surf, G = CONFIG.surf, K = G.surfeurs, W = surfSea, w = S.wave, Z = W.Z, fast = w.fast, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, r = (a, b) => a + fxRand() * (b - a);
+  const air = o.jumpY > 0, level = K.niveau[levelKey];
+  if (w.lost !== undefined || w.t > w.end + 4) { if (!air) { f.step = 'fin'; f.s = o.speed; f.jump = null; return; } }
+  // Sa place : devant toi, plus ou moins loin. Au moment du tube, il se laisse rattraper.
+  if (!f.tubeEnd && f.t > f.tubeAt && W.qs < -4) f.tubeEnd = f.t + r(...K.tube);
+  const tubing = f.tubeEnd && f.t < f.tubeEnd; if (f.tubeEnd && f.t > f.tubeEnd + 1) { f.tubeEnd = 0; f.tubeAt = f.t + r(7, 13); }
+  const wave = Math.sin(f.t * A.rythme + f.ph), drift = 1.6 * Math.sin(f.t * 0.37 + f.ph * 2);
+  let place = tubing ? A.fond : 6.5 + (f.gap * K.serre + drift) / Z, X = clamp(A.hauteur - 0.85 * wave * A.ampleur, 0.35, 2.4);
+  if (tubing) X = 1.55;
+  let vq = W.qs > -4 || !mine && S.step !== 'surf' ? (mine ? (S.q + (f.gap * K.serre + drift) / Z - f.q) * Z * 0.6 : 0) : (place - sec) * Z * 0.5;
+  if (!tubing) f.pass = null;
+  // Il fait attention aux autres : il s'écarte de celui qui est près de lui, vers le haut ou vers le bas.
+  const others = [...(mine ? [{ X: S.X, q: S.q, me: true }] : []), ...opponents.filter(p => p !== o && p.active && p.sf.step === 'surf').map(p => p.sf)];
+  for (const p of others) {
+    const dq = (f.q - p.q) * Z, dX = (f.X - p.X) * Z;
+    if (Math.abs(dq) > K.vue) continue;
+    const k = (1 - Math.abs(dq) / K.vue) * (tubing && p.me ? 1 : A.attention);
+    if (tubing && p.me) X = lerp(X, f.pass ?? (f.pass = p.X > 1.3 ? 0.35 : 2.5), Math.min(1, k * 2.5));   // il passe derrière toi par le côté libre
+    else { vq += (dq >= 0 ? 1 : -1) * 2.2 * k; X += (dX >= 0 ? 1 : -1) * 0.7 * k; }
+  }
+  vq = clamp(vq, -2.4 * fast, 2.2 * fast);
+  // Il ne te rentre pas dedans tout seul : il attend devant (ou derrière) tant qu'il n'y a pas la place de passer à côté de toi.
+  let wait = 0;
+  if (mine && !air) {
+    const dq = (f.q - S.q) * Z, dX = Math.abs(f.X - S.X) * Z, far = K.garde * A.attention;
+    if (Math.abs(dq) < far && dX < K.cote) { wait = Math.sign(dq || 1); vq = wait * Math.max(wait * vq, Math.min(K.fuite * fast, (far - Math.abs(dq)) * 1.6)); }
+    if (tubing && wait > 0 && Math.abs(S.X - f.pass) * Z < K.cote) f.tubeEnd = f.t;   // pas la place : ce sera pour plus tard
+  }
+  X = clamp(X, sec < 6.5 ? 0.3 : 0.1, 2.5);
+  if (air) { X = Math.max(f.hold, sec < 9 ? surfLipX(sec) : -9); vq = Math.max(vq, 0.4); }
+  const vX = clamp((X - f.X) * Z * (air ? 3 : 1.5), -2.2 * fast, 2.6 * fast), y = W.face(f.X, f.q);
+  f.vX += (vX - f.vX) * Math.min(1, dt * 3);
+  if (!air) { f.climb += (((y - (f.y ?? y)) / Math.max(dt, 1e-3)) - f.climb) * Math.min(1, dt * 5); f.slope = clamp(-f.climb * 0.9, -2.2, 2.6) * fast; }   // descendre accélère, monter ralentit
+  f.y = y;
+  f.vq += (vq + (tubing || wait ? 0 : f.slope) - f.vq) * Math.min(1, dt * (wait ? 5 : 2.2));
+  const nX = f.X + f.vX * dt / Z, nq = f.q + (w.vq + f.vq) * dt / Z - 0;
+  // toWave a déjà compté l'avance de la vague vers la plage : on y reste en avançant comme elle.
+  W.toWorld(nX + w.av * dt / Z, nq, 0, _dfA); o.x = _dfA.x; o.z = _dfA.z;
+  const th = Math.atan2(w.av + f.vX, Math.max(1, w.vq + f.vq)), dh = THREE.MathUtils.clamp((f.th - th) / Math.max(dt, 1e-3) / G.glisse.rotation, -1, 1);
+  o.turn += (dh - o.turn) * Math.min(1, dt * 6); f.th += (th - f.th) * Math.min(1, dt * 8);
+  o.heading = Math.atan2(W.D.z, W.D.x) + Math.PI / 2 - f.th; o.speed = Math.hypot(w.av + f.vX, w.vq + f.vq);
+  o.height += (0.36 - o.height) * Math.min(1, dt * 2.4);
+  o.boardPitch += ((air ? 0 : clamp(f.climb * 0.07, -0.2, 0.2)) - o.boardPitch) * Math.min(1, dt * 6);
+  if (!air && f.vq > 0.8 && o.pumpAnim > 0.45 && o.tuck === 0) { o.pumpAnim = 0; o.cyclePeriod = 0.42; o.pumpPower = 0.8; }   // il pompe pour garder de l'avance
+  o.tuck = clamp(o.tuck + (!air && sec < 1.2 ? dt : -dt) / G.genoux.temps, 0, 1);
+  if (air) {
+    o.jumpY += o.jumpVel * dt; o.jumpVel -= GRAVITY * dt;
+    if (!o.trick && f.jump.def.duree && simTime >= f.jump.at) o.trick = { def: f.jump.def, t0: simTime, duree: f.jump.fail ? f.jump.def.duree * 1.5 : Math.min(f.jump.def.duree, airLeft(o) * 0.96), ok: !f.jump.fail };
+    if (o.jumpY <= 0) {
+      const J = f.jump; Object.assign(o, { jumpY: 0, jumpVel: 0, trick: null }); f.jump = null; f.next = f.t + level * r(...A.pause);
+      if (J.fail) { surfCrewFall(o, 'plat'); return; }
+      _dfA.set(o.x, o.waterY, o.z); fxSplash(_dfA, 18, 0.5); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeSaut);
+      win(f, figurePoints(f.score, J.def, J.high, simTime).points * w.forme.points);
+    }
+    return;
+  }
+  if (sec < G.glisse.mousse && f.safe <= 0) { surfCrewFall(o, 'roue'); return; }
+  // Dans le tube
+  if (sec < 2.6 && nX < 3.1) f.tube += dt * G.points.tube * w.forme.points * (1 + clamp((2.2 - sec) / 8, 0, 1));
+  else if (f.tube) { win(f, f.tube); f.tube = 0; }
+  // Une figure, quand il y a de la place autour de lui
+  if (!tubing && f.t > f.next && sec > 5.5 && f.climb > -0.2 && !S.over && !others.some(p => Math.abs(p.q - f.q) * Z < 3)) {
+    const pick = (l) => { let x = fxRand() * l.reduce((n, v) => n + v, 0); for (let i = 0; i < l.length; i++) { x -= l[i]; if (x < 0) return i; } return 0; };
+    const same = (i) => String(f.score.lastId).startsWith(['grab', '360', 'salto', 'rodeo'][i]);
+    let i = pick(A.figures); if (same(i)) i = pick(A.figures);
+    const id = ['grab', fxRand() < 0.5 ? '360g' : '360d', 'salto', 'rodeo'][i], J = G.saut, high = clamp((J.creux - f.X) / (J.creux - J.crete), 0, 1);
+    f.jump = { def: CONFIG.figures.find(v => v.id === id), fail: i > 0 && fxRand() < A.rate, high, at: simTime + 0.1 }; f.hold = clamp(f.X, J.retombe, 2.3);
+    o.jumpVel = Math.sqrt(2 * GRAVITY * (lerp(J.bas, J.haut, high) + J.taille * (fast - 1))); o.jumpY = 0.001;
+  }
+}
+// Deux surfeurs qui se touchent tombent tous les deux, toi compris. Sauter par-dessus l'autre, c'est permis.
+function surfCrewTouch(crew) {
+  const S = race.surf, C = CONFIG.surf.surfeurs.choc, up = crew.filter(o => o.sf.step === 'surf' && o.sf.safe <= 0);
+  const touch = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < C.distance * (levelKey === 'decouverte' ? C.decouverte : 1) && Math.abs(a.jumpY + a.waterY - b.jumpY - b.waterY) < C.hauteur;
+  for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) if (up[i].sf.step === 'surf' && up[j].sf.step === 'surf' && touch(up[i], up[j])) { surfCrewFall(up[i], 'roue'); surfCrewFall(up[j], 'roue'); }
+  if (S.step !== 'surf' || S.safe > 0) return;
+  const hit = up.find(o => o.sf.step === 'surf' && touch(rider, o)); if (!hit) return;
+  surfCrewFall(hit, 'roue'); rider.gagType = 'roue';
+  surfFall(`Choc avec ${hit.def.nom} : vous tombez tous les deux`);
+}
+function surfRanking() {
+  const S = race.surf;
+  return [{ nom: playerName(), joueur: true, points: S.points, couleur: '#7ff3e6' }, ...opponents.filter(o => o.active).map(o => ({ nom: o.def.nom, points: o.sf.points, couleur: o.def.haut }))].sort((a, b) => b.points - a.points);
 }
 // ----- Debout. ← : vers le bas et la plage, → : vers le haut de la vague. ↑ : pied arrière, il freine (le tube te rattrape). Espace : pomper. -----
 function surfSlope(dt, X, q, input, lv) {
@@ -938,10 +1122,11 @@ function surfRules() {
   if (!S.over && late >= 0 && (late > G.finVague || S.step !== 'surf') && !(rider.jumpY > 0)) {   // v2-57 : le saut commencé compte
     if (S.step === 'surf') surfCashTube();
     S.over = true; race.finished = true; race.finishTime = G.duree; race.endAt = simTime + 2.6;
+    if (surfCrewOn()) { S.ranking = surfRanking(); S.place = S.ranking.findIndex(v => v.joueur) + 1; }   // v2-61
     const old = save.freestyle[race.key] || 0; S.old = old; S.record = S.points > old;
     if (S.record) { save.freestyle[race.key] = S.points; writeSave(save); }
     S.step = S.step === 'chute' ? 'chute' : 'fin'; S.stepTime = 0; hideKeyPanel();
-    showMessage('Terminé !', `${fmt(S.points)} points${S.record && old ? '<br>Nouveau record !' : ''}`); S.msgUntil = 0;
+    showMessage('Terminé !', `${fmt(S.points)} points${S.ranking ? `, ${placeText(S.place)} sur ${S.ranking.length}` : ''}${S.record && old ? '<br>Nouveau record !' : ''}`); S.msgUntil = 0;
     sons.applaudissements();
   }
   if (S.over && simTime >= race.endAt) { game.freeResult = Object.assign(S, { surf: true }); showScreen('figures'); }
@@ -1024,6 +1209,14 @@ function surfHud() {
   hud['energie-remplie'].style.transform = `scaleX(${rider.energy.toFixed(3)})`;
   setText('energie-texte', rider.energy < CONFIG.glisse.seuilJambesLourdes ? 'Jambes lourdes !' : Math.round(rider.energy * 100) + ' %');
   surfPanel();
+  if (surfCrewOn()) {                                            // v2-61 : les points de chacun, 4 fois par seconde, et les noms
+    if (simTime >= race.rankNext) {
+      race.rankNext = simTime + 0.25;
+      const html = (S.ranking || surfRanking()).map((v, k) => `<div class="${v.joueur ? 'moi' : ''}"><b>${k + 1}</b><i style="background:${v.couleur}"></i>${esc(v.nom)}<em>${fmt(v.points)}</em></div>`).join('');
+      if (hud.last.classement !== html) { hud.last.classement = html; hud.classement.innerHTML = html; }
+    }
+    updateNameLabels();
+  }
   stackMessages();
 }
 // Les grosses touches, au moment où on en a besoin.
@@ -1044,13 +1237,14 @@ function surfPanel() {
 }
 function surfSheet() {
   const G = CONFIG.surf, key = G.parcours, best = save.freestyle[key];
-  return `<p class="desc"><b>Une vague qui fait un tube</b>Seul sur ta vague, au récif de Bora Bora. Le plus de points en ${G.duree / 60} minutes.</p>` + sheet([
+  return `<p class="desc"><b>Une vague qui fait un tube</b>${surfCrewOn() ? 'Quatre surfeurs sur la même vague' : 'Seul sur ta vague'}, au récif de Bora Bora. Le plus de points en ${G.duree / 60} minutes.</p>` + sheet([
     ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
     ['Allongé', `${keyName('gauche')} puis ${keyName('droite')} : ramer. <b>Entrée</b> : se lever`],
     ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère`],
     ['Figures', `${keyName('sauter')}, puis une flèche : ← → 360, ↑ salto, ↓ rodéo. Change de figure à chaque saut`],   // v2-57
     ['Le tube', `${keyName('arriere')} ralentir pour qu'il t'avale, ${keyName('avant')} gardé : à genoux, pour aller au fond`],
     ['Les vagues', 'De petite à gigantesque. Plus elle est grande, plus tu vas vite et plus tu marques.'],
+    ...(surfCrewOn() ? [['Les autres', 'Si vous vous touchez, vous tombez tous les deux. Tu peux sauter par-dessus.']] : []),   // v2-61
     ['Chute', 'Les points du tube ou de la figure en cours sont perdus.'],
     ['Lumière', (CONFIG.lumiere.types[lightOf(key)] || {}).nom || 'Jour'],
   ]);
@@ -1058,8 +1252,10 @@ function surfSheet() {
 function surfResultHtml() {
   const S = game.freeResult, best = S.waves.reduce((m, w) => Math.max(m, w.tube), 0);
   const list = S.waves.filter(w => w.points > 0).map((w, i) => `<tr><td>${i + 1}</td><td>${w.nom || ''}</td><td>${[w.tube > 0 ? `Tube de ${fmt(w.tube, 1)} s` : '', w.figures ? `${w.figures} saut${w.figures > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'Sans tube ni saut'}</td><td>${fmt(w.points)}</td></tr>`).join('');
-  return `<h1>${fmt(S.points)} points</h1>${S.record ? `<p class="bravo">${S.old ? 'Nouveau record !' : 'Ton premier score !'}</p>` : `<p class="petit">Ton record : ${fmt(S.old)} points</p>`}`
-    + (list ? `<table class="resultats">${list}</table>` : '<p>Pas encore de vague : rame ← puis → quand elle arrive, puis Entrée dès qu\'elle te porte.</p>')
+  const rank = (S.ranking || []).map((v, k) => `<tr class="${v.joueur ? 'moi' : ''}"><td>${k + 1}</td><td><i style="background:${v.couleur}"></i> ${esc(v.nom)}</td><td>${fmt(v.points)}</td></tr>`).join('');   // v2-61
+  return `<h1>${S.place === 1 ? 'Bravo, premier !' : `${fmt(S.points)} points`}</h1>${S.record ? `<p class="bravo">${S.old ? 'Nouveau record !' : 'Ton premier score !'}</p>` : `<p class="petit">Ton record : ${fmt(S.old)} points</p>`}`
+    + (rank ? `<table class="resultats">${rank}</table>` : '')
+    + (list ? `<table class="resultats vagues">${list}</table>` : '<p>Pas encore de vague : rame ← puis → quand elle arrive, puis Entrée dès qu\'elle te porte.</p>')
     + (best > 0 ? `<p class="petit">Ton plus long tube : ${fmt(best, 1)} s</p>` : '')
     + (S.best ? `<p class="petit">Meilleure figure : ${S.best.nom}, ${fmt(S.best.points)} points${S.bestChain > 1 ? ` · meilleur enchaînement ×&nbsp;${fmt(S.bestChain, 1)}` : ''}</p>` : '');
 }
