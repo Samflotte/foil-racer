@@ -67,7 +67,7 @@ function commentPick(moments, kind) {
 function commentSay(moments, kind = 'calme', delay = 0) {
   const C = CONFIG.commentateur;
   if (kind !== 'fin') {
-    if (comment.next || comment.t < comment.until + (kind === 'vol' ? C.ecartEnVol : C.ecart)) return;
+    if (comment.next || comment.t + delay < comment.until + (kind === 'vol' ? C.ecartEnVol : C.ecart)) return;
     if (kind === 'vol' && simTime < race.goTime + C.volApres) return;
   }
   const p = commentPick(moments, kind);
