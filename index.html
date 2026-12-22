@@ -4980,7 +4980,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-54b Freestyle à 5, tuto et rodéo – 22.12.2026',
+  version: 'V2-54c Freestyle : nouvelles vagues – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5067,26 +5067,33 @@ const CONFIG = {
     approche: 45,             // m : le bateau arrive du large en tournant sur cette distance
     debut: 38,                // m après le ponton : là où le bateau se met en ligne droite
     cap: -8,                  // ° : direction de la ligne droite (0 = droit devant le ponton, négatif = vers la gauche)
-    // Les deux vagues, dessinées exprès pour ce mode (les courses gardent les leurs) : deux crêtes nettes qui partent du bateau
-    // en V, avec une bande calme au milieu. Une vague de vrai bateau de wakefoil est grosse, propre et creuse.
+    // Les deux vagues, dessinées exprès pour ce mode (les courses gardent les leurs). Refaites en v2-54c (Sam, 22.12.2026 : « Refais la
+    // forme des vagues, et celles de devant doivent être plus grosses que celles de derrière »), d'après son film du 09.12 (Tahiti) :
+    // une grosse vague creuse en V juste derrière le bateau, mousse sur la crête près de lui, puis des vagues de plus en plus petites.
     vague: {
-      hauteur: 1.25,          // m, du niveau de l'eau à la crête
-      premiere: 11,           // m derrière le bateau : la première crête, au milieu
+      hauteur: 1.55,          // m, du niveau de l'eau à la première crête, près du bateau
+      premiere: 10,           // m derrière le bateau : la première crête, au milieu
       ouverture: 0.7,         // m de recul par m sur le côté : l'angle du V
-      ecart: 17,              // m d'une crête à la suivante
-      calme: [0.8, 2.8],      // m du milieu : plus de vague en dessous, vague entière au-dessus
-      largeur: [12, 20],      // m du milieu : la vague commence à baisser, puis disparaît
-      pointe: 1.6,            // crête pointue et creux plat (0 = ronde comme la houle)
-      sillons: 0.55,          // force des sillons clairs dessinés sur la face de la vague (0 = aucun)
+      avant: 3.4, arriere: 2.9,   // m : épaisseur de la face (raide, côté bateau) et du dos (plus doux)
+      creux: 0.40,            // creux devant chaque vague, en part de sa hauteur
+      ecart: 7.2,             // m de la première crête à la deuxième
+      suite: 0.5,             // hauteur de chaque vague par rapport à celle de devant (1 = toutes pareilles)
+      resserre: 0.86,         // les suivantes sont aussi plus serrées et plus fines
+      baisse: 0.05,           // par m sur le côté : la vague baisse en s'éloignant du bateau
+      calme: [0.2, 3.6],      // m du milieu : plus de vague en dessous, vague entière au-dessus
+      largeur: [12, 21],      // m du milieu : la vague commence à disparaître, puis plus rien
+      vie: 0.06,              // petites bosses le long de la crête, qui défilent (0 = crête toute droite)
+      mousse: 1,              // mousse sur la crête et derrière elle (0 = aucune)
+      sillons: 0.55,          // sillons doux dessinés dans la vague, dans le sens de la marche (0 = aucun)
     },
     // Attraper la vague : dès que tu vas assez vite derrière le bateau, dans son sens. Elle te porte alors jusqu'à la fin :
     // ← → pour glisser d'un côté à l'autre, ↑ pour remonter vers la crête, ↓ pour descendre.
     prise: { decouverte: 0.42, normal: 0.52, pratiquant: 0.72 },   // part de la vitesse du bateau à atteindre (≈ 10, 13 et 18 km/h)
     angle: 60,                // ° : au-delà, tu n'es pas dans le sens de la vague
-    zone: [2, 48, 15],        // m derrière le bateau (du plus près au plus loin) et sur le côté : là où on peut être pris
+    zone: [1, 30, 18],        // m derrière le bateau (du plus près au plus loin) et sur le côté : là où on peut être pris, même depuis les petites vagues de derrière
     place: { milieu: 2.4, crete: 0.3, bas: 4.6 },   // m devant la crête : sans rien toucher, avec ↑, avec ↓
     glisse: 3.4,              // m/s au plus sur le côté avec ← →
-    rattrape: 3.5,            // m/s au plus pour rejoindre sa place sur la vague
+    rattrape: 6,              // m/s au plus pour rejoindre sa place : des petites vagues de derrière, tu remontes vite sur la première
     bord: 10.5,               // m du milieu au plus
     // Saut : plus haut depuis la crête (un peu exagéré, choix 4A de Sam). Hors de la vague : saut à plat, sans points.
     sautPlat: 1.0, sautVague: 1.95, sautCrete: 2.6,   // m
@@ -5094,9 +5101,10 @@ const CONFIG = {
     avance: 0.25,             // s : une flèche tapée juste avant Ctrl compte aussi
     // Une figure lancée trop tard n'est pas finie en touchant l'eau : chute. tolerance : part de temps manquant pardonnée.
     tolerance: { decouverte: 0.55, normal: 0.42, pratiquant: 0.15 },
-    // Chute ou vague perdue : le bateau te ramène à ta place sur sa vague, sans repartir en eau profonde.
-    retour: { chute: 1.8, perdue: 5, pasPris: 15 },   // s dans l'eau ; s sans la vague ; s après « Partez ! » si tu ne l'as jamais prise
-    camera: { recul: 7.9, hauteur: 3.7, centre: 0.4, decale: -1.5, reculSaut: 0.7, monteeSaut: 0.4, regardSaut: 0.55 },   // decale : m sur le côté, vers les 3 de gauche. centre : 1 = pile derrière toi, 0 = derrière le bateau
+    // Chute, vague ratée ou perdue : le bateau te ramène à ta place sur sa première vague, sans repartir en eau profonde.
+    // v2-54c (Sam : « Lorsqu'on a loupé la vague, on n'a pas la possibilité de revenir dessus ») : même si tu ne l'as jamais prise.
+    retour: { chute: 1.8, ratee: 2 },   // s dans l'eau ; s une fois la première vague passée devant toi
+    camera: { recul: 11, hauteur: 5.6, centre: 0.4, decale: -1.5, reculSaut: 0.7, monteeSaut: 0.4, regardSaut: 0.55 },   // decale : m sur le côté, vers les 3 de gauche. centre : 1 = pile derrière toi, 0 = derrière le bateau
     // Les adversaires : place sur le côté (m, négatif = vague de gauche). figures : poids de [grab, 360, salto, rodéo].
     // rate : part des figures ratées. pause : s entre deux sauts, au moins et au plus.
     ecartCoureurs: 2.5,       // m : ils te laissent la place, pas de choc entre coureurs dans ce mode
@@ -6873,19 +6881,38 @@ function wakeOne(W, x, z, t, grad) {
   if (grad) { const c = A * Math.cos(ph); grad.sx += c * kx; grad.sz += c * kz; }
   return A * Math.sin(ph);
 }
-// v2-54b : les deux vagues du freestyle, en V derrière le bateau. Elles avancent avec lui : à sa vitesse, on reste à la même place
-// dessus. xb : m derrière le bateau, sd : m sur le côté. Même calcul que wakeFree() dans le dessin de l'eau.
+// v2-54b, refait en v2-54c : les deux vagues du freestyle, en V derrière le bateau. Elles avancent avec lui : à sa vitesse, on reste
+// à la même place dessus. xb : m derrière le bateau, sd : m sur le côté. Même calcul que wakeFree() dans le dessin de l'eau.
+// Profil : 4 crêtes, chacune plus petite et plus fine que celle de devant, avec un creux devant. q : m derrière la première crête.
+const WAKE_CRESTS = 4;
+const _prof = { h: 0, d: 0 };
+function wakeProfile(L, q) {
+  let a = 1, q0 = 0, gap = L.ecart, w = 1, h = 0, d = 0;
+  for (let n = 0; n < WAKE_CRESTS; n++) {
+    const u = q - q0, wu = (u < 0 ? L.avant : L.arriere) * w, v = Math.abs(u) / wu, e = a * Math.exp(-Math.pow(v, 1.7));
+    const wt = L.avant * w * 0.75, vt = (u + 1.75 * L.avant * w) / wt, b = a * L.creux * Math.exp(-vt * vt);
+    h += e - b; d += -1.7 * e * Math.pow(v, 0.7) * Math.sign(u) / wu + 2 * b * vt / wt;
+    q0 += gap; a *= L.suite; gap *= L.resserre; w *= L.resserre;
+  }
+  _prof.h = h; _prof.d = d;   // hauteur (1 = première crête) et pente
+  return _prof;
+}
+// Force de la vague selon la distance au milieu : nulle dans la bande calme, la plus grosse près du bateau, puis elle baisse.
+function wakeSide(L, lat) {
+  const sm = THREE.MathUtils.smoothstep;
+  return sm(lat, L.calme[0], L.calme[1]) * (1 - sm(lat, L.largeur[0], L.largeur[1])) * Math.exp(-L.baisse * Math.max(0, lat - L.calme[1]));
+}
 function wakeFreeOne(L, W, ab, xb, sd, grad) {
-  const sm = THREE.MathUtils.smoothstep, lat = Math.abs(sd), q = xb - L.premiere - L.ouverture * lat;
-  const env = sm(q, -0.62 * L.ecart, -0.36 * L.ecart) * (1 - sm(q, 2.3 * L.ecart, 3.2 * L.ecart)) * Math.exp(-0.25 * Math.max(0, q) / L.ecart)
-    * sm(lat, L.calme[0], L.calme[1]) * (1 - sm(lat, L.largeur[0], L.largeur[1])) * sm(ab - xb, W.aStart, W.aStart + 25) * W.on;
-  if (env <= 0) return 0;
-  const kq = 2 * Math.PI / L.ecart, ph = kq * q, g = Math.exp(L.pointe * (Math.cos(ph) - 1)), A = L.hauteur * env;
+  const lat = Math.abs(sd), q = xb - L.premiere - L.ouverture * lat;
+  if (q < -4 * L.avant || q > 3.8 * L.ecart || lat > L.largeur[1]) return 0;
+  const go = THREE.MathUtils.smoothstep(ab - xb, W.aStart, W.aStart + 25) * W.on;
+  if (go <= 0) return 0;
+  const side = wakeSide(L, lat), A = L.hauteur * go * (1 + L.vie * Math.sin((ab - xb) * 0.45 + sd * 0.5)), P = wakeProfile(L, q);
   if (grad) {   // pente vers l'arrière du bateau, et vers l'extérieur
-    const d = -A * 1.2 * L.pointe * Math.sin(ph) * g * kq, o = -L.ouverture * d * (sd >= 0 ? 1 : -1);
+    const d = A * side * P.d, o = (A * P.h * (wakeSide(L, lat + 0.05) - wakeSide(L, Math.max(0, lat - 0.05))) / 0.1 - L.ouverture * d) * (sd >= 0 ? 1 : -1);
     grad.sx += -d * W.ux + o * W.nx; grad.sz += -d * W.uz + o * W.nz;
   }
-  return A * (1.2 * g - 0.2);
+  return A * side * P.h;
 }
 function syncWakeUniforms() {
   const u = water.material.uniforms, S = wakeShape, F = foamWaves;
@@ -9820,7 +9847,8 @@ function figurePoints(S, def, high, t) {
 // ----- Sauts et figures -----
 // Place sur la vague du bateau : 0 (à plat ou dans le creux) à 1 (sur la crête).
 function crestLevel() {
-  return THREE.MathUtils.smoothstep(wakeAt(rider.x, rider.z, simTime) / CONFIG.freestyle.vague.hauteur, 0.05, 0.8);
+  const F = CONFIG.freestyle, P = boatSpot(rider.x, rider.z);
+  return P ? THREE.MathUtils.smoothstep(wakeProfile(F.vague, P.xb - crestAt(P.lat)).h, 0.1, 0.85) * THREE.MathUtils.smoothstep(Math.abs(P.lat), F.vague.calme[0], 2) : 0;
 }
 function freeJump() {
   const F = CONFIG.freestyle, S = race.free;
@@ -9974,7 +10002,7 @@ function freeBack() {
   Object.assign(rider, { x: q.x, z: q.z, heading: P.cap, speed: wakeShape.V, state: 'vol', stateTime: 5, height: CONFIG.glisse.hauteurCroisiere, heightVel: 0,
     jumpY: 0, jumpVel: 0, trick: null, turn: 0, protect: 1, touchTime: 0, jumpCooldown: 0.4, burst: 0, rhythm: 'aucun', energy: keep.energy,
     waterY: waterHeight(q.x, q.z, simTime), prevSpeed: wakeShape.V });
-  Object.assign(S, { ride: true, caught: true, lost: 0, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
+  Object.assign(S, { ride: true, caught: true, lost: 0, missHint: false, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
   camInit = false;
   if (!fadeEl) { fadeEl = document.createElement('div'); fadeEl.id = 'fondu'; uiRoot.prepend(fadeEl); }
   fadeEl.classList.remove('va'); void fadeEl.offsetWidth; fadeEl.classList.add('va');
@@ -9989,9 +10017,11 @@ function freeBoat(dt) {
   const P = boatSpot(rider.x, rider.z), wet = !['ponton', 'course', 'saut'].includes(rider.state);
   if (S.ride) { S.waveTime = simTime; S.lost = 0; if (P) S.side = P.lat; }
   else if (P && !S.over && wet) {
-    S.lost += dt;
-    const fell = rider.state !== 'vol' && (S.caught || t > 8);
-    if (P.ab > 0 && (fell ? rider.stateTime >= F.retour.chute || rider.state !== 'chute' : S.lost > (S.caught ? F.retour.perdue : 99) || t > (S.tuto ? 40 : F.retour.pasPris))) freeBack();
+    // Vague ratée : elle est passée devant toi, ou tu es parti trop loin sur le côté.
+    const missed = P.ab > 0 && (P.xb > crestAt(P.lat) + 2 || Math.abs(P.lat) > F.zone[2]);
+    S.lost = missed ? S.lost + dt : 0;
+    if (missed && S.lost > 0.6 && rider.state === 'vol' && !S.missHint) { S.missHint = true; toast('Vague ratée : le bateau te ramène dessus', 2.5); }
+    if (rider.state === 'vol' ? S.lost > F.retour.ratee : P.ab > 0 && (rider.stateTime >= F.retour.chute || rider.state !== 'chute')) freeBack();
   }
   // Zone à viser sur la vague, tant qu'elle ne t'a pas pris ; puis la lumière reste sous toi.
   const ease = (v, to, k) => v + (to - v) * Math.min(1, dt * k), sg = P ? (-P.W.uz * P.W.nx + P.W.ux * P.W.nz) : 1;
@@ -10178,13 +10208,13 @@ function freeHud(t) {
 function freeWaveText() {
   const S = race.free;
   if (rider.state !== 'vol' || rider.jumpY > 0 || S.over || S.tuto || hud.message.classList.contains('visible')) return '';
-  if (!S.ride) return S.started && !S.caught ? 'Pompe pour attraper la vague' : '';
+  if (!S.ride) return S.started && !S.caught && !S.missHint ? 'Pompe pour attraper la vague' : '';
   return rider.jumpCooldown <= 0 && crestLevel() > 0.75 ? 'Sur la crête : saute !' : '';
 }
 // Caméra derrière le bateau : assez haute et assez loin pour voir les 5 coureurs et les deux vagues.
 function freeCamera(dt) {
   const V = CONFIG.freestyle.camera, S = race.free, P = boatSpot(rider.x, rider.z);
-  const on = P && P.ab > -6 && !camSide && (rider.state === 'vol' || rider.state === 'chute' || S.over);
+  const on = P && P.ab > -20 && !camSide && (rider.state === 'vol' || rider.state === 'chute' || S.over);
   S.cam = THREE.MathUtils.clamp(S.cam + (on ? dt / 1.6 : -dt / 0.8), 0, 1);
   if (!P || S.cam <= 0) return 0;
   const k = THREE.MathUtils.smoothstep(S.cam, 0, 1), j = rider.jumpY;
@@ -10572,18 +10602,30 @@ const WAVE_GLSL = /* glsl */`
   uniform vec4 uWakeF;      // première crête (m), ouverture du V, écart entre deux crêtes, hauteur
   uniform vec4 uWakeE;      // bande calme au milieu (début, fin), bord de la vague (début, fin)
   uniform vec4 uWakeG;      // 1 = freestyle ; place du joueur sur le côté ; zone à viser (0 à 1) ; joueur sur la vague (0 à 1)
-  vec4 wkI = vec4(0.0);     // pour la couleur : crête (0 à 1), force, phase, place sur le côté
+  vec4 wkI = vec4(0.0);     // pour la couleur : profil (1 = première crête), force, m derrière la première crête, place sur le côté
+  float wkS = 0.0;          // m le long de la route du bateau (fixe dans l'eau)
+  float wakeSide(float lat) {
+    return smoothstep(uWakeE.x, uWakeE.y, lat) * (1.0 - smoothstep(uWakeE.z, uWakeE.w, lat)) * exp(-${glNum(CONFIG.freestyle.vague.baisse)} * max(0.0, lat - uWakeE.y));
+  }
   float wakeFree(int i, float ab, float xb, float sd, inout vec2 grad, inout float crest) {
-    float lat = abs(sd), q = xb - uWakeF.x - uWakeF.y * lat, Lq = uWakeF.z;
-    float env = smoothstep(-0.62 * Lq, -0.36 * Lq, q) * (1.0 - smoothstep(2.3 * Lq, 3.2 * Lq, q)) * exp(-0.25 * max(0.0, q) / Lq)
-      * smoothstep(uWakeE.x, uWakeE.y, lat) * (1.0 - smoothstep(uWakeE.z, uWakeE.w, lat)) * smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, ab - xb) * uWakeS[i].y;
-    if (env <= 0.0) return 0.0;
-    float kq = 6.2831853 / Lq, ph = kq * q, g = exp(${glNum(CONFIG.freestyle.vague.pointe)} * (cos(ph) - 1.0)), A = uWakeF.w * env;
-    float d = -A * 1.2 * ${glNum(CONFIG.freestyle.vague.pointe)} * sin(ph) * g * kq;
-    grad += -d * uWakeU[i].xy - uWakeF.y * d * (sd >= 0.0 ? 1.0 : -1.0) * uWakeU[i].zw;
-    crest = max(crest, smoothstep(0.80, 0.99, g) * env * 0.8);
-    wkI = vec4(g, env, ph, sd);
-    return A * (1.2 * g - 0.2);
+    float lat = abs(sd), q = xb - uWakeF.x - uWakeF.y * lat;
+    wkS = ab - xb;
+    wkI = vec4(0.0, 0.0, q, sd);
+    if (q < -4.0 * ${glNum(CONFIG.freestyle.vague.avant)} || q > 3.8 * uWakeF.z || lat > uWakeE.w) return 0.0;
+    float go = smoothstep(uWakeS[i].x, uWakeS[i].x + 25.0, ab - xb) * uWakeS[i].y;
+    if (go <= 0.0) return 0.0;
+    float a = 1.0, q0 = 0.0, gap = uWakeF.z, w = 1.0, h = 0.0, d = 0.0;
+    for (int n = 0; n < ${WAKE_CRESTS}; n++) {
+      float u = q - q0, wu = (u < 0.0 ? ${glNum(CONFIG.freestyle.vague.avant)} : ${glNum(CONFIG.freestyle.vague.arriere)}) * w, v = max(abs(u) / wu, 1e-4), e = a * exp(-pow(v, 1.7));
+      float wt = ${glNum(CONFIG.freestyle.vague.avant)} * w * 0.75, vt = (u + 1.75 * ${glNum(CONFIG.freestyle.vague.avant)} * w) / wt, b = a * ${glNum(CONFIG.freestyle.vague.creux)} * exp(-vt * vt);
+      h += e - b; d += -1.7 * e * pow(v, 0.7) * sign(u) / wu + 2.0 * b * vt / wt;
+      q0 += gap; a *= ${glNum(CONFIG.freestyle.vague.suite)}; gap *= ${glNum(CONFIG.freestyle.vague.resserre)}; w *= ${glNum(CONFIG.freestyle.vague.resserre)};
+    }
+    float side = wakeSide(lat), A = uWakeF.w * go * (1.0 + ${glNum(CONFIG.freestyle.vague.vie)} * sin((ab - xb) * 0.45 + sd * 0.5));
+    float dq = A * side * d, o = A * h * (wakeSide(lat + 0.05) - wakeSide(max(0.0, lat - 0.05))) / 0.1 - uWakeF.y * dq;
+    grad += -dq * uWakeU[i].xy + o * (sd >= 0.0 ? 1.0 : -1.0) * uWakeU[i].zw;
+    wkI = vec4(h, side * go, q, sd);
+    return A * side * h;
   }
   float wakeOne(int i, vec2 p, inout vec2 grad, inout float crest, inout float trail) {
     float ab = uWakeV * (uTime - uWakeQ[i].z);
@@ -10847,6 +10889,25 @@ const WATER_FRAGMENT = /* glsl */`
   }
   #endif
 
+  // v2-54c : mousse du sillage du freestyle, en dentelle : des bulles séparées par des filets blancs, déformées et étirées dans le
+  // sens de la marche. Calculée sur place (une image répétée se voyait). p : m le long de la route du bateau, m sur le côté.
+  vec2 laceHash(vec2 p) { vec3 k = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); k += dot(k, k.yzx + 33.33); return fract((k.xx + k.yz) * k.zy); }
+  float laceNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(laceHash(i).x, laceHash(i + vec2(1.0, 0.0)).x, f.x), mix(laceHash(i + vec2(0.0, 1.0)).x, laceHash(i + vec2(1.0, 1.0)).x, f.x), f.y);
+  }
+  float foamLace(vec2 p) {   // 0 (eau) à 1 (là où la mousse reste le plus longtemps)
+    float big = laceNoise(p * vec2(0.32, 0.55)), mid = laceNoise(p * vec2(1.1, 1.7) + 7.3), fine = 0.55 * laceNoise(p * vec2(4.6, 7.3) + 3.1) + 0.45 * laceNoise(p * vec2(11.0, 17.0) + 5.7);
+    vec2 q = p * vec2(1.45, 2.5) + 1.7 * vec2(big, mid), i = floor(q), f = fract(q);
+    float d1 = 9.0, d2 = 9.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y)), v = g + laceHash(i + g) - f; float d = dot(v, v);
+      if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d);
+    }
+    float net = 1.0 - smoothstep(0.0, 0.5, sqrt(d2) - sqrt(d1));   // 1 sur les filets, entre deux bulles
+    return clamp(0.26 * net + 0.26 * big + 0.24 * mid + 0.36 * fine, 0.0, 1.0);
+  }
+
   vec3 waveNormal(vec2 p, float fade) {
     vec3 n = vec3(0.0, 1.0, 0.0);
     for (int i = 0; i < WAVE_COUNT; i++) {
@@ -11040,28 +11101,40 @@ const WATER_FRAGMENT = /* glsl */`
       float wf2 = clamp(foamWave * smoothstep(0.62 - 0.4 * min(foamWave, 1.0) / bw2, 0.8, fm + 0.1 * (bw2 - 1.0)), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wf2 * 0.9);
     }
+    // v2-54c : les vagues du freestyle, comme derrière un vrai bateau (film de Sam du 09.12) : creux foncé, eau claire et verte là où
+    // la crête est mince, sillons doux étirés dans le sens de la marche, mousse qui déborde de la crête près du bateau et qui
+    // reste en dentelle derrière elle. La mousse est fixe dans l'eau : on la voit défiler quand on avance.
+    if (uWakeG.x > 0.5) {
+      float lat = abs(wkI.w), near = 1.0 - smoothstep(70.0, 200.0, dist), ew = smoothstep(0.0, 0.6, wkI.y), q = wkI.z;
+      vec2 fs = vec2(wkS, wkI.w);
+      float wob = texture2D(uDetail, fs * vec2(0.05, 0.09)).a - 0.5;
+      float n3 = texture2D(uDetail, fs * vec2(0.018, 0.55) + wob * 0.12).a;
+      color *= 1.0 - 0.5 * smoothstep(0.16, -0.14, wkI.x) * ew;
+      color = mix(color, (uSunColor * 0.30 + uAmbient) * vec3(0.05, 0.38, 0.43), smoothstep(0.12, 0.85, wkI.x) * ew * 0.5);
+      color *= 1.0 + ${glNum(CONFIG.freestyle.vague.sillons)} * (smoothstep(0.30, 0.70, n3) - 0.5) * smoothstep(0.04, 0.4, wkI.x) * ew * near;
+      // Zone à viser (tant que la vague ne t'a pas pris), puis lumière sous toi.
+      float me = exp(-pow((wkI.w - uWakeG.y) / 1.7, 2.0)) * smoothstep(-6.5, -5.0, q) * (1.0 - smoothstep(0.2, 1.4, q));
+      color = mix(color, vec3(0.55, 1.0, 0.30) * (uSunColor.g * 0.5 + uAmbient.g), me * uWakeG.z * (0.6 + 0.4 * sin(uTime * 6.0)) * 0.7);
+      color += (uSunColor * 0.35 + uAmbient) * vec3(0.25, 1.0, 0.95) * me * smoothstep(0.55, 0.95, wkI.x) * uWakeG.w * 0.3;
+      // Mousse : quantité (0 à 1), puis découpée par la texture. Au milieu, eau laiteuse brassée par l'hélice.
+      float inner = 1.0 - smoothstep(3.0, 12.0, lat);
+      float spill = exp(-pow((q - 0.15) / (0.5 + 0.7 * inner), 2.0)) * (0.40 + 0.38 * inner);
+      float lace = step(0.0, q) * exp(-q / (2.0 + 3.6 * inner)) * (0.30 + 0.30 * inner);
+      float q2 = q - uWakeF.z, q3 = q2 - uWakeF.z * ${glNum(CONFIG.freestyle.vague.resserre)};   // petite mousse sur les deux crêtes suivantes
+      spill = max(spill, (0.55 * exp(-q2 * q2 * 3.0) + 0.36 * exp(-q3 * q3 * 5.0)) * (0.5 + 0.5 * inner));
+      float am = max(spill, lace) * smoothstep(0.15, 0.7, wkI.y) * ${glNum(CONFIG.freestyle.vague.mousse)};
+      color = mix(color, (uSunColor * 0.34 + uAmbient) * vec3(0.30, 0.80, 0.80), min(1.0, wakeTrail * 0.65 + am * 0.25));
+      am = max(am, wakeTrail * 0.60);
+      if (am > 0.02) {
+        float wfoam = smoothstep(0.80 - 0.72 * am, 1.08 - 0.58 * am, mix(0.55, foamLace(fs), near)) * smoothstep(0.02, 0.2, am);
+        color = mix(color, (uSunColor * 0.80 + uAmbient * 1.5) * (0.74 + 0.26 * smoothstep(-0.15, 0.7, wkI.x + wakeTrail)), wfoam * (0.62 + 0.33 * min(1.0, am * 1.3)));
+      }
+    } else
     // 1k : écume du sillage (bande derrière le bateau, crêtes des premières vagues).
     if (wakeCrest + wakeTrail > 0.01) {
       float fn = texture2D(uDetail, vParam * 0.23 + vec2(uTime * 0.02, 0.0)).a * 0.6 + texture2D(uDetail, vParam * 0.71).a * 0.4;
       float wfoam = clamp(wakeTrail * smoothstep(0.55 - 0.55 * wakeTrail, 0.75, fn) + wakeCrest * smoothstep(0.45, 0.7, fn), 0.0, 1.0);
       color = mix(color, uSunColor * 0.85 + uAmbient * 1.6, wfoam * 0.85);   // écume bien blanche
-    }
-
-    // v2-54b : vagues du freestyle faciles à lire : creux foncé, face qui s'éclaircit vers la crête, sillons clairs tirés dans le
-    // sens de la marche (l'eau aspirée dans la face), et la zone à viser qui brille tant que la vague ne t'a pas pris.
-    if (uWakeG.x > 0.5 && wkI.y > 0.02) {
-      float gw = wkI.x, ew = smoothstep(0.0, 0.5, wkI.y), sph = sin(wkI.z), near = 1.0 - smoothstep(90.0, 220.0, dist);
-      float front = smoothstep(0.05, 0.75, -sph), wob = texture2D(uDetail, vParam * 0.09).a;
-      float trough = 1.0 - smoothstep(0.03, 0.30, gw);
-      color *= 1.0 - 0.42 * trough * ew;
-      color = mix(color, (uSunColor * 0.32 + uAmbient) * vec3(0.10, 0.62, 0.66), smoothstep(0.30, 0.95, gw) * ew * 0.42);
-      float line = smoothstep(0.62, 0.98, sin(wkI.w * 6.2 + wob * 3.2)) + 0.5 * smoothstep(0.7, 1.0, sin(wkI.w * 13.7 - wob * 5.0));
-      float body = smoothstep(0.05, 0.35, gw) * (1.0 - smoothstep(0.93, 1.0, gw)) * (0.45 + 0.55 * front);
-      color += (uSunColor * 0.45 + uAmbient * 0.8) * line * body * ew * near * ${glNum(CONFIG.freestyle.vague.sillons)};
-      float me = exp(-pow((wkI.w - uWakeG.y) / 1.7, 2.0)) * step(-3.2, wkI.z) * (1.0 - step(1.6, wkI.z));
-      float beat = 0.6 + 0.4 * sin(uTime * 6.0);
-      color = mix(color, vec3(0.55, 1.0, 0.30) * (uSunColor.g * 0.5 + uAmbient.g), me * front * uWakeG.z * beat * 0.75);
-      color += (uSunColor * 0.35 + uAmbient) * vec3(0.25, 1.0, 0.95) * me * smoothstep(0.55, 0.95, gw) * uWakeG.w * 0.42;
     }
 
     // v2-06 : vagues prenables (grosses vagues de la série) : face un peu plus foncée, crête qui brille. Près de toi seulement.
@@ -13002,7 +13075,7 @@ function emitSprayAndWake(dt, r = rider) {
     particles.emit(mx, y + 0.02, mz, -fx * v * 0.35 - fz * side * 0.8, 0.6 + Math.random() * 0.9, -fz * v * 0.35 + fx * side * 0.8, 0.35 + Math.random() * 0.3, 0.05 + Math.random() * 0.05, 0);
   }
   r.wakeTimer = (r.wakeTimer || 0) + dt;
-  if (r.wakeTimer > 0.045 && v > 1) {
+  if (r.wakeTimer > 0.045 && v > 1 && !(race && race.free)) {   // v2-54c : sur la grande vague du freestyle, ces ronds resteraient en l'air
     r.wakeTimer = 0;
     particles.emit(mx, y + 0.01, mz, 0, 0, 0, 2.2, 0.28, 1);
   }
