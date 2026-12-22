@@ -147,7 +147,8 @@
   body.tuto #demo kbd.attend { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.45); box-shadow: none; animation: none; }
   body.surf #hauteur, body.surf #cible, body.surf .jauge:first-of-type, body.surf .etiquette-demo { display: none !important; }   /* v2-55a */
   body.surf #tableau .jauge:nth-of-type(2) { display: none !important; }
-  body.surf #tactile .saut { display: none; }   /* pas encore de sauts dans ce mode */
+>>>
+
   body.surf #demo .touches { gap: 10px; }
   body.surf #demo .grosse-touche { left: 15%; top: 56%; width: calc(24 * var(--vw, 1vw)); }
   body.surf #demo kbd { font-size: clamp(24px, calc(2.6 * var(--vw, 1vw)), 50px); }
@@ -540,7 +541,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-56 Chutes rigolotes – 22.12.2026',
+  version: 'V2-57 Surf : pente et figures – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -712,27 +713,46 @@ const CONFIG = {
     ],
     // Ramer : chaque coup de bras pousse (m/s), l'eau freine. geste : s pour un coup de bras. pente : part de la pente de la vague
     // qui pousse la planche.
-    rame: { poussee: 0.42, vitesseMax: 2.1, frein: 0.5, geste: 0.55, pente: 0.4 },
+    // v2-57 (Sam, 22.12.2026 : « le rameur rame un bras devant l'autre, pas les deux bras en même temps, et lorsqu'il rame, il doit
+    // avancer ») : un bras tire pendant que l'autre revient devant ; plus de poussée, sillage, et la planche prend de l'avance sur la caméra.
+    rame: { poussee: 0.6, vitesseMax: 2.4, frein: 0.5, geste: 0.42, pente: 0.4, elanVu: 1.1 },
     lever: 0.75,                  // s pour se mettre debout
     // prise : part de la vitesse de la vague à atteindre. seLever : s pour appuyer sur Entrée. parfait : s pour le départ parfait.
     // aide : la vague te garde devant la mousse (m/s). mur : s contre la paroi avant de tomber.
+    // pente : force de l'effet de la pente ; arret : s sans vitesse avant de tomber ; tete : s debout sous la lèvre basse.
     niveaux: {
-      decouverte: { prise: 0.72, seLever: 5, parfait: 1.6, aide: 2.2, mur: 99 },
-      normal:     { prise: 0.84, seLever: 3.2, parfait: 1.0, aide: 1.5, mur: 0.8 },
-      pratiquant: { prise: 0.92, seLever: 2.0, parfait: 0.7, aide: 0.9, mur: 0.4 },
+      decouverte: { prise: 0.72, seLever: 5, parfait: 1.6, aide: 2.2, mur: 99, pente: 0.8, arret: 1.0, tete: 1.6 },
+      normal:     { prise: 0.84, seLever: 3.2, parfait: 1.0, aide: 1.5, mur: 0.8, pente: 1, arret: 0.45, tete: 0.9 },
+      pratiquant: { prise: 0.92, seLever: 2.0, parfait: 0.7, aide: 0.9, mur: 0.4, pente: 1.1, arret: 0.25, tete: 0.6 },
     },
     glisse: {
       place: 6.5, rappel: 0.42,   // sans rien toucher, il reste juste devant le tube
-      reponse: 1.3, rotation: 1.9, pente: 1.1,   // vitesse qui se règle ; virage (rad/s) ; vitesse gagnée par m descendu
+      reponse: 1.3, rotation: 1.9,   // vitesse qui se règle ; virage (rad/s)
+      // v2-57 (Sam, 22.12.2026 : « je dois sentir une vraie différence quand je monte dans la vague : je ralentis, quitte à tomber, à
+      // m'arrêter, et quand je descends, plus j'accélère avec la pente »). pente : 1 = la vraie loi (v² = 2 × g × hauteur) ;
+      // poids : m/s² tant qu'on appuie [vers le haut, vers le bas] ; frein : m/s² au plus ; oubli : l'effet s'efface (part par s) ; elanMax : m/s gagnés au plus ;
+      // plat : m/s perdus par taille de vague, tout en bas ; arret : vitesse d'arrêt (part de l'avance de la vague).
+      pente: 0.9, poids: [2.4, 5.5], frein: 5.5, oubli: 0.45, elanMax: 5, plat: 0.6, arret: 1.12,
       freinPied: 2.6, perteElan: 0.5, mur: -0.25, mousse: -8.6,
     },
+    // v2-57 : ↓ gardé = à genoux. temps : s pour se baisser ; debout : au-delà de cette profondeur, le tube est trop bas pour rester
+    // debout (0 = l'entrée) ; taille : bien plus loin dans une grande vague ; hauteur : selon la hauteur du tube à cet instant.
+    genoux: { temps: 0.3, debout: -2.2, taille: 5, hauteur: 6 },
     pompe: { poussee: 0.75, max: 3.2, energie: 0.045, repos: 0.05 },
-    points: { tube: 100 },        // points par seconde dans le tube, jusqu'au double tout au fond ; gagnés si on en sort debout
+    points: { tube: 250 },        // points par seconde dans le tube (100 avant les figures, v2-57 : le tube reste ce qui rapporte le plus), jusqu'au double tout au fond ; gagnés si on en sort debout
+    // v2-57 (Sam, 22.12.2026 : « Le but du jeu, c'est aussi de faire des figures, et tout ça donne des points ») : Ctrl puis une flèche,
+    // mêmes figures et même calcul de points que derrière le bateau (CONFIG.figures, CONFIG.figuresScore), × la taille de la vague.
+    // bas, haut : m de saut depuis le bas et depuis le haut de la vague ; taille : m de plus pour chaque m/s de vague au-dessus de la moyenne.
+    // delai : s sur l'eau entre deux sauts ; tube : m d'eau libre devant le tube qu'il faut pour sauter (sinon la lèvre est au-dessus).
+    saut: { bas: 1.5, haut: 2.4, taille: 0.35, delai: 0.45, tube: 3.6, creux: 2.4, crete: -1.2, retombe: 0.6 },
     retour: 2.4,                  // s dans l'eau après une chute
     // La côte qui défile à gauche : distance du trajet, longueur, pointe qui ferme la baie, hauteur des collines (m).
     cote: { distance: 62, longueur: 760, pointe: 170, collines: 62, cocotiers: 230, paillotes: [-20, 8, 95, 122, 240, 262, 284, 390, 470, 492] },
-    dauphins: { nombre: 6, choc: 0.55, apres: 4, partTube: 0.85, pause: [2.8, 5.2] },   // choc : m ; apres : s debout avant le premier dans le tube ; pause : s entre deux groupes
-    camera: { couche: [7.2, 3.2, 1.5], debout: [6.2, 1.9, 1.7], fond: -7.2, versCote: 1.6, champ: [52, 62] },   // [m derrière, m vers la plage, m de haut]
+    // v2-57 (Sam, 22.12.2026 : « les dauphins ne doivent pas sauter. Ils doivent juste nager dans l'eau ») : ils nagent à fleur d'eau, le
+    // dos et l'aileron dehors, dans la vague devant toi ou au large, puis replongent. profond : m sous la surface (moyenne) ; dos : m de
+    // montée et descente ; nage : [s au moins, s au plus] ; choc : m ; enFace : part des groupes droit devant toi ; apres : s debout avant les premiers dans la vague ; pause : s entre deux groupes
+    dauphins: { nombre: 6, choc: 0.6, apres: 4, partTube: 0.7, enFace: 0.15, pause: [3.5, 6], profond: 0.13, dos: 0.09, nage: [6, 8.5] },
+    camera: { couche: [7.2, 3.2, 1.5], debout: [6.2, 1.9, 1.7], fond: -7.2, versCote: 1.6, champ: [52, 62], pente: 2.2 },   // [m derrière, m vers la plage, m de haut]
     son: { volume: 0.22, tube: 0.2 },
   },
   // v2-54a : les figures et les points, communs aux modes freestyle. Les vrais juges ne donnent pas de points fixes par figure
@@ -2914,6 +2934,7 @@ function jump() {
   const g = CONFIG.glisse;
   if (rider.state !== 'vol' || rider.jumpY > 0 || rider.jumpCooldown > 0) return;
   if (race && race.free) { freeJump(); return; }   // v2-54a
+  if (race && race.surf) { surfJump(); return; }   // v2-57
   rider.jumpVel = Math.sqrt(2 * GRAVITY * g.hauteurSaut);
   rider.jumpY = 0.001;
   rider.speed *= 1 - g.perteSaut;
@@ -5524,7 +5545,7 @@ function freeJump() {
 }
 // Une flèche en l'air : la figure part tout de suite. Si le temps qui reste est un peu court, elle tourne plus vite.
 function freeTrick(code) {
-  const S = race.free, def = CONFIG.figures.find(f => f.touche === code);
+  const S = race.free || race.surf, def = CONFIG.figures.find(f => f.touche === code);   // v2-57 : aussi sur la vague du mode surf
   if (!def || rider.trick || rider.state !== 'vol') return;
   const left = airLeft(rider), tol = S.tuto ? CONFIG.freestyle.tuto.tolerance : CONFIG.freestyle.tolerance[levelKey];
   const ok = left >= def.duree * (1 - tol);
@@ -8348,8 +8369,12 @@ function arrivalPose(r, group) {
     const hand = (a ? pt(a.main, sd) : J0.hands[sd].clone()).lerp(pt(b.main, sd), s);
     if (rowT > 0) {
       const ph = r.strokes ? r.strokes[sd] % 1 : ((rowT / A.rame + (sd > 0 ? 0 : 0.5)) % 1),   // v2-55a : en surf, chaque coup de bras suit la touche
-            inWater = ph < 0.55, u = inWater ? ph / 0.55 : (ph - 0.55) / 0.45;
-      const row = inWater ? new THREE.Vector3(0.30 * sd, deck - 0.08 - 0.04 * Math.sin(Math.PI * u), lerp(0.46, -0.02, u))
+            part = r.strokes ? 0.5 : 0.55,                      // v2-57 : en surf, un bras dans l'eau pendant que l'autre revient devant
+            inWater = ph < part, u = inWater ? ph / part : (ph - part) / (1 - part);
+      const row = r.strokes
+        ? (inWater ? new THREE.Vector3(0.31 * sd, deck + 0.02 - 0.22 * Math.sin(Math.PI * Math.min(1, u * 1.15)), lerp(0.62, -0.2, u))   // devant, sous l'eau, jusqu'à la hanche
+                   : new THREE.Vector3((0.33 + 0.1 * Math.sin(Math.PI * u)) * sd, deck + 0.04 + 0.26 * Math.sin(Math.PI * u), lerp(-0.2, 0.62, u)))   // le coude haut, au-dessus de l'eau
+        : inWater ? new THREE.Vector3(0.30 * sd, deck - 0.08 - 0.04 * Math.sin(Math.PI * u), lerp(0.46, -0.02, u))
                           : new THREE.Vector3(0.33 * sd, deck + 0.02 + 0.10 * Math.sin(Math.PI * u), lerp(-0.02, 0.46, u));
       hand.lerp(row, rowW);
     }
@@ -8708,7 +8733,7 @@ function splashFxUpdate() {
     const fx = Math.cos(r.heading), fz = Math.sin(r.heading);
     const mx = r.x - fx * 0.08, mz = r.z - fz * 0.08;
     m.position.set(mx, waterHeight(mx - fx * 1.2, mz - fz * 1.2, simTime) + 0.08, mz);   // + 8 cm : l'eau dessinée peut dépasser un peu le calcul
-    m.rotation.y = -r.heading;
+    m.rotation.set(0, -r.heading, 0);   // v2-57 : à plat (en surf, il suit aussi la pente quand on rame)
     m.material.opacity = E.opaciteV * THREE.MathUtils.clamp((r.speed - 2) / 4, 0, 1);
   });
   for (let i = racers.length; i < fxVs.length; i++) fxVs[i].visible = false;
@@ -13037,6 +13062,7 @@ function animateRacer(r, vis, dt) {
   const turnArms = r.state === 'vol' ? Math.abs(r.turn) * (1 - jumpGrab) : 0;   // 1f : bras grands ouverts en virage
   poseRider(THREE.MathUtils.clamp(crouchG, 0, 1), r.turn * mir, pumpWave, ext * r.pumpPower, undefined, undefined,
             armFlex, armExt, r.state === 'vol' ? r.balance : 0, r.grab, null, turnArms, jumpGrab);
+  if (r.tuck > 0 && r.state === 'vol') surfTuckPose(THREE.MathUtils.smoothstep(r.tuck, 0, 1));   // v2-57 : à genoux dans le tube (src/surf.js)
   P.rotation.y = 0; P.rotation.z = 0;
   if (r.state === 'arrive' && r.stateTime >= CONFIG.course.arrivee.glisse) {
     arrivalPose(r, P);
