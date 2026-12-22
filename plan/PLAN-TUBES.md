@@ -2,7 +2,7 @@
 
 Demande de Sam (22.12.2026) : un mode sans bateau. On part allongé sur la planche, on rame à la main pour attraper une vague, on se met debout, on surfe en foil une vague qui fait des tubes, et les figures donnent des points.
 
-État : réponses de Sam reçues le 22.12.2026 (en bas). T1 (la vague seule) faite le 22.12.2026 dans une page d'essai à part ; attend l'avis de Sam et sa mesure (touche M). `src/jeu.html` n'est pas modifié.
+État : réponses de Sam reçues le 22.12.2026 (en bas). T1 (la vague seule) faite le 22.12.2026 dans une page d'essai à part ; mesurée par Sam le même jour : fluide (chiffres en bas) ; attend son avis sur la beauté avant T2. `src/jeu.html` n'est pas modifié.
 
 ## Ce que font les vrais surfeurs en foil
 
@@ -83,3 +83,12 @@ Question T-A : recommandation retenue par défaut (rejoindre la vague suivante e
 – La forme est faite de coupes dessinées à la main (`KEYS`), rangées dans des images que la carte graphique lit. Même dessin de l'eau que le jeu, plus la lumière qui traverse la lèvre et l'écume.
 – Coût, en rendu logiciel (comparaison relative seulement, 960 × 540) : 564 dans le tube, 445 au même endroit sans la vague, 525 à 657 dans une course à Bora Bora. Première version : 1 956 ; allégée en dessinant d'abord la forme seule et en ne calculant plus le fond de la mer derrière la paroi.
 – Pas encore fait : la rame, les commandes, la chute, les points. Le coureur est posé dans le tube, il ne se pilote pas.
+
+Mesure de Sam (22.12.2026, 17:26, PC de référence, fenêtre Chrome non plein écran 1280 × 559 à 150 %, soit ≈ 1920 × 839 points) :
+
+| Qualité | Images/s | Ratées en 30 s | Carte graphique | Finesse la plus basse |
+|---|---|---|---|---|
+| Ultra | 60,0 | 1 | 10,7 ms | 90 % |
+| Beau | 59,7 | 10 | 10,1 ms | 85 % (le plancher) |
+
+Critère tenu (≥ 58 i/s, ≤ 12 ms), mais grâce à la finesse automatique : il reste peu de marge. En plein écran il y a ≈ 30 % de points en plus. À remesurer en plein écran quand le mode sera jouable ; piste si besoin : maillage et écume de la vague plus légers.
