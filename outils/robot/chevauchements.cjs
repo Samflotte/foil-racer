@@ -1,10 +1,12 @@
 // v2-24 : cherche les textes de l affichage qui se chevauchent pendant des courses jouées par le robot (transitions coupées). node chevauchements.cjs <html absolu> 1280 720 course1,port1
+// v2-51 : un message qui s efface compte encore 0,3 s (fondu) ; MSG=1 : seulement les messages (sans les noms au-dessus des coureurs)
 // node chevauche.cjs <html absolu> <largeur> <hauteur> <courses séparées par des virgules>
 const { open } = require('./harness.cjs');
 (async () => {
   const [file, W, H, keys] = process.argv.slice(2);
   const { browser, page } = await open(file, +W, +H, 1);
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+  if (process.env.MSG) await page.addStyleTag({ content: '#etiquettes { display: none !important; }' });
   await page.evaluate(() => {
     window.drive1 = () => {
       keyboard.held.delete('ArrowLeft'); keyboard.held.delete('ArrowRight');
@@ -17,9 +19,11 @@ const { open } = require('./harness.cjs');
       }
       step(1);
     };
+    window.__seen = {};
+    window.fades = () => { for (const id of ['astuce', 'vague', 'message']) if (document.getElementById(id).classList.contains('visible')) window.__seen[id] = simTime; };
     window.overlaps = () => {
       const els = [...document.querySelectorAll('.hud, #phrases, #tele, #etiquettes > *')].filter(e => e.id !== 'etiquettes' && !e.querySelector('.hud')).filter(e => {
-        const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.3) return false;
+        const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.3 && !(simTime - (window.__seen[e.id] ?? -9) < 0.3)) return false;
         let p = e.parentElement; while (p) { const c = getComputedStyle(p); if (c.display === 'none' || +c.opacity < 0.3) return false; p = p.parentElement; }
         const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (e.textContent || '').trim();
       });
@@ -40,8 +44,8 @@ const { open } = require('./harness.cjs');
       const seen = {}; let f = 0;
       const t0 = simTime;
       const R = race; while (race && game.screen === 'course' && simTime - t0 < 200) {
-        drive1(); f++;
-        if (f % 15 === 0) for (const o of overlaps()) if (!seen[o]) seen[o] = +(simTime - race.goTime).toFixed(1);
+        drive1(); fades(); f++;
+        if (f % 5 === 0) for (const o of overlaps()) if (!seen[o]) seen[o] = +(simTime - race.goTime).toFixed(1);
       }
       return { seen, fin: R.finished, t: +(simTime - R.goTime).toFixed(1), screen: game.screen };
     }, key);

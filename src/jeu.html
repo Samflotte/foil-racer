@@ -478,7 +478,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-47 Vrais personnages – 21.12.2026',
+  version: 'V2-51 Petites corrections – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -7125,7 +7125,7 @@ float clothH(vec3 p, float armv) {
   float k = gCloth > 1.5 && gCloth < 2.5 ? 1.0 : 0.55;
   vec3 q = p * vec3(16.0, 46.0, 16.0);
   float a = sin(q.x + 1.7 * sin(q.y * 0.55 + q.z)) * sin(q.y + 1.4 * sin(q.x * 0.8)) + 0.5 * sin(q.y * 1.9 - q.z * 1.3 + 2.0 * sin(q.x));
-  float w = 0.45 + 1.0 * exp(-pow((p.y - 1.0) / 0.06, 2.0)) + 0.8 * exp(-pow((p.y - 0.82) / 0.07, 2.0)) + (armv > 0.0 ? 0.6 : 0.0);
+  float w = 0.45 + 1.0 * exp(-pow((p.y - 1.0) / 0.06, 2.0)) + 0.8 * exp(-pow((p.y - 0.82) / 0.07, 2.0)) + 0.6 * smoothstep(0.0, 0.05, armv);   // v2-51 : progressif, sinon une ligne de points à la couture de l'épaule
   return 0.0011 * k * w * a;
 }`;
 function makeSculptMaterial() {
@@ -7164,7 +7164,8 @@ function makeSculptMaterial() {
       if (skinK < 0.5) {                                                                    // relief du tissu : la lumière accroche les plis
         float h0 = clothH(vRest, vArm) * ${f(S.plis)}; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
         vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
-        normal = normalize(abs(det) * normal - sign(det) * (dFdx(h0) * r1 + dFdy(h0) * r2));
+        float bord = smoothstep(0.35, 0.7, abs(det) / (length(cross(px, py)) + 1e-12));     // v2-51 : pas de plis sur l'ourlet replié (col), où ce calcul faisait des dents
+        normal = normalize(abs(det) * normal - bord * sign(det) * (dFdx(h0) * r1 + dFdy(h0) * r2));
       }
       #endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + REAL_LIGHT_GLSL
@@ -7178,7 +7179,7 @@ function makeSculptMaterial() {
       #endif`);
   };
   m.defines = { ...m.defines, PLIS: S.plis > 0 ? 1 : 0 };
-  m.customProgramCacheKey = () => 'sculpte-v2-47';
+  m.customProgramCacheKey = () => 'sculpte-v2-51';
   return m;
 }
 // Matières de la tête (une par coureur) : visage (yeux, sourcils, cils), cheveux, casque et jugulaire.
@@ -9651,14 +9652,37 @@ function updateHud() {
     : rider.bigWave ? (rider.waveChain >= 2 ? `Pump to wave : ${rider.waveChain} vagues enchaînées !` : rider.resting ? 'Vague prenable : tes jambes se reposent' : 'Vague prenable ! Arrête de pomper, elle te porte')   // v2-06
     : rider.resting ? 'Tu surfes la vague : tes jambes se reposent' : 'Sur la vague ! Arrête de pomper, elle te porte';
   if (hud.last.wave !== wave) { hud.last.wave = wave; if (wave) hud.vague.textContent = wave; hud.vague.classList.toggle('visible', !!wave); }
-  // v2-24a : sur un petit écran, un conseil sur 2 lignes (ex. « Un gros bateau va longer… ») recouvrait le message de vague.
-  // Tant qu'un conseil est affiché, le message de vague se place juste sous lui (8 px d'écart) ; sinon il reste à sa place.
-  let top = '';
-  if (toastUntil) {
-    const below = hud.astuce.offsetTop + hud.astuce.offsetHeight + 8;
-    if (below > 0.24 * uiHeight()) top = Math.round(below) + 'px';   // v2-42a : uiHeight
+  stackMessages();
+}
+
+// v2-51 : le conseil, le message de vague et le grand message du milieu ne se recouvrent plus jamais.
+// Chacun garde sa place d'origine (CSS) s'il y a la place ; sinon il se range juste sous celui du dessus.
+// Un message qui s'efface compte encore 0,35 s ; un message déjà descendu ne remonte pas tant qu'on le lit.
+// On ne mesure la page que quand un message change (mesurer à chaque image coûterait du temps).
+const MESSAGE_STACK = [['course-hud', 0], ['astuce', 0], ['vague', 0.24], ['message', 0.34]];   // de haut en bas ; part de la hauteur de l'écran (0 = place fixe)
+const messageStack = { key: '', until: {}, top: {} };
+function stackMessages() {
+  const S = messageStack, H = uiHeight();
+  let key = H + '|' + uiWidth();
+  for (const [id] of MESSAGE_STACK) {
+    if (id === 'course-hud') { key += '|' + hud[id].hidden; continue; }
+    const on = hud[id].classList.contains('visible');
+    if (on) S.until[id] = simTime + 0.35;
+    if (S.until[id] > simTime + 1) S.until[id] = 0;        // le temps du jeu est reparti de plus bas
+    key += '|' + (on ? hud[id].textContent : simTime < (S.until[id] || 0) ? '~' : '');
   }
-  if (hud.last.vagueTop !== top) { hud.last.vagueTop = top; hud.vague.style.top = top; }
+  if (key === S.key) return;
+  S.key = key;
+  let floor = 0;                                          // bas du dernier message affiché
+  for (const [id, share] of MESSAGE_STACK) {
+    const e = hud[id];
+    if (id === 'course-hud') { floor = e.offsetTop + e.offsetHeight; continue; }   // 0 si caché
+    if (simTime >= (S.until[id] || 0)) { if (S.top[id]) { S.top[id] = 0; e.style.top = ''; } continue; }
+    const usual = share ? share * H : 136;                // 136 px : place du conseil dans le CSS
+    const top = Math.max(usual, floor + 8, S.top[id] || 0);
+    if (top > usual + 0.5 && top !== S.top[id]) { S.top[id] = top; e.style.top = Math.round(top) + 'px'; }
+    floor = top + e.offsetHeight;
+  }
 }
 
 let messageTimer = 0;
