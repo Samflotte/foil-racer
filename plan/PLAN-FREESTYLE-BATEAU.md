@@ -103,3 +103,5 @@ Différences avec le vrai wake foil : les vrais riders sont tirés par une corde
 **v2-54c (22.12.2026, retour de Sam)** : forme des vagues refaite (la plus grosse près du bateau, puis × 0,5 à chaque vague) et retour sur la vague en 2 s quand on l'a ratée. Voir la fiche de `versions/etape-v2-54c/`.
 
 **v2-59 (22.12.2026, retour de Sam)** : caméra centrée sur le joueur ; vague à mériter (vitesse et coup de pompe au bon moment) et à garder (↓ ou pompe) ; vague perdue = perdue, pour lui et pour les adversaires ; trois vagues de plus en plus petites, puis Entrée recommence. Remplace le retour automatique de la v2-54c. Voir la fiche de `versions/etape-v2-59/`.
+
+**v2-62 (22.12.2026, retours de Sam)** : première vague un peu plus facile (`attente`), deuxième et troisième prenables après avoir loupé celle d'avant (`priseSuivantes`, `debutVague`, `devant`), chute puis fin de partie quand la troisième est perdue (`derniere`), pente plus forte (`pente`, `fond`, `piedAvant`).

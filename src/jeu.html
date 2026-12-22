@@ -541,7 +541,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-60 Surf : pente et figures – 22.12.2026',
+  version: 'V2-62 Trois vagues derrière le bateau – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -629,6 +629,9 @@ const CONFIG = {
     fin: 2.8,                 // s entre la fin du temps et le tableau des points
     vitesseBateau: 24.5,      // km/h (28,5 en course) : moins vite que la vitesse max sur une vague de toutes les ailes
     approche: 45,             // m : le bateau arrive du large en tournant sur cette distance
+    // v2-62 (Sam, 22.12.2026 : « Les vagues derrière le bateau sont un tout petit peu trop difficiles à attraper ») : le bateau
+    // arrive un peu plus tard, pour laisser le temps de réagir à « Partez ! » (s, 0 = v2-59). Trop tard au ponton : toujours ratée.
+    attente: { decouverte: 0.8, normal: 0.5, pratiquant: 0.3 },
     debut: 38,                // m après le ponton : là où le bateau se met en ligne droite
     cap: -8,                  // ° : direction de la ligne droite (0 = droit devant le ponton, négatif = vers la gauche)
     // Les deux vagues, dessinées exprès pour ce mode (les courses gardent les leurs). Refaites en v2-54c (Sam, 22.12.2026 : « Refais la
@@ -653,22 +656,33 @@ const CONFIG = {
     // Attraper la vague. v2-59 (Sam, 22.12.2026 : « on doit pouvoir louper la vague. Non, c'est trop facile ») : il faut être dans
     // sa face, dans son sens, et pomper assez fort au moment où elle passe. Sinon elle passe, et il reste les suivantes, plus petites.
     prise: { decouverte: 0.64, normal: 0.80, pratiquant: 0.88 },   // part de la vitesse du bateau à atteindre (≈ 16, 20 et 22 km/h)
-    priseSuivantes: 0.9,      // × prise pour les vagues d'après, plus petites : une deuxième chance, qui rapporte moins de points
-    coup: 0.9,                // s : ton dernier coup de pompe doit dater de moins que ça quand la vague arrive
+    // Vague loupée : on doit pouvoir prendre la suivante, plus petite, puis encore la suivante (Sam, 22.12.2026). × la vitesse
+    // demandée ci-dessus, et temps laissé après le dernier coup de pompe (s).
+    priseSuivantes: 0.45, coupSuivantes: 2.2,     // × prise pour les vagues d'après, plus petites : une deuxième chance, qui rapporte moins de points
+    coup: 1.1,                // s : ton dernier coup de pompe doit dater de moins que ça quand la vague arrive
     angle: 40,                // ° : au-delà, tu n'es pas dans le sens de la vague
+    // v2-62 : les vagues comptent dès qu'elles sont là. Avant, il fallait que le bateau soit déjà en ligne droite : celui qui partait
+    // lentement les voyait passer sans pouvoir en prendre une seule. (m, le long de la ligne du bateau)
+    debutVague: -38,
     face: 6,                  // m devant la crête : au-delà, la vague ne te prend pas encore
     lateral: [1.2, 15],       // m du milieu, au moins et au plus : ailleurs, pas de vague
     vagues: 3,                // celles qu'on peut prendre : la première, puis deux plus petites
     elan: 0.25,               // part de la pente qui te pousse avant d'être sur la vague (1 = elle t'emporte sans pomper)
     // Rester dessus : la vague va plus vite que toi. Sans rien faire, tu recules vers la crête, puis elle te lâche.
     // Une vague perdue ne se reprend pas (Sam : « ça ne doit pas être possible de remonter la vague une fois qu'on l'a perdue »).
+    devant: 0.9,              // part de la vitesse du bateau au plus, tant que tu es loin devant la vague : elle finit toujours par arriver
     recule: { decouverte: 0.4, normal: 0.7, pratiquant: 0.95 },   // m/s vers l'arrière, sans rien toucher (+ 40 % à chaque vague plus petite)
     marge: { decouverte: 1.2, normal: 0.8, pratiquant: 0.5 },      // m derrière la crête avant de perdre la vague
-    piedAvant: 1.7, piedArriere: 1.5,   // m/s : ↓ redescend dans la pente, ↑ remonte vers la crête
+    piedAvant: 2.0, piedArriere: 1.5,   // m/s : ↓ redescend dans la pente, ↑ remonte vers la crête
+    // v2-62 (Sam, 22.12.2026 : « La sentir plus fort ») : la pente s'ajoute à tes pieds. Descendre fait nettement accélérer, monter
+    // ralentit, surtout au milieu de la face, là où elle est la plus raide. [en descendant, en montant], 0 = v2-59.
+    pente: [2.6, 1],
+    hauteurMin: 0.14,         // m : sur la vague, ↓ ne pose pas la planche sur l'eau
     pousse: 0.9,              // m/s gagnés à chaque coup de pompe sur la vague
     molle: 1.6,               // m/s de recul en plus là où il n'y a pas de vague (milieu, bords) : à traverser vite
     reculSaut: 0.35,          // m/s de recul en l'air
-    bas: 4.6,                 // m devant la crête au plus : tout en bas, la vague ne pousse plus
+    fond: 2.4,                // à l'approche du bas, la vitesse gagnée s'éteint : plus grand = plus tard et plus sec
+    bas: 5.2,                 // m devant la crête au plus : tout en bas, la vague ne pousse plus
     glisse: 3.4,              // m/s au plus sur le côté avec ← →
     bord: 10.5,               // m du milieu au plus
     // Saut : plus haut depuis la crête (un peu exagéré, choix 4A de Sam). Hors de la vague : saut à plat, sans points.
@@ -678,6 +692,9 @@ const CONFIG = {
     // Une figure lancée trop tard n'est pas finie en touchant l'eau : chute. tolerance : part de temps manquant pardonnée.
     tolerance: { decouverte: 0.45, normal: 0.25, pratiquant: 0.08 },
     retourTuto: 2,            // s : dans le tuto seulement, on te remet sur la vague ratée ou perdue, pour pouvoir apprendre
+    // v2-62 (Sam : « Si jamais j'ai loupé la troisième vague, mon foil s'arrête et je tombe à l'eau ») : m/s² de frein, puis chute
+    // sous « chute » (m/s) ; la partie s'arrête « fin » secondes après.
+    derniere: { frein: 3.2, chute: 2.4, fin: 2 },
     recommencer: 1.2,         // s après la dernière vague : Entrée relance aussitôt une partie
     // v2-59 (Sam : « l'image doit rester sur mon personnage ») : la caméra vise toujours ton coureur, d'un peu à l'extérieur
     // (cote : m) pour garder le bateau et les autres dans l'image. saut : m de recul et de hauteur en plus par m de saut.
@@ -5636,7 +5653,7 @@ function freeStartBoat() {
   const a = F.cap * DEG, ux = Math.cos(a), uz = Math.sin(a), V = wakeShape.V;
   const z0 = (laneBoardZ(2, -1) + laneBoardZ(3, -1)) / 2;      // entre les 3 coureurs de gauche et les 2 de droite
   Object.assign(W, { ux, uz, nx: uz, nz: -ux, qx: F.debut, qz: z0 + Math.tan(a) * (F.debut - 16), on: 0, aStart: -45 });
-  W.t0 = race.goTime + F.approche / V;
+  W.t0 = race.goTime + F.approche / V + F.attente[levelKey];
   const p = { modele: 'ski', taille: 1.3 }, bt = boatFor(0, p);
   race.boat.slots[0] = { p, fade: 0, out: false, aEnd: S.tuto ? 1900 : V * (F.duree + 12), approche: F.approche, bt, libre: true };
   showBoat(bt, true); setBoatOpacity(bt, 0);
@@ -5670,15 +5687,22 @@ function freeRide(dt) {
   const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z), V = wakeShape.V;
   if (!P || S.over) { S.ride = false; return; }
   const rel = wrapAngle(rider.heading - P.cap), air = rider.jumpY > 0, lat = Math.abs(P.lat), small = Math.pow(F.vague.resserre, S.n);
+  // Dernière vague passée : le foil s'arrête et on tombe à l'eau. La partie s'arrête ensuite (freeUpdate).
+  if (S.gone && !S.tuto) {
+    if (!air && (rider.speed -= F.derniere.frein * dt) < F.derniere.chute) { rider.protect = 0; fall('Plus de vague : le foil s\'arrête', 'coule'); }
+    return;
+  }
   let d = crestOf(P.lat, S.n) - P.xb;                          // m devant la crête (négatif : elle est passée)
   if (!S.ride) {
-    if (S.n >= F.vagues || P.ab < 0) return;
+    if (S.n >= F.vagues || P.ab - P.xb < F.debutVague) return;
     if (d < -0.3 && !air) { freeLost(); return; }
     // La vague perdue est passée : même en pompant très fort, on ne remonte pas dessus.
     if (S.n && !air && crestOf(P.lat, S.n - 1) - P.xb > -0.6) rider.speed = Math.min(rider.speed, V * 0.96);
+    // Loin devant la vague, on va un peu moins vite qu'elle : sinon, en pompant bien, on la fuit et elle n'arrive jamais.
+    if (d > F.face * small && d < 30 && !air) rider.speed = Math.min(rider.speed, V * F.devant);
     S.ride = !air && race.boat.slots[S.slot].wave > 0.6 && d < F.face * small && lat > F.lateral[0] && lat < F.lateral[1]
       && Math.abs(rel) < F.angle * DEG && rider.speed >= F.prise[levelKey] * (S.n ? F.priseSuivantes : 1) * V
-      && rider.lastPumpTime > Math.max(S.lostAt, simTime - F.coup);   // un coup de pompe au bon moment, aussi après une vague perdue
+      && rider.lastPumpTime > Math.max(S.lostAt, simTime - (S.n ? F.coupSuivantes : F.coup));   // un coup de pompe au bon moment, aussi après une vague perdue
     if (!S.ride) return;
     freeCaught();
   }
@@ -5691,15 +5715,20 @@ function freeRide(dt) {
   S.push *= Math.exp(-dt / 0.7);
   let ahead = -F.reculSaut;
   if (!air) {
-    ahead = S.push - F.recule[levelKey] * (1 + 0.4 * S.n) - F.molle * (1 - Math.min(1, wakeSide(F.vague, lat) * 1.5)) + (H.has('ArrowDown') ? F.piedAvant : 0) - (H.has('ArrowUp') ? F.piedArriere : 0);
-    ahead = Math.min(ahead, (F.bas * small - d) * 1.6);
+    // Pente sous la planche (0 = plat, 1 = au plus raide) : le poids tire vers le bas, contre toi en montant.
+    const steep = THREE.MathUtils.clamp(wakeProfile(F.vague, -d / small).d / 0.32, 0, 1) * wakeSide(F.vague, lat) * Math.pow(F.vague.suite, S.n / 2);
+    const down = F.piedAvant * (1 + F.pente[0] * steep), up = F.piedArriere * (1 + F.pente[1] * steep);
+    ahead = S.push - F.recule[levelKey] * (1 + 0.4 * S.n) - F.molle * (1 - Math.min(1, wakeSide(F.vague, lat) * 1.5)) + (H.has('ArrowDown') ? down : 0) - (H.has('ArrowUp') ? up : 0);
+    ahead = Math.min(ahead, (F.bas * small - d) * F.fond);
   }
   S.aheadV = (S.aheadV || 0) + (ahead - (S.aheadV || 0)) * Math.min(1, dt * 4);
   // Le V de la vague recule quand on s'éloigne du milieu : on reste à la même place sur sa pente en glissant de côté.
   const al = V + S.aheadV - F.vague.ouverture * S.sideV * Math.sign(P.lat), want = P.cap + Math.atan2(S.sideV, al);
   rider.heading += wrapAngle(want - rider.heading) * Math.min(1, dt * 9);
-  S.v += (Math.hypot(al, S.sideV) - S.v) * Math.min(1, dt * 4.5);
+  const grip = THREE.MathUtils.lerp(2.2, 4.5, Math.min(1, simTime - (S.flash || 0)));   // la première seconde, elle t'emporte en douceur
+  S.v += (Math.hypot(al, S.sideV) - S.v) * Math.min(1, dt * grip);
   rider.speed = S.v;                                           // sur la vague, c'est elle qui donne la vitesse
+  rider.height = Math.max(rider.height, F.hauteurMin);
   S.d = d;
 }
 // Une vague de moins : elle est passée sans te prendre, ou elle t'a lâché.
@@ -5748,7 +5777,7 @@ function freeBoat(dt) {
   if (S.ride && rider.state !== 'vol') S.ride = false;
   const P = boatSpot(rider.x, rider.z), wet = !['ponton', 'course', 'saut'].includes(rider.state);
   if (S.ride) { S.waveTime = simTime; S.lost = 0; if (P) S.side = P.lat; }
-  else if (P && !S.over && P.ab > 0) {
+  else if (P && !S.over && P.ab - P.xb > F.debutVague) {
     // Tombé, ou encore sur le ponton : les vagues passent quand même.
     if (rider.state !== 'vol') while (S.n < F.vagues && P.xb > crestOf(P.lat, S.n) + 0.3) freeLost();
     if (S.tuto && wet) { S.lost = S.n > 0 || rider.state !== 'vol' ? S.lost + dt : 0; if (S.lost > F.retourTuto) freeBack(); }
@@ -5756,7 +5785,7 @@ function freeBoat(dt) {
   // Zone à viser sur la vague, tant qu'elle ne t'a pas pris ; puis la lumière reste sous toi.
   const ease = (v, to, k) => v + (to - v) * Math.min(1, dt * k), sg = P ? (-P.W.uz * P.W.nx + P.W.ux * P.W.nz) : 1;
   if (P) S.glowLat = P.lat * sg;
-  S.glowZone = ease(S.glowZone, P && !S.ride && !S.n && !S.over && wet && P.ab > 0 ? 1 : 0, 3);
+  S.glowZone = ease(S.glowZone, P && !S.ride && !S.n && !S.over && wet && P.ab - P.xb > F.debutVague ? 1 : 0, 3);
   S.glowRide = ease(S.glowRide, S.ride && !S.n && rider.jumpY === 0 ? (simTime - (S.flash || -9) < 0.8 ? 1.6 : 0.55) : 0, 4);
 }
 
@@ -5766,6 +5795,7 @@ function freeOpponent(o, dt) {
   const F = CONFIG.freestyle, S = race.free, A = F.adversaires[o.i ?? opponents.indexOf(o)], g = CONFIG.glisse;
   if (!o.fs) o.fs = { points: 0, score: newFigureScore(), next: 0, side: A.cote, fail: false, vs: 0, va: 0, n: Math.random() < A.loupe ? 1 : 0, out: false };   // n : sa vague ; out : il l'a perdue
   const f = o.fs;
+  if (o.state === 'ponton' && simTime >= race.goTime && simTime < race.goTime + F.attente[levelKey]) return;   // v2-62 : ils attendent le bateau, sinon il arrive sur eux
   if (['ponton', 'course', 'saut', 'arrive'].includes(o.state)) { aiUpdate(o, dt, 0); return; }
   o.stateTime += dt; o.pumpAnim += dt;
   o.waterY = waterHeight(o.x, o.z, simTime);
@@ -5861,9 +5891,11 @@ function freeUpdate(dt) {
   if (S.tuto) { tutoUpdate(dt); if (race && race.free === S) freeHud(t); return; }
   if (!toastUntil && !S.over) for (const h of FREE_HINTS) if (!S.hints[h.id] && h.quand(S)) { S.hints[h.id] = true; toast(keysIn(h.texte), 4.5); break; }
   // Fin : à 1 minute, tout s'arrête. Une figure commencée avant la fin du temps compte encore.
-  if (!S.over && t >= F.duree && !(rider.state === 'vol' && rider.jumpY > 0)) {
+  // v2-62 : plus de vague, et tombé à l'eau (ou resté au ponton) : la partie s'arrête là.
+  if (S.gone && !S.out && rider.state !== 'vol') S.out = simTime;
+  if (!S.over && (t >= F.duree || (S.out && simTime - S.out > F.derniere.fin)) && !(rider.state === 'vol' && rider.jumpY > 0)) {
     S.over = true; S.ride = false;
-    race.finished = true; race.finishTime = F.duree; race.endAt = simTime + F.fin;
+    race.finished = true; race.finishTime = Math.min(t, F.duree); race.endAt = simTime + F.fin;
     S.ranking = freeRanking(); S.place = S.ranking.findIndex(q => q.joueur) + 1;
     freeSaveRecord();
     const old = S.old;
@@ -5990,7 +6022,7 @@ function freeSheet() {
     line('salto', `${j}, puis ${keyName('arriere')}`),
     line('rodeo', `${j}, puis ${keyName('avant')}`),
     ['Bonus', 'Change de figure à chaque saut.'],
-    ['La vague', `Elle peut te lâcher : ${keyName('avant')} ou pompe pour rester dessus. Perdue, elle ne revient pas.`],
+    ['Les vagues', `Trois chances, de la plus grosse à la plus petite. ${keyName('avant')} ou pompe pour rester dessus. La troisième perdue, tu tombes à l'eau.`],
     ['Météo', `${W.nom}${lightText(key)}`],
   ]);
 }
