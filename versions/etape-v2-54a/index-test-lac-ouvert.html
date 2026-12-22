@@ -83,6 +83,10 @@
              letter-spacing: 1px; opacity: 0; transition: opacity .25s; }
   #message small { display: block; font-size: 20px; font-weight: 600; margin-top: 4px; }
   #message.visible { opacity: 1; }
+  /* v2-54a : points d'une figure, à gauche du coureur pour ne pas le cacher ; les conseils se taisent pendant le saut */
+  #message.figure { left: 5%; transform: none; text-align: left; font-size: 34px; max-width: 30%; }
+  #message.figure small { font-size: 17px; color: #ffe27a; }
+  #astuce.visible.en-l-air { opacity: 0; transition: none; }
   #vague { top: 24%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #bff9ff; opacity: 0; transition: opacity .3s; }
   #vague.visible { opacity: 1; }
   /* v2-03 : mot « Aspiration », au-dessus de la vitesse */
@@ -130,6 +134,8 @@
   #course-hud #chrono { font-size: 26px; font-variant-numeric: tabular-nums; min-width: 120px; }
   #course-hud #vies-txt { color: #ff8a8a; letter-spacing: 2px; }
   #course-hud #place-txt:empty { display: none; }
+  #course-hud.libre #vies-txt { color: #ffe27a; letter-spacing: 0; }   /* v2-54a : enchaînement de figures */
+  #course-hud.libre #vies-txt:empty { display: none; }
   #cible { margin: 8px auto 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; }
   #fleche { width: 46px; height: 46px; will-change: transform; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
   #astuce { top: 136px; left: 50%; transform: translateX(-50%); max-width: 640px; text-align: center; font-size: 20px; font-weight: 700;
@@ -4960,7 +4966,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-53 Planche après Rejouer – 22.12.2026',
+  version: 'V2-54a Freestyle derrière le bateau – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5034,6 +5040,57 @@ const CONFIG = {
   //   pause : s sans touche entre deux étapes · fin : s après le saut, avant le retour à l'accueil
   //   cameraCote : caméra de côté (touche C) pendant la démo : on voit le pumper en grand, ses gestes et la planche qui monte ou descend
   demo: { actif: true, course: 'course1', meteo: 'calme', aile: 'course', niveau: 'normal', salves: 4, tenue: 1.4, tenueVirage: 0.7, pause: 0.6, fin: 1.5, cameraCote: true },
+
+  // v2-54a (Sam et Maël, 22.12.2026) : mode freestyle derrière le bateau, au lac (plan/PLAN-FREESTYLE-BATEAU.md). Le but : le
+  // plus de points en 2 minutes. Le bateau fait des passages en ligne droite, comme dans les vraies compétitions (règlement
+  // SFT Wake Foil 2026 : 2 passages jugés au moins, 200 à 300 m, 45 à 60 s chacun). On attrape sa vague, elle porte sans
+  // pomper, et on fait des figures. Une chute fait perdre la figure et du temps, jamais de vie.
+  freestyle: {
+    actif: true,
+    parcours: 'freeLac',      // le lieu (CONFIG.parcours) : le lac d'abord
+    duree: 120,               // s
+    // Bateau. En course il va à 28,5 km/h et finit par te lâcher ; ici sa vague va moins vite que la vitesse max sur une
+    // vague de toutes les ailes (25,3 km/h pour la plus lente) : elle porte pendant tout le passage.
+    vitesseBateau: 24.5,      // km/h
+    hauteur: 0.9, vagues: 6,  // m : demi-hauteur des vagues ; nombre de vagues derrière le bateau
+    ecart: 6,                 // m : le bateau passe à côté de toi, à cette distance
+    avance: 18,               // m : il arrive devant toi à cette distance
+    approche: 45,             // m : il arrive du large sur cette distance
+    passage: 306,             // m : longueur d'un passage (45 s)
+    passageMini: 110,         // m : pas de passage plus court (bord de la zone)
+    est: [385, -70], ouest: [55, -85],   // m : les deux bouts de la zone, le bateau va de l'un à l'autre
+    attenteDemiTour: 10,      // s au plus pour te retourner avant que le bateau revienne
+    perdue: 7,                // s sans la vague : le bateau repasse
+    // La vague te prend dès que tu vas assez vite près d'elle, dans son sens ; puis elle te porte jusqu'à la fin du passage.
+    // ↑ (pied arrière) te fait remonter vers la crête, ↓ (pied avant) redescendre ; sans rien toucher, tu restes au milieu.
+    prise: { decouverte: 0.68, normal: 0.78, pratiquant: 0.88 },   // part de la vitesse du bateau à atteindre pour être pris (≈ 17, 19 et 22 km/h)
+    angle: 40,                // ° : au-delà, tu quittes la vague
+    placement: 1.4,           // m/s au plus pour changer de place sur la vague
+    alignement: { decouverte: 1.2, normal: 0.8, pratiquant: 0 },   // aide : sans toucher ← →, la planche suit la route du bateau (1/s)
+    // Saut : à plat comme en course (1 m) ; depuis la crête de la vague, bien plus haut (un peu exagéré, choix 4A de Sam).
+    sautPlat: 1.0, sautCrete: 2.2,   // m
+    perteSaut: 0.04,          // part de la vitesse perdue à chaque saut (0,12 en course) : on retombe sur la même vague
+    delaiSaut: 2.2,           // s entre deux sauts
+    // Une figure lancée trop tard n'est pas finie en touchant l'eau : chute. tolerance : part de temps manquant pardonnée.
+    tolerance: { decouverte: 0.45, normal: 0.38, pratiquant: 0.12 },
+    camera: { recul: 0.6, reculSaut: 0.7, monteeSaut: 0.35, regardSaut: 0.75 },   // recul en m ; les autres : m par mètre de saut
+    pivot: 0.55,              // m au-dessus de la planche : le salto tourne autour du bassin
+    sangles: { rayon: 0.062, epaisseur: 0.012, largeur: 0.05, couleur: '#15181c' },   // sangles aux pieds, comme en compétition « straps »
+  },
+  // v2-54a : les figures et les points, communs aux modes freestyle. Les vrais juges ne donnent pas de points fixes par figure
+  // (SFT) : ces points sont un choix de jeu. touche : flèche à appuyer EN L'AIR ('' = saut seul). duree : s pour la finir.
+  figures: [
+    { id: 'grab', nom: 'Saut grab', touche: '', points: 150, duree: 0 },
+    { id: '360g', nom: '360 à gauche', touche: 'ArrowLeft', points: 300, duree: 0.72, tour: 1 },
+    { id: '360d', nom: '360 à droite', touche: 'ArrowRight', points: 300, duree: 0.72, tour: -1 },
+    { id: 'salto', nom: 'Salto arrière', touche: 'ArrowUp', points: 500, duree: 1.0, salto: 1 },
+  ],
+  figuresScore: {
+    repetition: [1, 0.5, 0.25],                  // la même figure refaite dans le même passage rapporte moins
+    enchainement: { delai: 6, pas: 0.2, max: 2 },   // figure différente dans les 6 s : × 1,2 puis × 1,4… jusqu'à × 2
+    hauteur: { bas: 0.8, haut: 1.3 },            // selon la hauteur du saut (à plat → crête)
+    arrondi: 10,
+  },
   // v2-40 (Sam, 10.12.2026 : « améliore le graphisme… des bateaux, pour qu'il soit plus joli ») : formes plus douces, sans objet en plus.
   //   formes : arrondir les banquettes, coussins, consoles et toits (false = boîtes à angles vifs d'avant) ; arrondi : part de la plus petite mesure
   //   passagers : buste avec épaules et cou, tête un peu ovale, au lieu d'une gélule
@@ -5203,7 +5260,7 @@ const CONFIG = {
     actif: true,
     // v2-45b (D5) : 6 météos toutes différentes. Lac 1 calme (eau miroir du matin), lac 2 vent sur le lac, Annecy 1 clapot,
     // Annecy 2 brise du soir, Bora Bora 1 houle, Bora Bora 2 grosse houle (la finale, avec les vagues à mousse de la passe).
-    parCourse: { entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { freeLac: 'calme', entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     // v2-12 (R13, Q8) : en course libre, météo tirée au hasard. v2-50 (Sam, 22.12.2026, choix A) : dans les 3 lieux et à chaque
     // départ, « Rejouer » compris, jamais deux fois la même de suite. L'entraînement reste calme (on y apprend à pomper).
     // auHasard : les météos possibles dans chaque lieu (pas de houle de large sur un lac, pas de clapot de port au lagon).
@@ -5876,6 +5933,9 @@ const CONFIG = {
   // Obstacles : [tronçon, position sur le tronçon de 0 à 1, décalage sur le côté en m (noix) ou demi-trajet en m (tortues, raies)].
   // Tronçon 0 = départ → bouée 1, … , tronçon 6 = bouée 6 → arrivée.
   parcours: {
+    // v2-54a : mode freestyle (CONFIG.freestyle). Pas de bouées ni d'arrivée : « arrivee » donne seulement la direction de départ.
+    freeLac: { nom: 'Freestyle', lieu: 'lac', freestyle: true, adversaires: false, viesIllimitees: true, mousse: false,
+      bouees: [], arrivee: [385, -70], noix: [], tortues: [], raies: [] },
     entrainement: {
       nom: 'Entraînement', adversaires: false, viesIllimitees: true,
       lieu: 'lac', mousse: false,   // v2-22d (Sam, 09.12.2026) : l'entraînement se fait au lac de montagne (1re étape)
@@ -6673,10 +6733,12 @@ function serieFactor(w, x, z, t) {
 
 // v2-07 : météo de la course. Change la hauteur de la houle (vol et dessin), les rides, les moutons et le vent (dessin).
 // v2-12 (R13) : en course libre (libre = vrai), la météo est celle tirée au hasard (game.meteoLibre).
+// v2-54a : eau toujours calme à l'entraînement et en freestyle (la vague du bateau se voit bien) ; la lumière, elle, change.
+const calmKey = (key) => key === 'entrainement' || !!CONFIG.parcours[key].freestyle;
 function weatherId(key, libre = !game.champ) {
   const M = CONFIG.meteo;
   if (!M.actif) return 'houle';
-  if (libre && M.libreAuHasard && key !== 'entrainement' && game.meteoLibre[key]) return game.meteoLibre[key];
+  if (libre && M.libreAuHasard && !calmKey(key) && game.meteoLibre[key]) return game.meteoLibre[key];
   return M.parCourse[key] || 'houle';
 }
 function weatherOf(key, libre = !game.champ) {
@@ -6688,11 +6750,11 @@ function weatherOf(key, libre = !game.champ) {
 function drawFreeConditions(key) {
   const M = CONFIG.meteo, L = CONFIG.lumiere, lieu = CONFIG.parcours[key].lieu || 'lagon';
   const pick = (list, last) => { const l = list.filter(id => id !== last); return l[Math.floor(Math.random() * l.length)]; };
-  if (M.actif && M.libreAuHasard && key !== 'entrainement') game.meteoLibre[key] = pick(M.auHasard[lieu], game.meteoLibre[key]);
+  if (M.actif && M.libreAuHasard && !calmKey(key)) game.meteoLibre[key] = pick(M.auHasard[lieu], game.meteoLibre[key]);
   if (L.actif && L.libreAuHasard) game.lumiereLibre[key] = pick(L.auHasard[lieu], game.lumiereLibre[key]);
 }
 // En arrivant sur l'écran de la course libre : toutes les courses, pour montrer avant le départ ce qui sera joué.
-function drawAllConditions() { for (const k of TOUTES) drawFreeConditions(k); }
+function drawAllConditions() { for (const k of TOUTES) drawFreeConditions(k); if (CONFIG.freestyle.actif) drawFreeConditions(CONFIG.freestyle.parcours); }
 // « Rejouer » et « Recommencer » : nouvelles conditions en course libre, les mêmes en carrière.
 function replayRace(key) {
   if (!game.champ) drawFreeConditions(key);
@@ -7119,6 +7181,7 @@ function legStrength() {
 function jump() {
   const g = CONFIG.glisse;
   if (rider.state !== 'vol' || rider.jumpY > 0 || rider.jumpCooldown > 0) return;
+  if (race && race.free) { freeJump(); return; }   // v2-54a
   rider.jumpVel = Math.sqrt(2 * GRAVITY * g.hauteurSaut);
   rider.jumpY = 0.001;
   rider.speed *= 1 - g.perteSaut;
@@ -7257,7 +7320,10 @@ function updateRider(dt) {
   }
 
   // Virages : ← → (D10 : un virage serré coûte un peu de vitesse).
-  const input = (keyboard.held.has('ArrowRight') ? 1 : 0) - (keyboard.held.has('ArrowLeft') ? 1 : 0);
+  const speedBefore = rider.speed;
+  const free = race && race.free;   // v2-54a : en l'air, les flèches choisissent la figure, elles ne tournent pas
+  const input = free && rider.jumpY > 0 ? 0 : (keyboard.held.has('ArrowRight') ? 1 : 0) - (keyboard.held.has('ArrowLeft') ? 1 : 0);
+  if (free && input === 0) freeAlign(dt);
   rider.turn += (input - rider.turn) * Math.min(1, dt * g.reactiviteVirage);
   const grip = 0.45 + 0.55 * Math.min(1, rider.speed / (g.vitesseVol * KMH));
   // v2-05 : virage serré (← ou → avec ↑). rider.tight passe de 0 à 1 en douceur.
@@ -7285,6 +7351,7 @@ function updateRider(dt) {
   const s = rider.slopeAhead;
   rider.onWave = s < -g.penteVague && rider.jumpY === 0;
   { const wg = { sx: 0, sz: 0 }; wakeAt(rider.x, rider.z, simTime, wg); rider.onWake = rider.onWave && wg.sx * fx + wg.sz * fz < -g.penteVague * 0.5;   // 1k
+    if (free && free.ride && rider.jumpY === 0) rider.onWave = rider.onWake = true;   // v2-54a : même sur la crête
     rider.wakeSpeed = Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH * wakeBoost()); }   // 1s ; v2-45c : selon la taille
   // 1l : vague à mousse. Dans sa zone, à peu près dans son sens : si tu vas assez vite, elle te prend et te porte à sa vitesse
   // (jusqu'à « portee » secondes) ; sinon, le message dit de pomper pour l'attraper.
@@ -7313,7 +7380,7 @@ function updateRider(dt) {
     if (!rider.bigWave && was) rider.waveLeft = simTime;
     if (!rider.bigWave && simTime - rider.waveLeft > HP.enchainement) rider.waveChain = 0; }
   rider.resting = rider.onWave && simTime - rider.lastPumpTime > (rider.bigWave ? HP.repos : g.reposAvantRecharge);
-  if (rider.resting) rider.energy = Math.min(1, rider.energy + g.rechargeVague * (rider.foamCaught ? 1 : Math.min(1, -s / 0.04)) * dt);
+  if (rider.resting) rider.energy = Math.min(1, rider.energy + g.rechargeVague * (rider.foamCaught || (free && free.ride) ? 1 : Math.min(1, -s / 0.04)) * dt);
 
   if (rider.jumpY > 0) {
     // En l'air : saut simple, la hauteur de vol ne change pas.
@@ -7321,6 +7388,7 @@ function updateRider(dt) {
     rider.jumpVel -= GRAVITY * dt;
     if (rider.jumpY <= 0) {
       rider.jumpY = 0; rider.jumpVel = 0;
+      if (free && !freeLand()) return;   // v2-54a : figure pas finie = chute
       particles.splash(boardWorldPos(0), 30, 0.6);
       splashSound(0.8); foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeSaut);   // v2-04
     }
@@ -7339,6 +7407,8 @@ function updateRider(dt) {
 
     if (rider.protect > 0) rider.height = THREE.MathUtils.clamp(rider.height, g.hauteurTouche + 0.02, g.hauteurHaute - 0.02);
 
+    // v2-54a : sur la vague du bateau, ↑ sert à remonter vers la crête : l'aile ne sort pas de l'eau.
+    if (free && free.ride) rider.height = Math.min(rider.height, g.hauteurHaute);
     // Trop haut : l'aile sort de l'eau.
     if (rider.height > g.hauteurAileSort) { fall("L'aile est sortie de l'eau"); return; }
 
@@ -7366,6 +7436,7 @@ function updateRider(dt) {
   rider.speed = THREE.MathUtils.clamp(rider.speed, 0, Math.max(max, Math.min(rider.speed, Math.max(waveMax, g.vitesseMaxVague * KMH))));
   if (rider.speed > max) rider.speed -= (rider.speed - max) * Math.min(1, dt * 1.5);
 
+  if (free) freeRide(speedBefore, dt);   // v2-54a : portée par la vague du bateau
   rider.x += fx * rider.speed * dt;
   rider.z += fz * rider.speed * dt;
 
@@ -8218,11 +8289,13 @@ function startRace(key, opts = {}) {
     finished: false, finishTime: 0, lost: false, endAt: 0, lastCount: 99, blockShown: -1, playerProgress: 0,
     hints: {}, results: null, newRecord: false, medal: '', newMedal: false, unlock: '', obstacles: [], rankNext: 0, place: 1,
     champ: !!game.champ && champDef().courses.includes(key), champGain: 0 };   // v2-11 : course du championnat ?
+  race.free = crs.def.freestyle ? freeState() : null;   // v2-54a
+  showStraps(!!race.free);
   applyWeather(key);   // v2-07
   applyLight(lightOf(key));   // v2-16 : coucher de soleil en course 3
   applyPlace(crs.def.lieu || 'lagon');   // v2-21 : lagon ou lac
   if (showcase) showcase.visible = false;   // v2-08 : la vitrine des ailes reste au menu
-  placeCourseObjects();
+  if (race.free) hideCourseObjects(); else placeCourseObjects();   // v2-54a : ni bouées, ni arrivée, ni obstacles
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
   race.boat = { plan: ((CONFIG.bateau.actif && CONFIG.bateau.passages[key]) || []).map(p => ({ ...p,
     pc: p.longe !== undefined ? (p.longe ? crs.cum[p.longe - 1] : 0) + p.debut * crs.legs[p.longe].len : courseProgressAt(crs, p.cible[0], p.cible[1]),
@@ -8457,6 +8530,7 @@ function replayEnd() {
 function endRace() {
   if (hud.tele) hud.tele.hidden = true;   // v2-19
   race = null;
+  showStraps(false);   // v2-54a
   stopBoat();
   foamWaves.list = [];
   hideCourseObjects();
@@ -8665,6 +8739,7 @@ function updateRace(dt) {
       if (fs.length) toast(`Faux départ : ${fs.map(o => o.def.nom).join(', ')} (2 s de pénalité)`, 3);
     }
   }
+  if (race.free) { freeUpdate(dt); return; }   // v2-54a
   // Joueur : bouées et arrivée.
   if (!game.demo && !['ponton', 'course', 'saut'].includes(rider.state) && !race.finished && !race.lost) {   // v2-41c : pas de bouées dans la démo
     const ev = trackRacer(race.tracker, rider.x, rider.z);
@@ -9547,8 +9622,11 @@ function updateOneBoat(i, c, dt) {
   const B = CONFIG.bateau, R = race.boat, W = wakes[i], S = wakeShape, bt = c.bt;
   const ab = S.V * (simTime - W.t0);
   if (ab > c.aEnd) c.out = true;
-  c.fade = THREE.MathUtils.clamp(c.fade + (c.out ? -dt / 3 : dt / 1.5), 0, 1);
-  W.on = c.fade;
+  // v2-54a : en freestyle, à la fin d'un passage, la vague s'efface mais le bateau continue tout droit, puis disparaît au loin.
+  if (c.libre && c.out) c.outTime = (c.outTime || 0) + dt;
+  c.fade = THREE.MathUtils.clamp(c.fade + (c.out && !(c.libre && c.outTime < 9) ? -dt / 3 : dt / 1.5), 0, 1);
+  if (c.libre) c.wave = THREE.MathUtils.clamp((c.wave || 0) + (c.out ? -dt / 3 : dt / 1.5), 0, 1);
+  W.on = c.libre ? c.wave : c.fade;
   if (c.out && c.fade <= 0) { c.p.done = true; R.slots[i] = null; W.on = 0; showBoat(bt, false); return; }
   setBoatOpacity(bt, c.fade);
   // Position et assiette : nez levé (le bateau déjauge), il suit la houle.
@@ -9558,7 +9636,7 @@ function updateOneBoat(i, c, dt) {
   const roll = -Math.atan(s.sx * bnx + s.sz * bnz) * 0.4;
   bt.group.position.set(bx, waterHeight(bx, bz, simTime) - 0.2, bz);
   bt.group.rotation.set(roll, -h, pitch, 'YXZ');
-  if (bt.skier) skierUpdate(bt, W, c, ab, i);   // v2-21b : le wakeboarder et sa corde
+  if (bt.skier && !c.libre) skierUpdate(bt, W, c, ab, i);   // v2-21b : le wakeboarder et sa corde
   // Gerbes d'étrave (seulement si la caméra est assez près pour les voir).
   const dc = Math.hypot(camera.position.x - bx, camera.position.z - bz);
   if (dc < 220 && c.fade > 0.5) {
@@ -9576,7 +9654,7 @@ function updateOneBoat(i, c, dt) {
   const tl = c.p.taille || 1, BL = bt.longueur || B.longueur, BW = bt.largeur || B.largeur;
   const hit = (x, z) => { const rx = x - bx, rz = z - bz; return Math.abs(rx * bp.dx + rz * bp.dz) < BL * tl / 2 + 0.6 && Math.abs(rx * bnx + rz * bnz) < BW * tl / 2 + 0.4; };
   // v2-21b : le wakeboarder aussi (cercle de 1,2 m).
-  const hitSk = (x, z) => bt.skier && Math.hypot(x - bt.skier.position.x, z - bt.skier.position.z) < 1.2;
+  const hitSk = (x, z) => bt.skier && !c.libre && Math.hypot(x - bt.skier.position.x, z - bt.skier.position.z) < 1.2;
   if (rider.state === 'vol' && !race.finished && hit(rider.x, rider.z)) fall('Tu as touché le bateau');
   else if (rider.state === 'vol' && !race.finished && hitSk(rider.x, rider.z)) fall('Tu as touché le wakeboarder');
   for (const o of opponents) if (o.active && o.state === 'vol' && (hit(o.x, o.z) || hitSk(o.x, o.z))) { o.state = 'chute'; o.stateTime = 0; o.jumpY = 0; }
@@ -9655,9 +9733,275 @@ function separateRacers(dt) {
   }
 }
 
+/* ---------- v2-54a : mode freestyle derrière le bateau (CONFIG.freestyle, CONFIG.figures, CONFIG.figuresScore) ----------
+   Le bateau fait des passages d'un bout à l'autre de la zone. Chaque passage est tracé d'après la place du joueur : si on
+   perd la vague ou si on tombe, le bateau repasse. Le calcul des points (figurePoints) servira aussi aux autres modes à figures. */
+const freeMode = () => CONFIG.freestyle.actif && !game.champ && game.mode === 'freestyle';
+const chosenKey = () => freeMode() ? CONFIG.freestyle.parcours : game.courseChoisie;
+function freeState() {
+  return { points: 0, passes: 0, slot: -1, target: null, waitFrom: -1, lost: 0, caught: false, jump: null,
+    ride: false, score: newFigureScore(), list: [], best: null, bestChain: 1, hints: {}, msgUntil: 0, over: false, record: false };
+}
+
+// ----- Points (communs aux modes à figures) -----
+function newFigureScore() { return { counts: {}, lastId: '', lastTime: -99, chain: 0 }; }
+// Points d'une figure réussie. high : 0 (saut à plat) à 1 (saut depuis la crête). S garde ce qui a déjà été fait.
+function figurePoints(S, def, high, t) {
+  const C = CONFIG.figuresScore, E = C.enchainement, done = S.counts[def.id] || 0;
+  S.chain = def.id !== S.lastId && t - S.lastTime <= E.delai ? S.chain + 1 : 0;
+  S.counts[def.id] = done + 1; S.lastId = def.id; S.lastTime = t;
+  const rep = C.repetition[Math.min(done, C.repetition.length - 1)], chain = Math.min(E.max, 1 + E.pas * S.chain);
+  const raw = def.points * rep * chain * THREE.MathUtils.lerp(C.hauteur.bas, C.hauteur.haut, high);
+  return { points: Math.round(raw / C.arrondi) * C.arrondi, rep, chain };
+}
+
+// ----- Sauts et figures -----
+// Place sur la vague du bateau : 0 (à plat ou dans le creux) à 1 (sur la crête).
+function crestLevel() {
+  return THREE.MathUtils.smoothstep(wakeAt(rider.x, rider.z, simTime) / Math.max(0.1, wakeShape.H), 0, 0.75);
+}
+function freeJump() {
+  const F = CONFIG.freestyle, S = race.free;
+  const high = crestLevel(), h = THREE.MathUtils.lerp(F.sautPlat, F.sautCrete, high);
+  S.jump = { high, wave: simTime - (S.waveTime ?? -99) < 0.6 };
+  rider.trick = null;
+  rider.jumpVel = Math.sqrt(2 * GRAVITY * h);
+  rider.jumpY = 0.001;
+  rider.speed *= 1 - F.perteSaut;
+  rider.jumpCooldown = F.delaiSaut;
+}
+// Une flèche en l'air : la figure part tout de suite. Si le temps qui reste est un peu court, elle tourne plus vite.
+function freeTrick(code) {
+  const def = CONFIG.figures.find(f => f.touche === code);
+  if (!def || rider.trick || rider.state !== 'vol') return;
+  const left = (rider.jumpVel + Math.sqrt(rider.jumpVel * rider.jumpVel + 2 * GRAVITY * rider.jumpY)) / GRAVITY;   // s avant l'eau
+  const ok = left >= def.duree * (1 - CONFIG.freestyle.tolerance[levelKey]);
+  rider.trick = { def, t0: simTime, duree: ok ? Math.min(def.duree, left * 0.96) : def.duree, ok };
+}
+// Retour sur l'eau. Renvoie faux si la figure n'était pas finie : chute.
+function freeLand() {
+  const S = race.free, T = rider.trick, J = S.jump || { high: 0, wave: false };
+  rider.trick = null; S.jump = null;
+  if (T && !T.ok) {
+    S.score.chain = 0; S.score.lastTime = -99;
+    rider.protect = 0;
+    fall(`${T.def.nom} : lancé trop tard${T.def.salto ? ', ou pas depuis la crête' : ''}`);
+    return false;
+  }
+  if (S.over) return true;
+  if (!J.wave) { toast('Saute quand tu es sur la vague du bateau : sinon, pas de points', 2.5); return true; }
+  const def = T ? T.def : CONFIG.figures.find(f => f.touche === ''), R = figurePoints(S.score, def, J.high, simTime);
+  S.points += R.points;
+  S.list.push({ id: def.id, points: R.points });
+  S.bestChain = Math.max(S.bestChain, R.chain);
+  if (!S.best || R.points > S.best.points) S.best = { nom: def.nom, points: R.points };
+  const why = [R.chain > 1 ? `Enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', J.high > 0.6 ? 'depuis la crête' : ''].filter(Boolean).join(' · ');
+  showMessage(`${def.nom}  + ${R.points}`, why);
+  hud.message.classList.add('figure');
+  S.msgUntil = simTime + 1.6;
+  return true;
+}
+// La figure dessinée : toute la planche et le coureur tournent ensemble (le vol, lui, continue tout droit).
+const _pivot = new THREE.Vector3(), _spin = new THREE.Quaternion(), _axis = new THREE.Vector3();
+function drawTrick(r, b) {
+  const T = r.trick, u = Math.min(1, (simTime - T.t0) / T.duree);
+  const a = 2 * Math.PI * (u - 0.35 * Math.sin(2 * Math.PI * u) / (2 * Math.PI));   // part et finit en douceur
+  if (T.def.salto) {   // autour du bassin, le nez de la planche passe par-dessus
+    _spin.setFromAxisAngle(_axis.set(0, 0, 1), a * T.def.salto);
+    _pivot.set(0, CONFIG.freestyle.pivot, 0).applyQuaternion(b.quaternion);
+    b.position.add(_pivot);
+    b.quaternion.multiply(_spin);
+    b.position.sub(_pivot.set(0, CONFIG.freestyle.pivot, 0).applyQuaternion(b.quaternion));
+  } else b.rotation.y += a * T.def.tour;
+}
+// Sangles aux pieds, seulement en freestyle. Créées à la première partie : les courses ne changent pas.
+let straps = null;
+function showStraps(on) {
+  if (!on && !straps) return;
+  if (!straps) {
+    const C = CONFIG.freestyle.sangles, G = CONFIG.gestes, geo = new THREE.TorusGeometry(C.rayon, C.epaisseur, 6, 18, Math.PI);
+    geo.scale(1, 1.25, C.largeur / (2 * C.epaisseur));
+    const mat = new THREE.MeshStandardMaterial({ color: C.couleur, roughness: 0.85 });
+    straps = new THREE.Group();
+    for (const x of [G.piedAvant, G.piedArriere]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, boardParts.deckTop - 0.005, 0.045);
+      straps.add(m);
+    }
+    board.add(straps);
+  }
+  straps.visible = on;
+}
+
+// ----- Le bateau et la partie -----
+// Place du joueur derrière le bateau du passage : along et side (m), env (0 à 1 : force de la vague ici), face : 0 sur la
+// crête, 1 dans le creux devant elle, entre 1 et 2 sur le dos de la vague suivante.
+function freeSpot() {
+  const S = race.free, c = S.slot >= 0 ? race.boat.slots[S.slot] : null;
+  if (!c || c.out) return null;
+  const W = wakes[S.slot], K = wakeShape, ab = K.V * (simTime - W.t0);
+  const rx = rider.x - W.qx - W.ux * ab, rz = rider.z - W.qz - W.uz * ab;
+  const along = rx * W.ux + rz * W.uz, side = Math.abs(rx * W.nx + rz * W.nz);
+  const e = -along * WAKE_SA - side * WAKE_CA, sm = THREE.MathUtils.smoothstep;
+  const env = along >= 0 ? 0 : sm(e, -0.4 * K.sp, 0.3 * K.sp) * (1 - sm(e, K.W - 0.8 * K.sp, K.W)) * sm(along + ab, 0, 25) * W.on;
+  const ph = K.k * (WAKE_CT * along + WAKE_ST * side) / Math.PI - 0.5;   // en demi-tours depuis une crête
+  return { along, side, env, face: ph - 2 * Math.floor(ph / 2), W };
+}
+// La vague prend le coureur, puis le porte : elle règle sa vitesse sur celle du bateau et le tient à sa place sur la face.
+function freeRide(before, dt) {
+  const F = CONFIG.freestyle, S = race.free, P = freeSpot(), V = wakeShape.V;
+  if (!P || S.over || P.env < 0.25 || P.side > 14) { S.ride = false; return; }
+  const cos = Math.cos(wrapAngle(Math.atan2(P.W.uz, P.W.ux) - rider.heading));
+  if (cos < Math.cos(F.angle * DEG)) { S.ride = false; return; }
+  if (!S.ride) S.ride = rider.jumpY === 0 && P.env > 0.4 && rider.speed >= F.prise[levelKey] * V;
+  if (!S.ride || rider.jumpY > 0) return;
+  const H = keyboard.held, want = H.has('ArrowUp') ? 0.02 : H.has('ArrowDown') ? 0.85 : 0.5;
+  let gap = want - P.face;                                     // place voulue, par le chemin le plus court
+  if (gap < -1) gap += 2;
+  const face = Math.PI / (wakeShape.k * WAKE_CT);              // m de la crête au creux, dans le sens du bateau
+  const target = V / cos + THREE.MathUtils.clamp(gap * face * 1.2, -F.placement, F.placement);
+  rider.speed = before + (target - before) * Math.min(1, dt * 2.5);
+}
+// Aide : sans toucher ← →, la planche se met doucement dans le sens du bateau quand on est sur sa vague.
+function freeAlign(dt) {
+  const S = race.free, k = CONFIG.freestyle.alignement[levelKey];
+  if (!k || S.slot < 0 || !S.ride) return;
+  const W = wakes[S.slot], d = wrapAngle(Math.atan2(W.uz, W.ux) - rider.heading);
+  if (Math.abs(d) < 40 * DEG) rider.heading += d * Math.min(1, k * dt);
+}
+// Bout de la zone vers lequel ira le prochain passage : loin de toi, et plutôt devant toi.
+function freeTarget() {
+  const F = CONFIG.freestyle;
+  let best = null;
+  for (const [x, z] of [F.est, F.ouest]) {
+    const d = Math.hypot(x - rider.x, z - rider.z), a = wrapAngle(Math.atan2(z - rider.z, x - rider.x) - rider.heading);
+    const v = d < F.passageMini ? -1000 + d : d * (0.75 + 0.25 * Math.cos(a));
+    if (!best || v > best.v) best = { x, z, v };
+  }
+  return best;
+}
+function startFreePass(slot, T) {
+  const F = CONFIG.freestyle, S = race.free, W = wakes[slot];
+  setupWakeShape({ vitesse: F.vitesseBateau, hauteur: F.hauteur, vagues: F.vagues });
+  const V = wakeShape.V, d = Math.hypot(T.x - rider.x, T.z - rider.z), ux = (T.x - rider.x) / d, uz = (T.z - rider.z) / d;
+  let nx = -uz, nz = ux;                                       // le bateau arrive du large : du côté du milieu du lac
+  if ((nz > 0) === (rider.z > -160)) { nx = -nx; nz = -nz; }
+  const ahead = Math.max(rider.speed, 5) * F.approche / V + F.avance;
+  Object.assign(W, { ux, uz, nx, nz, qx: rider.x + ux * ahead + nx * F.ecart, qz: rider.z + uz * ahead + nz * F.ecart, on: 0, aStart: 0 });
+  W.t0 = simTime + F.approche / V;
+  const p = { modele: 'ski', taille: 1.3 }, bt = boatFor(slot, p);
+  race.boat.slots[slot] = { p, fade: 0, out: false, aEnd: Math.min(F.passage, d - ahead), approche: F.approche, bt, libre: true };
+  showBoat(bt, true); setBoatOpacity(bt, 0);
+  if (bt.skier) bt.skier.visible = bt.rope.visible = false;    // pas de wakeboarder : la vague est pour toi
+  bt.group.scale.setScalar(p.taille);
+  Object.assign(S, { slot, lost: 0, caught: false, passes: S.passes + 1, waitFrom: -1 });
+  S.score.counts = {};                                         // nouveau passage : les figures rapportent de nouveau le plein
+  toast(S.passes === 1 ? 'Le bateau arrive ! Pompe pour attraper sa vague' : 'Le bateau revient ! Pompe pour attraper sa vague', 3.5);
+  sons.klaxon();
+}
+function freeBoat(dt) {
+  const F = CONFIG.freestyle, S = race.free;
+  if (rider.state !== 'vol') S.ride = false;
+  if (S.ride) S.waveTime = simTime;
+  if (S.slot >= 0) {                                           // passage en cours
+    const c = race.boat.slots[S.slot];
+    if (S.ride) { S.lost = 0; S.caught = true; }
+    else if (simTime > wakes[S.slot].t0 + (S.caught ? 0 : 10)) S.lost += dt;   // le temps que la vague arrive
+    if (c && !c.out && S.lost > F.perdue) c.out = true;        // vague perdue ou chute : le bateau repassera
+    if (!c || c.out) { S.slot = -1; S.waitFrom = -1; }
+    return;
+  }
+  if (S.over || rider.state !== 'vol' || rider.stateTime < 0.8 || rider.jumpY > 0) return;
+  const free = race.boat.slots.indexOf(null);
+  S.target = S.target || freeTarget();
+  if (S.waitFrom < 0) {
+    S.waitFrom = simTime;
+    if (S.passes) toast('Le bateau repasse : suis la flèche et garde ta vitesse', 3.5);
+  }
+  const T = S.target, d = Math.hypot(T.x - rider.x, T.z - rider.z);
+  const off = Math.abs(wrapAngle(Math.atan2(T.z - rider.z, T.x - rider.x) - rider.heading));
+  if (d < F.passageMini + 60) { S.target = null; return; }
+  if (free >= 0 && (off < 40 * DEG || (simTime - S.waitFrom > F.attenteDemiTour && off < 90 * DEG))) { startFreePass(free, T); S.target = null; }
+}
+const FREE_HINTS = [
+  { id: 'saute', quand: (S) => S.ride && rider.resting, texte: 'La vague te porte : arrête de pomper. Saute (Ctrl) pour un grab' },
+  { id: '360', quand: (S) => S.list.length >= 1 && S.ride, texte: 'Pour un 360 : Ctrl, puis ← ou → en l\'air' },
+  { id: 'crete', quand: (S) => S.list.some(f => f.id.startsWith('360')) && S.ride, texte: 'Pour le salto : remonte vers la crête avec ↑, Ctrl, puis encore ↑ en l\'air' },
+];
+function freeUpdate(dt) {
+  const F = CONFIG.freestyle, S = race.free, t = Math.max(0, simTime - race.goTime);
+  freeBoat(dt);
+  updateBoat(dt);
+  if (S.msgUntil && simTime > S.msgUntil) { S.msgUntil = 0; if (rider.state === 'vol') hideMessage(); }
+  if (toastUntil && simTime > toastUntil) { toastUntil = 0; hud.astuce.classList.remove('visible'); }
+  if (!toastUntil && !S.over) for (const h of FREE_HINTS) if (!S.hints[h.id] && h.quand(S)) { S.hints[h.id] = true; toast(keysIn(h.texte), 4.5); break; }
+  // Fin : une figure commencée avant la fin du temps compte encore.
+  if (!S.over && t >= F.duree && !(rider.state === 'vol' && rider.jumpY > 0)) {
+    S.over = true;
+    race.finished = true; race.finishTime = F.duree; race.endAt = simTime + 3;
+    const old = save.freestyle[race.key] || 0;
+    S.old = old; S.record = S.points > old;
+    if (S.record) { save.freestyle[race.key] = S.points; writeSave(save); }
+    if (rider.state === 'vol') startArrival(rider);
+    showMessage('Terminé !', `${fmt(S.points)} points${S.record && old ? '<br>Nouveau record !' : ''}`);
+    S.msgUntil = 0;
+    sons.applaudissements();
+  }
+  freeHud(t);
+  if (S.over && simTime >= race.endAt) { game.freeResult = S; showScreen('figures'); }
+}
+
+// ----- Affichage -----
+function freeHud(t) {
+  const F = CONFIG.freestyle, S = race.free, E = CONFIG.figuresScore.enchainement;
+  setText('chrono', fmtTime(Math.max(0, F.duree - t)));
+  setText('bouee-txt', `${fmt(S.points)} points`);
+  setText('place-txt', '');
+  const live = S.score.lastTime > 0 && simTime - S.score.lastTime <= E.delai;   // l'enchaînement attend une figure différente
+  setText('vies-txt', live ? `Autre figure : × ${fmt(Math.min(E.max, 1 + E.pas * (S.score.chain + 1)), 1)}` : '');
+  // Flèche : la vague derrière le bateau, ou le bout de la zone où il va repasser.
+  let tx = race.course.gate.x, tz = race.course.gate.z, txt = '';
+  if (S.slot >= 0) {
+    const W = wakes[S.slot], c = race.boat.slots[S.slot], ab = Math.max(0, wakeShape.V * (simTime - W.t0));
+    if (S.ride || ab < 25) { tx = rider.x + W.ux * 10; tz = rider.z + W.uz * 10; txt = S.ride ? `Encore ${Math.max(0, Math.round(c.aEnd - ab))} m de vague` : 'Le bateau arrive, pompe !'; }
+    else { tx = W.qx + W.ux * (ab - 17) - W.nx * F.ecart; tz = W.qz + W.uz * (ab - 17) - W.nz * F.ecart; txt = `Vague à ${Math.round(Math.hypot(tx - rider.x, tz - rider.z))} m`; }
+  } else if (S.target) { tx = S.target.x; tz = S.target.z; txt = 'Le bateau repasse par là'; }
+  const rot = `rotate(${wrapAngle(Math.atan2(tz - rider.z, tx - rider.x) - rider.heading).toFixed(2)}rad)`;
+  if (hud.last.fleche !== rot) { hud.last.fleche = rot; hud.fleche.style.transform = rot; }
+  setText('cible-txt', txt);
+  hud.astuce.classList.toggle('en-l-air', rider.jumpY > 0);
+}
+function freeWaveText() {
+  if (rider.state !== 'vol' || rider.jumpY > 0 || race.free.over || hud.message.classList.contains('visible') || !race.free.ride) return '';
+  return crestLevel() > 0.8 ? 'Sur la crête : saute !' : '';
+}
+function freeSheet() {
+  const F = CONFIG.freestyle, key = F.parcours, W = weatherOf(key), best = save.freestyle[key];
+  const f = (id) => CONFIG.figures.find(x => x.id === id);
+  return `<p class="desc"><b>Derrière le bateau</b>Au lac, attrape la vague du bateau et enchaîne les figures. Le plus de points en ${F.duree / 60} minutes.</p>` + sheet([
+    ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
+    ['Saut grab', `${keyName('sauter')} <small>${f('grab').points} points</small>`],
+    ['360', `${keyName('sauter')}, puis ${keyName('gauche')} ou ${keyName('droite')} en l'air <small>${f('360g').points} points</small>`],
+    ['Salto arrière', `${keyName('arriere')} vers la crête, ${keyName('sauter')}, puis ${keyName('arriere')} en l'air <small>${f('salto').points} points</small>`],
+    ['Bonus', 'Change de figure à chaque saut : les points montent.'],
+    ['Chute', 'Figure et temps perdus, puis le bateau repasse.'],
+    ['Météo', `${W.nom}${lightText(key)}`],
+  ]);
+}
+function freeResultHtml() {
+  const S = game.freeResult;
+  if (!S) return '';
+  const lines = CONFIG.figures.map(f => { const L = S.list.filter(x => x.id === f.id); return L.length ? `<tr><td>${L.length} ×</td><td>${f.nom}</td><td>${fmt(L.reduce((n, x) => n + x.points, 0))}</td></tr>` : ''; }).join('');
+  return `<h1>${fmt(S.points)} points</h1>${S.record ? `<p class="bravo">${S.old ? 'Nouveau record !' : 'Ton premier score !'}</p>` : `<p class="petit">Ton record : ${fmt(S.old)} points</p>`}`
+    + (lines ? `<table class="resultats">${lines}</table>` : '<p>Pas encore de figure réussie : saute (Ctrl) quand la vague du bateau te porte.</p>')
+    + (S.best ? `<p class="petit">Meilleure figure : ${S.best.nom}, ${fmt(S.best.points)} points${S.bestChain > 1 ? ` · meilleur enchaînement ×&nbsp;${fmt(S.bestChain, 1)}` : ''}</p>` : '');
+}
+
 // ---------- Affichage de la course : chrono, bouée, place, vies, flèche, classement, noms ----------
 function setRaceHud(on) {
   hud['course-hud'].hidden = !on;
+  hud['course-hud'].classList.toggle('libre', !!(on && race && race.free));   // v2-54a
+  hud.astuce.classList.remove('en-l-air');
   hud.classement.hidden = !(on && race && race.def.adversaires);
   document.getElementById('tableau').hidden = !on;
   document.getElementById('hauteur').hidden = !on;
@@ -14189,12 +14533,13 @@ function updateHud() {
   else if (rider.height >= g.hauteurHaute) ht = `Trop haut ${keyName('avant')}`;
   setText('hauteur-texte', ht);
   // Vague.
-  const wave = rider.state !== 'vol' ? '' : rider.foamState === 'porte' ? (rider.resting ? 'Tu surfes la vague à mousse : tes jambes se reposent' : 'Vague à mousse ! Arrête de pomper, elle te porte')
+  let wave = rider.state !== 'vol' ? '' : rider.foamState === 'porte' ? (rider.resting ? 'Tu surfes la vague à mousse : tes jambes se reposent' : 'Vague à mousse ! Arrête de pomper, elle te porte')
     : rider.foamState === 'zone' ? 'Vague à mousse ! Pompe pour l\'attraper'
     : !rider.onWave ? '' : rider.onWake ? (rider.resting ? 'Tu surfes le sillage du bateau : tes jambes se reposent'
       : rider.speed < (rider.wakeSpeed || wakeShape.c) * 0.93 ? 'Sillage du bateau ! Pompe pour attraper la vague' : 'Sillage du bateau ! Arrête de pomper, il te porte')
     : rider.bigWave ? (rider.waveChain >= 2 ? `Pump to wave : ${rider.waveChain} vagues enchaînées !` : rider.resting ? 'Vague prenable : tes jambes se reposent' : 'Vague prenable ! Arrête de pomper, elle te porte')   // v2-06
     : rider.resting ? 'Tu surfes la vague : tes jambes se reposent' : 'Sur la vague ! Arrête de pomper, elle te porte';
+  if (race && race.free) wave = freeWaveText();   // v2-54a
   if (hud.last.wave !== wave) { hud.last.wave = wave; if (wave) hud.vague.textContent = wave; hud.vague.classList.toggle('visible', !!wave); }
   stackMessages();
 }
@@ -14233,6 +14578,7 @@ let messageTimer = 0;
 function showMessage(title, detail) {
   hud.message.innerHTML = touchText(`${title}<small>${detail || ''}</small>`);   // v2-42a : noms des boutons sur l'écran tactile
   hud.message.classList.add('visible');
+  hud.message.classList.remove('figure');   // v2-54a
 }
 function hideMessage() { hud.message.classList.remove('visible'); }
 
@@ -14441,7 +14787,7 @@ function stageGoalText(key) {
   return `<br>${save.top3[key] ? '✔ Tu as déjà fini cette course dans les 3 premiers.' : 'Pas encore dans les 3 premiers ici.'} Pour ouvrir ${E.lieu} : les ${n} courses dans les 3 premiers.`;
 }
 // v2-50 : dit que les conditions changent à chaque départ (course libre).
-const freeDrawText = (key) => !game.champ && (CONFIG.meteo.libreAuHasard && key !== 'entrainement' || CONFIG.lumiere.libreAuHasard) ? ' Change à chaque départ.' : '';
+const freeDrawText = (key) => !game.champ && (CONFIG.meteo.libreAuHasard && !calmKey(key) || CONFIG.lumiere.libreAuHasard) ? ' Change à chaque départ.' : '';
 function courseInfo(key) {
   const rec = save.records[key];
   let recTxt = (rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record') + worldRecordText(key);
@@ -14568,7 +14914,21 @@ function screenRows() {
       if (CONFIG.choixPerso.profils && samePseudoTaken(j.pseudo)) { game.persoMsg = `« ${esc(j.pseudo.trim())} » existe déjà : choisis-le dans la ligne « Joueur ».`; return; }   // v2-41b
       game.persoMsg = ''; j.pseudo = j.pseudo.trim(); writeSave(save); showScreen(game.apresPerso || 'accueil'); } },
   ];
+  // v2-54a : le mode se choisit ici (compétition autour des bouées, ou freestyle derrière le bateau)
+  const modeRow = CONFIG.freestyle.actif ? [{ label: 'Mode', type: 'choix', valeur: freeMode() ? 'Freestyle bateau' : 'Compétition', change: () => { game.mode = freeMode() ? 'course' : 'freestyle'; } }] : [];
+  if (s === 'choix' && freeMode()) return [
+    ...modeRow,
+    { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
+    { label: 'Partir !', principal: true, action: () => showScreen('ailes') },
+    { label: 'Retour', action: () => showScreen('accueil') },
+  ];
+  if (s === 'figures') return [   // v2-54a : fin d'une partie de freestyle
+    { label: 'Rejouer', principal: true, action: () => replayRace(game.derniereCourse) },
+    { label: 'Changer de mode', action: () => showScreen('choix') },
+    { label: 'Accueil', action: () => showScreen('accueil') },
+  ];
   if (s === 'choix') return [
+    ...modeRow,
     { label: 'Course', type: 'choix', valeur: courseLabel(game.courseChoisie), change: d => { game.courseChoisie = LIBRE[cycle(LIBRE.indexOf(game.courseChoisie), d, LIBRE.length)]; } },
     { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
     { label: 'Partir !', principal: true, off: !courseOpen(game.courseChoisie), action: () => showScreen('ailes') },   // v2-08 : d'abord l'écran des ailes
@@ -14597,14 +14957,14 @@ function screenRows() {
   }
   if (s === 'ailes') return [   // v2-08 (R15)
     { label: 'Aile', type: 'choix', valeur: CONFIG.ailes[wingKey].nom, change: d => { const ks = Object.keys(CONFIG.ailes); applyWing(ks[cycleOpen(ks.indexOf(wingKey), d, ks.map(k => CONFIG.ailes[k]))]); save.aile = wingKey; writeSave(save); } },   // v2-13 : ailes du garage
-    { label: 'C\'est parti !', principal: true, action: () => startRace(game.courseChoisie) },
+    { label: 'C\'est parti !', principal: true, action: () => startRace(chosenKey()) },
     { label: 'Retour', action: () => showScreen(game.champ ? 'champ' : 'choix') },
   ];
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
-    { label: 'Recommencer la course', action: () => replayRace(race.key) },
+    { label: race.free ? 'Recommencer' : 'Recommencer la course', action: () => replayRace(race.key) },
     { label: '⚙️ Options', action: openOptions },   // v2-31
-    { label: 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
+    { label: race.free ? 'Quitter' : 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
   ];
   if (s === 'podium' && game.resultats && game.resultats.champ) {   // v2-11 : pas de « Rejouer » dans le championnat
     return game.resultats.final ? [
@@ -14904,11 +15264,13 @@ function screenHeader() {
     if (CONFIG.menus.aide) return `<h2>Mon personnage</h2><p class="petit">Ton joueur, ton pseudo (tape ton nom, 12 lettres au plus) et ton look.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;   // v2-46b : les touches sont dans la ligne d'aide
     return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
+  if (s === 'choix' && freeMode()) return '<h2>Freestyle</h2>';   // v2-54a
+  if (s === 'figures') return freeResultHtml();
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
   if (s === 'classement') return rankingScreenHeader();   // v2-43
-  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : freeMode() ? 'Freestyle derrière le bateau' : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
@@ -15109,6 +15471,7 @@ function screenFooter() {
   }
   if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.${CONFIG.menus.aide ? '' : '<br>Échap : retour'}</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour · M : couper ou remettre tout le son'}</div>`;   // v2-31
+  if (s === 'choix' && freeMode()) return freeSheet();   // v2-54a
   if (s === 'choix' && CONFIG.menus.fiches) return courseSheet(game.courseChoisie);   // v2-46b
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
@@ -15124,14 +15487,14 @@ function screenFooter() {
       return `<p class="desc">${w.caractere || ''}</p><div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>` + sheet([
         ['Taille', `${fmt(w.surface)} cm² · envergure ${fmt(w.envergure / 10)} cm · allongement ${fmt(w.allongement, 1)}`],
         ['Vitesse', `vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · <b>${fmt(w.glisse.vitesseMax * f)}</b> en pompant · <b>${fmt(w.glisse.vitesseMaxVague * f)}</b> sur une vague`],
-        ['À battre', medalTimes(game.courseChoisie) ? medalLine(game.courseChoisie) : ''],
+        ['À battre', medalTimes(chosenKey()) ? medalLine(game.courseChoisie) : ''],
         ['Au garage', L.map(a => `🔒 ${a.nom} : ${a.etoiles} ★`).join(' · ') + (L.length ? ` <small>tu en as ${starsOf()}</small>` : '')],
       ]);
     }
     return `<div class="info">${w.caractere || ''}</div>
       <div class="jauges-aile">${gauge('Vitesse', J.vitesse)}${gauge('Facilité', J.facilite)}${gauge('Virage', J.virage)}</div>
       <div class="info petit">Surface <b>${fmt(w.surface)} cm²</b> · envergure <b>${fmt(w.envergure / 10)} cm</b> · allongement <b>${fmt(w.allongement, 1)}</b><br>
-      Vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · jusqu'à <b>${fmt(w.glisse.vitesseMax * f)} km/h</b> en pompant, <b>${fmt(w.glisse.vitesseMaxVague * f)} km/h</b> sur une vague${medalTimes(game.courseChoisie) ? `<br>Temps à battre avec cette aile : ${medalLine(game.courseChoisie)}` : ''}</div>${lockedWings()}`;
+      Vole dès <b>${fmt(w.glisse.vitesseVol * f)} km/h</b> · jusqu'à <b>${fmt(w.glisse.vitesseMax * f)} km/h</b> en pompant, <b>${fmt(w.glisse.vitesseMaxVague * f)} km/h</b> sur une vague${medalTimes(chosenKey()) ? `<br>Temps à battre avec cette aile : ${medalLine(game.courseChoisie)}` : ''}</div>${lockedWings()}`;
   }
   if (s === 'garage') return `<div class="info petit">Les ailes se choisissent juste avant chaque course, les planches et les tenues dans « Mon personnage ».</div>`;   // v2-13
   if (s === 'carriere') {   // v2-12
@@ -15201,7 +15564,7 @@ function renderScreen() {
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
   ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter() + aideHtml()));   // v2-46a : icônes ; v2-46b : ligne d'aide
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
-  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement', 'figures'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
   ecran.classList.toggle('ecran-touches', game.sub === 'touches');   // v2-46a : les longs noms d'actions restent en minuscules
@@ -15221,7 +15584,8 @@ function showScreen(name) {
   }
   if (name !== 'podium') confetti(false);
   if (name === 'accueil' || name === 'choix') game.champ = false;   // v2-11 : on sort du championnat
-  if (name !== 'podium' && name !== 'perdu') { applyLight('jour'); applyPlace('lagon'); }   // v2-16 : les menus sont de jour ; v2-21 : et au lagon
+  if (name === 'figures') game.derniereCourse = race ? race.key : CONFIG.freestyle.parcours;   // v2-54a
+  if (name !== 'podium' && name !== 'perdu' && name !== 'figures') { applyLight('jour'); applyPlace('lagon'); }   // v2-16 : les menus sont de jour ; v2-21 : et au lagon
   if (name === 'choix') rankingBest();   // v2-43 : records du monde (relus au plus toutes les 60 s)
   if (name === 'choix' && game.screen !== 'ailes') drawAllConditions();   // v2-12 (R13), v2-50 : nouvelle météo et nouvelle lumière à chaque visite (pas en revenant des ailes)
   hidePodium();                     // 1m : on quitte (ou on refait) l'écran du podium : tout reprend sa place
@@ -15234,6 +15598,7 @@ function showScreen(name) {
   game.screen = name; game.row = 0; game.sub = '';
   if (name === 'accueil' && paintedOn()) game.row = Math.max(0, screenRows().findIndex(r => r.id === 'jouer'));   // v2-43 : « Jouer » choisi, sous les onglets Démo et Classements
   if (name === 'perso' && CONFIG.choixPerso.profils) { game.row = 1; game.persoMsg = ''; }   // v2-41b : on arrive sur « Pseudo » (« Joueur » est juste au-dessus)   // v2-41 : « Jouer » reste choisi, « Démo » est juste au-dessus
+  if (name === 'choix' && CONFIG.freestyle.actif) game.row = 1;   // v2-54a : « Mode » est juste au-dessus
   if (showcase) showcase.visible = name === 'ailes';   // v2-08
   camInit = false;
   renderScreen();
@@ -15250,7 +15615,7 @@ function goBack() {
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
   else if (s === 'carriere' || s === 'garage' || s === 'classement') showScreen('accueil');   // v2-43 : Classements
   else if (game.champ && (s === 'ailes' || s === 'podium')) showScreen('champ');   // v2-11
-  else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
+  else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'figures' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
 }
 function menuKey(code) {
@@ -15770,7 +16135,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, freestyle: {}, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -15782,6 +16147,8 @@ function fillSave(data) {
   s.debloque = Object.assign({ course1: false, course2: false, lac1: false, lac2: false, port2: false }, data.debloque || {});
   if (s.debloque.course1) s.debloque.lac1 = true;   // v2-22d : avant, « course1 » voulait dire « entraînement fini » ; les courses déjà ouvertes le restent (Sam)
   s.records = Object.assign({}, data.records || {});
+  s.freestyle = {};                               // v2-54a : meilleur score du freestyle, par lieu
+  for (const [k, v] of Object.entries(data.freestyle || {})) if (CONFIG.parcours[k] && CONFIG.parcours[k].freestyle && Number(v) > 0) s.freestyle[k] = Math.round(Number(v));
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   // v2-22d (Sam, 09.12.2026) : nouvel ordre de la carrière (ordre 2). Une carrière d'avant repart à la 1re étape (le lac) ;
@@ -16376,6 +16743,7 @@ function handleKeys() {
     if (code === 'Escape' || code === 'KeyP') { setPaused(true); continue; }
     if (race && race.drone) { if (code === 'Enter') droneEnd(true); continue; }   // v2-18 : Entrée passe le drone, les autres touches attendent
     if (race && race.replay && race.replay.on) { if (code === 'Enter') replayEnd(); continue; }   // v2-19 : Entrée passe le ralenti
+    if (race && race.free && rider.jumpY > 0 && code.startsWith('Arrow')) { freeTrick(code); continue; }   // v2-54a : figure en l'air
     if (code === 'Space') pump();
     else if (code === 'ControlLeft') { if (rider.state === 'course') dockJump(); else jump(); }
     else if (code === 'Enter') pressEnter();
@@ -16446,6 +16814,11 @@ function update(dt) {
   } else {
     camTarget.set(rider.x - fx * dist, baseY + c.hauteur - 0.05 * camKick, rider.z - fz * dist);
     camLook.set(rider.x + fx * 2.5, baseY + 0.55, rider.z + fz * 2.5);
+    if (race && race.free) {   // v2-54a : la caméra recule et suit les grands sauts, pour voir toute la figure
+      const V = CONFIG.freestyle.camera, back = V.recul + V.reculSaut * rider.jumpY;
+      camTarget.x -= fx * back; camTarget.z -= fz * back; camTarget.y += V.monteeSaut * rider.jumpY;
+      camLook.y += V.regardSaut * rider.jumpY;
+    }
   }
   const k = camInit ? 1 - Math.exp(-dt * c.souplesse) : 1;
   camera.position.lerp(camTarget, k);
@@ -16553,6 +16926,7 @@ function animateRacer(r, vis, dt) {
   }
   vis.board.position.set(r.x, boardY, r.z);
   vis.board.rotation.set(roll, -r.heading, pitch, 'YXZ');
+  if (r.trick && r.state === 'vol' && r.jumpY > 0) drawTrick(r, vis.board);   // v2-54a
 
   // Personnage : genoux toujours fléchis, qui plient au coup de pompe et se redressent ; dans l'eau après une chute.
   const P = vis.parts.group;

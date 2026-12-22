@@ -30,7 +30,9 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Chocs entre coureurs, v2-52 livrée le 22.12.2026** (Sam : « quand deux joueurs se croisent, ils tombent les deux », choix « Vrai choc, 1 vie perdue ») : `CONFIG.chocs`, `crashRacers`, `separateRacers`. À moins de 1 m en vol, les deux tombent (joueur et adversaires) ; pas de choc pendant les 3 premières secondes de vol ni en sautant par-dessus. L'écartement invisible reste, 3 fois plus faible en vol (`forceVol`) : à 0, les adversaires se font tomber ≈ 3 fois par course et on gagne trop facilement. Essai : `outils/robot/chocs.cjs`.
 
-– **Planche après « Rejouer », v2-53 livrée le 22.12.2026** (= `main` ; bug signalé par Sam) : `startRace` range d'abord le podium (`hidePodium`), sinon la planche et le foil des 3 premiers restent cachés. Essai : `outils/robot/rejouer.cjs`.
+– **Planche après « Rejouer », v2-53 livrée le 22.12.2026** (bug signalé par Sam) : `startRace` range d'abord le podium (`hidePodium`), sinon la planche et le foil des 3 premiers restent cachés. Essai : `outils/robot/rejouer.cjs`.
+
+– **Mode freestyle derrière le bateau, v2-54a (version A) livrée le 22.12.2026** (= `main` ; Sam : « attraper une vague derrière un bateau et d'en faire des figures freestyle », « OK pour toutes tes reco » aux 13 questions, puis « Version A, puis vous testez » ; plan `plan/PLAN-FREESTYLE-BATEAU.md`) : Jouer → Mode. Au lac, 2 min, sans bouées ni vies, seul. `CONFIG.freestyle`, `CONFIG.figures` et `CONFIG.figuresScore` (communs avec le futur mode « tubes »), `race.free`, `freeRide` (la vague porte le coureur, ↑ = vers la crête), `freeTrick`, `figurePoints`, `save.freestyle`. Rien de tout cela n'agit hors de `race.free` : la compétition reste identique. **Attendre l'essai de Sam et Maël avant les versions B** (autres figures, gestes) **et C** (4 adversaires, podium, téléphone). Essai : `outils/robot/freestyle.cjs`.
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
