@@ -101,6 +101,11 @@ function commentFallMoments() {
   else for (const [type, o] of Object.entries(CONFIG.obstacles)) if (o && o.nom && why === `Tu as heurté ${o.nom}`) list.push(type);
   return [...list, 'chute'];
 }
+// v2-56 : si le jury note la chute (race.chute.note), on parle après son dernier carton.
+function commentFallDelay() {
+  const C = CONFIG.commentateur;
+  return race.chute && race.chute.note != null && simTime - race.chute.t < 0.5 ? C.delaiJury : C.delaiChute;
+}
 function commentPlace() {
   let n = 1;
   for (const o of opponents) if (o.active && (o.finished || o.progress > race.playerProgress)) n++;
@@ -141,11 +146,11 @@ function commentUpdate(dt) {
     if (w.record && race.finishTime < w.record) commentSay(rivals ? ['record', 'place' + race.place] : ['record'], 'fin', C.delaiArrivee);
     else if (rivals) commentSay(['place' + race.place], 'fin', C.delaiArrivee);
   }
-  if (race.lost && !w.lost) { w.lost = true; commentSay(['perdu'], 'fin', C.delaiChute); }
+  if (race.lost && !w.lost) { w.lost = true; commentSay(['perdu'], 'fin', commentFallDelay()); }
   if (race.finished || race.lost) return;
   // Chute, bouée ratée
   if (rider.state !== w.state) {
-    if (rider.state === 'chute') commentSay(commentFallMoments(), 'calme', C.delaiChute);
+    if (rider.state === 'chute') commentSay(commentFallMoments(), 'calme', commentFallDelay());
     else if (rider.state === 'bloque') commentSay(['boueeRatee'], 'calme', C.delaiChute);
     w.state = rider.state;
   }
