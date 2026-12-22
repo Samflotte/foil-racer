@@ -127,6 +127,13 @@
   body.tuto #demo .touches i { font-size: clamp(16px, calc(1.4 * var(--vw, 1vw)), 26px); }
   body.tuto #demo kbd { font-size: clamp(26px, calc(2.9 * var(--vw, 1vw)), 56px); }
   body.tuto #demo kbd.attend { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.45); box-shadow: none; animation: none; }
+  body.surf #hauteur, body.surf #cible, body.surf .jauge:first-of-type, body.surf .etiquette-demo { display: none !important; }   /* v2-55a */
+  body.surf #tableau .jauge:nth-of-type(2) { display: none !important; }
+  body.surf #demo .touches { gap: 10px; }
+  body.surf #demo .grosse-touche { left: 15%; top: 56%; width: calc(24 * var(--vw, 1vw)); }
+  body.surf #demo kbd { font-size: clamp(24px, calc(2.6 * var(--vw, 1vw)), 50px); }
+  body.surf #demo .trois { gap: 7px; }  body.surf #demo .trois kbd { font-size: clamp(16px, calc(1.6 * var(--vw, 1vw)), 32px); }
+  body.surf #demo kbd.attend { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.45); box-shadow: none; animation: none; }
   body.sur-vague .jauge, body.sur-vague #hauteur, body.sur-vague #cible { display: none !important; }
   #fondu { position: absolute; inset: 0; background: #dff6f6; opacity: 0; pointer-events: none; }
   #fondu.va { animation: fondu-va .55s ease-out; }
@@ -498,7 +505,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-54b Freestyle à 5, tuto et rodéo – 22.12.2026',
+  version: 'V2-55a Surf dans les tubes – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -628,6 +635,59 @@ const CONFIG = {
     pivot: 0.55,              // m au-dessus de la planche : le salto tourne autour du bassin
     sangles: { rayon: 0.062, epaisseur: 0.012, largeur: 0.05, couleur: '#15181c' },   // sangles aux pieds, comme en compétition « straps »
     tuto: { ralenti: 0.45, tolerance: 0.7 },   // en l'air, le temps ralentit tant que tu n'as pas appuyé sur la flèche
+  },
+  // v2-55a (Sam et Maël, 22.12.2026) : mode surf. Pas de bateau : on part allongé, on rame à la main, la vague nous prend, on se
+  // lève avec Entrée, puis on surfe une vague qui fait un tube et on pompe. Code dans src/surf.js, plan dans plan/PLAN-TUBES.md.
+  // Sources : départ allongé puis se lever quand la planche est portée (blog « Foil Surfing: How To Pop and Wave Selection ») ;
+  // ralentir en appuyant sur le pied arrière pour se laisser rattraper par le tube (surfertoday.com, « How to stall a surfboard »).
+  surf: {
+    actif: true,
+    parcours: 'surfRecif',
+    duree: 120, finVague: 12,     // s de jeu ; à la fin du temps, s au plus pour finir la vague commencée
+    depart: [1100, 95],           // m (x, z) : là où l'on attend les vagues, au large du récif
+    vague: {
+      direction: [-0.995, -0.075],   // sens où la vague avance : du large vers la côte
+      avance: 3.4, defile: 6.3,   // m/s, pour une vague moyenne : vers la plage ; le long de la vague (≈ 26 km/h pour le coureur)
+      rythme: 0.75,               // m/s : le déferlement accélère et ralentit. Il te rattrape, puis te laisse de l'avance
+      naissance: 21,              // s entre le premier gonflement et le tube entier (essai du matin : 8 s)
+      ondulation: 0.05,           // m : petits mouvements de la paroi
+      // La forme change tout le temps le long de la vague (0 = toujours la même) : largeur et hauteur du tube (part), lèvre
+      // jetée plus ou moins loin, endroit où elle tombe (m).
+      varie: { largeur: 0.26, hauteur: 0.17, levre: 0.16, irregulier: 2.2 },
+    },
+    // Une taille différente à chaque vague (Sam : « de petites, moyennes, grandes à gigantesques »). La première est petite ou
+    // moyenne, les suivantes au hasard. taille 1 = crête à ≈ 3 m. La vitesse suit la racine de la taille, comme une vraie vague.
+    // points : multiplie tout ce qu'on gagne sur cette vague. duree : s de tube avant qu'elle s'éteigne.
+    tailles: [
+      { nom: 'Petite vague', dit: '2 m : idéale pour apprendre', taille: 0.68, points: 0.7, duree: 11 },
+      { nom: 'Vague moyenne', dit: '3 m', taille: 1.0, points: 1, duree: 11 },
+      { nom: 'Grande vague', dit: '4 m : elle va vite', taille: 1.4, points: 1.5, duree: 11 },
+      { nom: 'Vague gigantesque !', dit: '6 m : accroche-toi', taille: 2.05, points: 2.5, duree: 11 },
+    ],
+    // Ramer : chaque coup de bras pousse (m/s), l'eau freine. geste : s pour un coup de bras. pente : part de la pente de la vague
+    // qui pousse la planche.
+    rame: { poussee: 0.42, vitesseMax: 2.1, frein: 0.5, geste: 0.55, pente: 0.4 },
+    lever: 0.75,                  // s pour se mettre debout
+    // prise : part de la vitesse de la vague à atteindre. seLever : s pour appuyer sur Entrée. parfait : s pour le départ parfait.
+    // aide : la vague te garde devant la mousse (m/s). mur : s contre la paroi avant de tomber.
+    niveaux: {
+      decouverte: { prise: 0.72, seLever: 5, parfait: 1.6, aide: 2.2, mur: 99 },
+      normal:     { prise: 0.84, seLever: 3.2, parfait: 1.0, aide: 1.5, mur: 0.8 },
+      pratiquant: { prise: 0.92, seLever: 2.0, parfait: 0.7, aide: 0.9, mur: 0.4 },
+    },
+    glisse: {
+      place: 6.5, rappel: 0.42,   // sans rien toucher, il reste juste devant le tube
+      reponse: 1.3, rotation: 1.9, pente: 1.1,   // vitesse qui se règle ; virage (rad/s) ; vitesse gagnée par m descendu
+      freinPied: 2.6, perteElan: 0.5, mur: -0.25, mousse: -8.6,
+    },
+    pompe: { poussee: 0.75, max: 3.2, energie: 0.045, repos: 0.05 },
+    points: { tube: 100 },        // points par seconde dans le tube, jusqu'au double tout au fond ; gagnés si on en sort debout
+    retour: 2.4,                  // s dans l'eau après une chute
+    // La côte qui défile à gauche : distance du trajet, longueur, pointe qui ferme la baie, hauteur des collines (m).
+    cote: { distance: 62, longueur: 760, pointe: 170, collines: 62, cocotiers: 230, paillotes: [-20, 8, 95, 122, 240, 262, 284, 390, 470, 492] },
+    dauphins: { nombre: 6, choc: 0.55, apres: 4, partTube: 0.85, pause: [2.8, 5.2] },   // choc : m ; apres : s debout avant le premier dans le tube ; pause : s entre deux groupes
+    camera: { couche: [7.2, 3.2, 1.5], debout: [6.2, 1.9, 1.7], fond: -7.2, versCote: 1.6, champ: [52, 62] },   // [m derrière, m vers la plage, m de haut]
+    son: { volume: 0.22, tube: 0.2 },
   },
   // v2-54a : les figures et les points, communs aux modes freestyle. Les vrais juges ne donnent pas de points fixes par figure
   // (SFT) : ces points sont un choix de jeu. touche : flèche à appuyer EN L'AIR ('' = saut seul). duree : s pour la finir.
@@ -815,7 +875,7 @@ const CONFIG = {
     actif: true,
     // v2-45b (D5) : 6 météos toutes différentes. Lac 1 calme (eau miroir du matin), lac 2 vent sur le lac, Annecy 1 clapot,
     // Annecy 2 brise du soir, Bora Bora 1 houle, Bora Bora 2 grosse houle (la finale, avec les vagues à mousse de la passe).
-    parCourse: { freeLac: 'calme', entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
+    parCourse: { surfRecif: 'calme', freeLac: 'calme', entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
     // v2-12 (R13, Q8) : en course libre, météo tirée au hasard. v2-50 (Sam, 22.12.2026, choix A) : dans les 3 lieux et à chaque
     // départ, « Rejouer » compris, jamais deux fois la même de suite. L'entraînement reste calme (on y apprend à pomper).
     // auHasard : les météos possibles dans chaque lieu (pas de houle de large sur un lac, pas de clapot de port au lagon).
@@ -1492,6 +1552,8 @@ const CONFIG = {
     freeLac: { nom: 'Freestyle', lieu: 'lac', freestyle: true, adversaires: false,   // les 4 autres : CONFIG.freestyle.adversaires
       viesIllimitees: true, mousse: false,
       bouees: [], arrivee: [385, -70], noix: [], tortues: [], raies: [] },
+    surfRecif: { nom: 'Surf', lieu: 'lagon', surf: true, adversaires: false, viesIllimitees: true, mousse: false,   // v2-55a : CONFIG.surf
+      bouees: [], arrivee: [100, 0], noix: [], tortues: [], raies: [] },
     entrainement: {
       nom: 'Entraînement', adversaires: false, viesIllimitees: true,
       lieu: 'lac', mousse: false,   // v2-22d (Sam, 09.12.2026) : l'entraînement se fait au lac de montagne (1re étape)
@@ -2091,7 +2153,7 @@ function padEnd() {
   touch.el.pouce.style.transform = '';
 }
 // Le gros bouton : GO au ponton (Entrée : courir, puis sauter ; faux départ compris), POMPE ensuite (Espace).
-function bigButtonCode() { return rider && (rider.state === 'ponton' || rider.state === 'course') ? 'Enter' : 'Space'; }
+function bigButtonCode() { if (race && race.surf) return ['rame', 'pris'].includes(race.surf.step) ? 'Enter' : 'Space'; return rider && (rider.state === 'ponton' || rider.state === 'course') ? 'Enter' : 'Space'; }
 function setupTouchControls() {
   const root = document.getElementById('tactile'), q = (s) => root.querySelector(s);
   const e = touch.el = { root, zone: q('.zone-croix'), croix: q('.croix'), pouce: q('.bouton-pouce'), pompe: q('.pompe'), saut: q('.saut'),
@@ -2151,7 +2213,7 @@ function updateTouchControls() {
   if (inRace) {
     if (game.demo) st = 'demo';
     else if (race.drone || (race.replay && race.replay.on)) st = 'passer';
-    else if (race.finished || race.lost || rider.state === 'arrive') st = 'fin';
+    else if (race.finished || race.lost || (rider.state === 'arrive' && !race.surf)) st = 'fin';
     else st = 'jeu';
   }
   if (st !== touch.state) {
@@ -2290,7 +2352,7 @@ function serieFactor(w, x, z, t) {
 // v2-07 : météo de la course. Change la hauteur de la houle (vol et dessin), les rides, les moutons et le vent (dessin).
 // v2-12 (R13) : en course libre (libre = vrai), la météo est celle tirée au hasard (game.meteoLibre).
 // v2-54a : eau toujours calme à l'entraînement et en freestyle (la vague du bateau se voit bien) ; la lumière, elle, change.
-const calmKey = (key) => key === 'entrainement' || !!CONFIG.parcours[key].freestyle;
+const calmKey = (key) => key === 'entrainement' || !!CONFIG.parcours[key].freestyle || !!CONFIG.parcours[key].surf;
 function weatherId(key, libre = !game.champ) {
   const M = CONFIG.meteo;
   if (!M.actif) return 'houle';
@@ -2310,7 +2372,7 @@ function drawFreeConditions(key) {
   if (L.actif && L.libreAuHasard) game.lumiereLibre[key] = pick(L.auHasard[lieu], game.lumiereLibre[key]);
 }
 // En arrivant sur l'écran de la course libre : toutes les courses, pour montrer avant le départ ce qui sera joué.
-function drawAllConditions() { for (const k of TOUTES) drawFreeConditions(k); if (CONFIG.freestyle.actif) drawFreeConditions(CONFIG.freestyle.parcours); }
+function drawAllConditions() { for (const k of TOUTES) drawFreeConditions(k); if (CONFIG.freestyle.actif) drawFreeConditions(CONFIG.freestyle.parcours); if (CONFIG.surf.actif) drawFreeConditions(CONFIG.surf.parcours); }
 // « Rejouer » et « Recommencer » : nouvelles conditions en course libre, les mêmes en carrière.
 function replayRace(key, opts = {}) {
   if (!game.champ) drawFreeConditions(key);
@@ -2482,6 +2544,7 @@ function foamAt(x, z, t, grad) {
 // Hauteur de l'eau en un point (x, z) au temps t. Même formule que le dessin de l'eau.
 function waterHeight(x, z, t) {
   let y = 0;
+  if (surfSea.on) { const [X, q] = surfSea.toWave(x, z); y = surfSea.face(X, q); }   // v2-55a : la vague du mode surf
   for (const w of waves) y += w.amp * serieFactor(w, x, z, t) * Math.sin(w.k * (w.dirX * x + w.dirZ * z) - w.omega * t + w.phase);
   return y + wakeAt(x, z, t) + foamAt(x, z, t);
 }
@@ -2497,6 +2560,7 @@ function waterSlope(x, z, t, onlySurf = false) {
     sx += c * w.dirX; sz += c * w.dirZ;
   }
   const g = { sx, sz };
+  if (surfSea.on) { const e = 0.2, dx = waterHeight(x + e, z, t) - waterHeight(x - e, z, t), dz = waterHeight(x, z + e, t) - waterHeight(x, z - e, t), c = (v) => THREE.MathUtils.clamp(v / (2 * e), -1.2, 1.2); return { sx: c(dx), sz: c(dz) }; }   // v2-55a
   wakeAt(x, z, t, g);                    // 1k : le sillage du bateau porte comme la houle
   foamAt(x, z, t, g);                    // 1l : les vagues à mousse aussi
   return g;
@@ -3864,12 +3928,14 @@ function startRace(key, opts = {}) {
     champ: !!game.champ && champDef().courses.includes(key), champGain: 0 };   // v2-11 : course du championnat ?
   race.free = crs.def.freestyle ? freeState(opts.tuto ?? (!save.tutoFreestyle && !opts.rejouer)) : null;   // v2-54a ; v2-54b : le tuto la première fois
   if (race.free && race.free.tuto) opts = { ...opts, rejouer: true };   // sans le drone
+  race.surf = crs.def.surf ? surfState() : null;   // v2-55a : mode surf, sans drone
+  if (race.surf) opts = { ...opts, rejouer: true };
   showStraps(!!race.free);
   applyWeather(key);   // v2-07
   applyLight(lightOf(key));   // v2-16 : coucher de soleil en course 3
   applyPlace(crs.def.lieu || 'lagon');   // v2-21 : lagon ou lac
   if (showcase) showcase.visible = false;   // v2-08 : la vitrine des ailes reste au menu
-  if (race.free) hideCourseObjects(); else placeCourseObjects();   // v2-54a : ni bouées, ni arrivée, ni obstacles
+  if (race.free || race.surf) hideCourseObjects(); else placeCourseObjects();   // v2-54a : ni bouées, ni arrivée, ni obstacles
   // 1k : passages du bateau prévus sur ce parcours (le premier part quand le joueur approche de sa cible).
   race.boat = { plan: ((CONFIG.bateau.actif && CONFIG.bateau.passages[key]) || []).map(p => ({ ...p,
     pc: p.longe !== undefined ? (p.longe ? crs.cum[p.longe - 1] : 0) + p.debut * crs.legs[p.longe].len : courseProgressAt(crs, p.cible[0], p.cible[1]),
@@ -3890,6 +3956,7 @@ function startRace(key, opts = {}) {
   game.screen = 'course';
   renderScreen();
   setRaceHud(true);
+  if (race.surf) surfStart();   // v2-55a
   warmUpShaders();   // 1u : rien à préparer en pleine course (programmes déjà prêts : presque instantané)
   if (race.drone) {   // v2-18 : pas d'affichage de course pendant le drone (après warmUpShaders, qui ne prépare que ce qui est visible)
     setRaceHud(false);
@@ -4103,6 +4170,7 @@ function replayEnd() {
 
 function endRace() {
   if (hud.tele) hud.tele.hidden = true;   // v2-19
+  surfLeave();   // v2-55a
   race = null;
   showStraps(false);   // v2-54a
   stopBoat();
@@ -5308,12 +5376,14 @@ function separateRacers(dt) {
   }
 }
 
+/*%%SURF%%*/
+
 /* ---------- v2-54a, v2-54b : mode freestyle derrière le bateau (CONFIG.freestyle, CONFIG.figures, CONFIG.figuresScore) ----------
    Une minute, un seul long passage du bateau en ligne droite. Il part à heure fixe : les 5 coureurs se mettent derrière lui, sur
    ses deux vagues. Tout se mesure par rapport au bateau : xb (m derrière lui) et lat (m sur le côté, + = à droite). Le calcul des
    points (figurePoints) servira aussi aux autres modes à figures. */
 const freeMode = () => CONFIG.freestyle.actif && !game.champ && game.mode === 'freestyle';
-const chosenKey = () => freeMode() ? CONFIG.freestyle.parcours : game.courseChoisie;
+const chosenKey = () => freeMode() ? CONFIG.freestyle.parcours : surfMode() ? CONFIG.surf.parcours : game.courseChoisie;
 function freeState(tuto = false) {
   return { points: 0, slot: -1, started: false, lost: 0, caught: false, jump: null, arrow: null, ride: false, waveTime: -99,
     score: newFigureScore(), list: [], best: null, bestChain: 1, hints: {}, msgUntil: 0, over: false, record: false,
@@ -5741,7 +5811,7 @@ function freeResultHtml() {
 // ---------- Affichage de la course : chrono, bouée, place, vies, flèche, classement, noms ----------
 function setRaceHud(on) {
   hud['course-hud'].hidden = !on;
-  hud['course-hud'].classList.toggle('libre', !!(on && race && race.free));   // v2-54a
+  hud['course-hud'].classList.toggle('libre', !!(on && race && (race.free || race.surf)));   // v2-54a
   hud.astuce.classList.remove('en-l-air');
   hud.classement.hidden = !(on && race && withOpponents());
   document.body.classList.toggle('tuto', !!(on && race && race.free && race.free.tuto));   // v2-54b
@@ -8131,7 +8201,8 @@ function arrivalPose(r, group) {
     const sh = new THREE.Vector3(0.15 * sd, 0.37, 0).applyEuler(P.torso.rotation).add(P.torso.position);
     const hand = (a ? pt(a.main, sd) : J0.hands[sd].clone()).lerp(pt(b.main, sd), s);
     if (rowT > 0) {
-      const ph = ((rowT / A.rame + (sd > 0 ? 0 : 0.5)) % 1), inWater = ph < 0.55, u = inWater ? ph / 0.55 : (ph - 0.55) / 0.45;
+      const ph = r.strokes ? r.strokes[sd] % 1 : ((rowT / A.rame + (sd > 0 ? 0 : 0.5)) % 1),   // v2-55a : en surf, chaque coup de bras suit la touche
+            inWater = ph < 0.55, u = inWater ? ph / 0.55 : (ph - 0.55) / 0.45;
       const row = inWater ? new THREE.Vector3(0.30 * sd, deck - 0.08 - 0.04 * Math.sin(Math.PI * u), lerp(0.46, -0.02, u))
                           : new THREE.Vector3(0.33 * sd, deck + 0.02 + 0.10 * Math.sin(Math.PI * u), lerp(-0.02, 0.46, u));
       hand.lerp(row, rowW);
@@ -10250,6 +10321,7 @@ function applyQuality(key, reason) {
   D.FLOOR_TEX = quality.fondPrepare && bakeLagoonFloor() ? 1 : 0;   // v2-44b (téléphones : calcul normal, comme avant)
   updateSkyReflection();
   updateEnvironmentLighting();
+  if (surfSea.on) surfSea.sync();   // v2-55a
   bench.reset();
 }
 
@@ -10300,6 +10372,7 @@ const RHYTHM_TEXT = { aucun: '–', bon: 'Bon rythme', lent: 'Plus vite', salve:
 const RHYTHM_COLOR = { aucun: '#fff', bon: '#8dffb0', lent: '#ffbe73', salve: '#8dffb0', glisse: '#bff9ff', pompe: '#ffe07a', vite: '#ffbe73', long: '#ffbe73', tot: '#ffe07a' };
 
 function updateHud() {
+  if (race && race.surf) { surfHud(); return; }   // v2-55a
   const g = CONFIG.glisse;
   setText('vitesse-chiffre', String(Math.round(rider.speed * 3.6)));
   setText('rythme-texte', CONFIG.aideRythme ? RHYTHM_TEXT[rider.rhythm] : '–');   // niveau Pratiquant : pas d'aide
@@ -10699,7 +10772,16 @@ function screenRows() {
       game.persoMsg = ''; j.pseudo = j.pseudo.trim(); writeSave(save); showScreen(game.apresPerso || 'accueil'); } },
   ];
   // v2-54a : le mode se choisit ici (compétition autour des bouées, ou freestyle derrière le bateau)
-  const modeRow = CONFIG.freestyle.actif ? [{ label: 'Mode', type: 'choix', valeur: freeMode() ? 'Freestyle bateau' : 'Compétition', change: () => { game.mode = freeMode() ? 'course' : 'freestyle'; } }] : [];
+  // v2-55a : + le surf dans les tubes
+  const modes = [['course', 'Compétition'], ...(CONFIG.freestyle.actif ? [['freestyle', 'Freestyle bateau']] : []), ...(CONFIG.surf.actif ? [['surf', 'Surf']] : [])];
+  const modeNow = Math.max(0, modes.findIndex(m => m[0] === (freeMode() ? 'freestyle' : surfMode() ? 'surf' : 'course')));
+  const modeRow = modes.length > 1 ? [{ label: 'Mode', type: 'choix', valeur: modes[modeNow][1], change: d => { game.mode = modes[cycle(modeNow, d, modes.length)][0]; } }] : [];
+  if (s === 'choix' && surfMode()) return [   // v2-55a
+    ...modeRow,
+    { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
+    { label: 'Partir !', principal: true, action: () => startRace(chosenKey()) },
+    { label: 'Retour', action: () => showScreen('accueil') },
+  ];
   if (s === 'choix' && freeMode()) return [
     ...modeRow,
     { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
@@ -10747,10 +10829,10 @@ function screenRows() {
   ];
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
-    { label: race.free ? 'Recommencer' : 'Recommencer la course', action: () => replayRace(race.key, { tuto: !!(race.free && race.free.tuto) }) },
+    { label: race.free || race.surf ? 'Recommencer' : 'Recommencer la course', action: () => replayRace(race.key, { tuto: !!(race.free && race.free.tuto) }) },
     ...(race.free && race.free.tuto ? [{ label: 'Passer le tuto', action: endTuto }] : []),   // v2-54b
     { label: '⚙️ Options', action: openOptions },   // v2-31
-    { label: race.free ? 'Quitter' : 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
+    { label: race.free || race.surf ? 'Quitter' : 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
   ];
   if (s === 'podium' && game.resultats && game.resultats.champ) {   // v2-11 : pas de « Rejouer » dans le championnat
     return game.resultats.final ? [
@@ -11051,7 +11133,8 @@ function screenHeader() {
     return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
   if (s === 'choix' && freeMode()) return '<h2>Freestyle</h2>';   // v2-54a
-  if (s === 'figures') return freeResultHtml();
+  if (s === 'choix' && surfMode()) return '<h2>Surf</h2>';   // v2-55a
+  if (s === 'figures') return game.freeResult && game.freeResult.surf ? surfResultHtml() : freeResultHtml();
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
@@ -11258,6 +11341,7 @@ function screenFooter() {
   if (game.sub === 'touches') return `<div class="info petit">${game.keyMsg ? `<b>${game.keyMsg}</b><br>` : ''}Une touche déjà prise est échangée avec l'autre action. Entrée, Échap, P, M, I et C ne changent pas.${CONFIG.menus.aide ? '' : '<br>Échap : retour'}</div>`;   // v2-33
   if (game.sub === 'options') return `<div class="info petit">Bruitages : pompes, ponton, chutes, oiseaux, bateaux, applaudissements · Ambiance : vagues, clapot, vent de la glisse${CONFIG.menus.aide ? '' : '<br>← → : changer · Échap : retour · M : couper ou remettre tout le son'}</div>`;   // v2-31
   if (s === 'choix' && freeMode()) return freeSheet();   // v2-54a
+  if (s === 'choix' && surfMode()) return surfSheet();   // v2-55a
   if (s === 'choix' && CONFIG.menus.fiches) return courseSheet(game.courseChoisie);   // v2-46b
   if (s === 'choix') {
     const w = CONFIG.ailes[wingKey];
@@ -11934,7 +12018,7 @@ function fillSave(data) {
   if (s.debloque.course1) s.debloque.lac1 = true;   // v2-22d : avant, « course1 » voulait dire « entraînement fini » ; les courses déjà ouvertes le restent (Sam)
   s.records = Object.assign({}, data.records || {});
   s.freestyle = {};                               // v2-54a : meilleur score du freestyle, par lieu
-  for (const [k, v] of Object.entries(data.freestyle || {})) if (CONFIG.parcours[k] && CONFIG.parcours[k].freestyle && Number(v) > 0) s.freestyle[k] = Math.round(Number(v));
+  for (const [k, v] of Object.entries(data.freestyle || {})) if (CONFIG.parcours[k] && (CONFIG.parcours[k].freestyle || CONFIG.parcours[k].surf) && Number(v) > 0) s.freestyle[k] = Math.round(Number(v));
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   // v2-22d (Sam, 09.12.2026) : nouvel ordre de la carrière (ordre 2). Une carrière d'avant repart à la 1re étape (le lac) ;
@@ -12535,6 +12619,7 @@ function handleKeys() {
     if (code === 'Escape' || code === 'KeyP') { setPaused(true); continue; }
     if (race && race.drone) { if (code === 'Enter') droneEnd(true); continue; }   // v2-18 : Entrée passe le drone, les autres touches attendent
     if (race && race.replay && race.replay.on) { if (code === 'Enter') replayEnd(); continue; }   // v2-19 : Entrée passe le ralenti
+    if (race && race.surf) { surfKey(code); continue; }   // v2-55a
     if (race && race.free && race.free.tuto && code === 'Enter' && race.free.tuto.k > 0) { endTuto(); continue; }   // v2-54b : Entrée passe le tuto
     if (race && race.free && code.startsWith('Arrow')) {   // v2-54a : figure en l'air
       if (rider.jumpY > 0) freeTrick(code); else race.free.arrow = { code, t: simTime };
@@ -12555,7 +12640,8 @@ let camInit = false;
 function update(dt) {
   ambienceUpdate();   // v2-27 : le bruit de l'eau (la musique est enlevée)
   if (game.screen !== 'course') { updateMenuScene(dt); return; }
-  if (paused) { updateGlideSound(true); return; }
+  if (paused) { updateGlideSound(true); if (race && race.surf) surfSound(0, 0); return; }
+  if (race && race.surf) { surfUpdate(dt); return; }   // v2-55a : mode surf (src/surf.js)
   if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
   if (race && race.replay && race.replay.on) { replayUpdate(dt); return; }   // v2-19 : ralenti de l'arrivée
   if (race && race.free && race.free.tuto && rider.jumpY > 0 && !rider.trick && TUTO_STEPS[race.free.tuto.k].air) dt *= CONFIG.freestyle.tuto.ralenti;   // v2-54b

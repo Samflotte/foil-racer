@@ -37,6 +37,13 @@ const coureurs = readFileSync(join(racine, 'src', 'coureurs.json'), 'utf8');
 if (/<\/script/i.test(coureurs)) throw new Error('coureurs.json contient « </script »');
 sortie = sortie.replace(REPERE_COUREURS, () => coureurs);
 
+// v2-55a : le mode surf (src/surf.js) est rangé dans le script du jeu.
+const REPERE_SURF = '/*%%SURF%%*/';
+if (sortie.split(REPERE_SURF).length !== 2) throw new Error('Le repère du mode surf doit apparaître une seule fois');
+const surf = readFileSync(join(racine, 'src', 'surf.js'), 'utf8');
+if (/<\/script/i.test(surf)) throw new Error('surf.js contient « </script »');
+sortie = sortie.replace(REPERE_SURF, () => surf);
+
 // Contrôle « hors ligne » : aucune ressource externe chargée par la page.
 const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?:/i, /@import/i];
 for (const motif of interdits) {
