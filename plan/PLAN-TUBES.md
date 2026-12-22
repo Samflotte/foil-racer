@@ -2,7 +2,7 @@
 
 Demande de Sam (22.12.2026) : un mode sans bateau. On part allongé sur la planche, on rame à la main pour attraper une vague, on se met debout, on surfe en foil une vague qui fait des tubes, et les figures donnent des points.
 
-État : plan à valider, aucun code écrit. Les questions communes aux deux nouveaux modes (but, chute, touches, style des figures, score) et celles propres aux tubes sont posées par le chat du projet le 22.12.2026. Les réponses seront notées en bas.
+État : réponses de Sam reçues le 22.12.2026 (en bas). T1 (la vague seule) faite le 22.12.2026 dans une page d'essai à part ; attend l'avis de Sam et sa mesure (touche M). `src/jeu.html` n'est pas modifié.
 
 ## Ce que font les vrais surfeurs en foil
 
@@ -44,7 +44,7 @@ Simplification prévue : le coureur ne roule que sur la partie basse et moyenne 
 | T5 | Figures et score communs avec le mode bateau, écran des scores, menu. | Une partie complète. |
 | T6 | Téléphone et tablette. | Essai sur la Tab S10 Lite et l'A15. |
 
-Le mode bateau passe avant (recommandation posée à Sam) : il apporte les figures et le score, repris ici en T5. T1 peut démarrer sans l'attendre.
+Le mode bateau passe avant (choix de Sam) : il apporte les figures et le score, repris ici en T5. T1 peut démarrer sans l'attendre.
 
 ## Choix que je prends sauf avis contraire
 
@@ -59,4 +59,27 @@ Le mode bateau passe avant (recommandation posée à Sam) : il apporte les figur
 
 ## Réponses de Sam
 
-À compléter.
+22.12.2026 : « OK pour toutes tes reco. » (questions 1 à 13 du chat du projet, réponse A partout).
+
+– But : le plus de points en 2 minutes. Toutes les vagues prises comptent.
+– Chute : on perd les points de la figure en cours et du temps.
+– Touches : Ctrl pour sauter, puis une flèche en l'air choisit la figure.
+– Style : de vraies figures, un peu exagérées. Trois figures de départ : saut avec grab, 360, salto arrière.
+– Score : plus de points si on enchaîne des figures différentes.
+– Seul sur sa vague, puis on compare les scores.
+– Rame : ← et → en alternance, puis Espace pour se lever au bon moment.
+– Tube : plus on reste dedans, plus on marque ; trop haut ou trop lent, la vague nous attrape.
+– Lieu : une grande vague au récif de Bora Bora.
+– Ordre : le mode bateau d'abord ; pour les tubes, un essai de la vague à part, pour vérifier la fluidité.
+
+Système commun des figures et du score : `plan/PLAN-FREESTYLE-BATEAU.md`, § 2 et 3 (codé par le mode bateau).
+
+Question T-A : recommandation retenue par défaut (rejoindre la vague suivante en pompant, avec un bonus ; sinon se rallonger et ramer). Choix facile à changer, pas encore confirmé par Sam.
+
+## T1 : ce qui a été fait (22.12.2026)
+
+– Fichiers : `essais/tube/vague-tube.js` (réglages en haut), `node essais/tube/assembler.mjs` → `essais/tube/sortie/essai-tube.html` (le jeu v2-52 + l'essai).
+– Lieu : devant le récif à l'est, près de la passe. Vague ≈ 3,2 m à la crête, tube ≈ 2,7 m de haut, coureur ≈ 26 km/h.
+– La forme est faite de coupes dessinées à la main (`KEYS`), rangées dans des images que la carte graphique lit. Même dessin de l'eau que le jeu, plus la lumière qui traverse la lèvre et l'écume.
+– Coût, en rendu logiciel (comparaison relative seulement, 960 × 540) : 564 dans le tube, 445 au même endroit sans la vague, 525 à 657 dans une course à Bora Bora. Première version : 1 956 ; allégée en dessinant d'abord la forme seule et en ne calculant plus le fond de la mer derrière la paroi.
+– Pas encore fait : la rame, les commandes, la chute, les points. Le coureur est posé dans le tube, il ne se pilote pas.
