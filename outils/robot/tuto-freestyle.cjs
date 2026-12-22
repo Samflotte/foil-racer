@@ -15,10 +15,12 @@ const { open } = require('./harness.cjs');
       const k = S.tuto.k;
       if (k === 0 && simTime > race.goTime + 0.2 && rider.state === 'ponton') press('Enter');
       if (k === 1 && rider.state === 'vol' && simTime > T.next) { press('Space'); T.next = simTime + 0.5; }
-      if (k === 2 && S.ride) H.add('ArrowLeft');
-      if (k >= 3 && S.ride && !S.tuto.next) {
+      if (k === 2 && S.ride) H.add('ArrowDown');            // v2-59 : rester dessus
+      if (k === 3 && S.ride) H.add('ArrowLeft');
+      if (k > 3 && S.ride && S.d < 2) H.add('ArrowDown');
+      if (k >= 4 && S.ride && !S.tuto.next) {
         if (rider.jumpY === 0 && rider.jumpCooldown <= 0 && simTime > T.next) { press('ControlLeft'); T.jumped = simTime; T.next = simTime + 1; }
-        else if (k >= 4 && rider.jumpY > 0 && !rider.trick && simTime - T.jumped > 0.35) press(['ArrowRight', 'ArrowUp', 'ArrowDown'][k - 4]);
+        else if (k >= 5 && rider.jumpY > 0 && !rider.trick && simTime - T.jumped > 0.35) press(['ArrowRight', 'ArrowUp', 'ArrowDown'][k - 5]);
       }
     };
   });

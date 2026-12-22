@@ -1,6 +1,7 @@
 // node vague-ratee.cjs </chemin/ABSOLU/index.html>
 // v2-54c : joueurs maladroits en freestyle (ne pompe pas, part en retard, tourne, tombe…). Affiche quand la vague les prend et,
 // toutes les 2 s, l'état du coureur (* = sur la vague), sa distance derrière le bateau et sur le côté (m).
+// v2-59 : une vague ratée ou perdue ne revient plus (sauf dans le tuto) : ces joueurs doivent tous la rater.
 const { open } = require('./harness.cjs');
 const CAS = [['ne pompe pas', {}], ['part 6 s en retard', { late: 6, pump: 1 }], ['tourne à droite', { pump: 1, right: 1 }], ['tombe à 3,5 s', { pump: 1, fall: 3.5 }],
   ['pompe trop vite', { fast: 1 }], ['tuto, ne pompe pas', { tuto: 1 }], ['tuto, tombe à 3,5 s', { tuto: 1, pump: 1, fall: 3.5 }]];

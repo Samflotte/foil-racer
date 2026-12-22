@@ -2,6 +2,8 @@
 // v2-54a : le robot joue une partie de freestyle derrière le bateau (1 minute, v2-54b) et note ce qui se passe.
 // Options : level, aile, seed, figures (liste de flèches à enchaîner : "", "ArrowLeft", "ArrowRight", "ArrowUp"), chute (s : chute forcée),
 //           crete (hauteur sur la vague à attendre avant de sauter, 0 à 1), rien (vrai : attrape la vague et ne saute pas),
+//           retard (s : part du ponton en retard),
+//           passif (vrai : ne fait rien pour rester sur la vague),
 //           debutant (vrai : pompe au hasard sans regarder sa vitesse, vise mal, saute sans remonter à la crête),
 //           images ([s, s…] : moments photographiés ; « figN » : au milieu de la Ne figure), trace (une ligne par seconde).
 const { open } = require('./harness.cjs');
@@ -16,18 +18,19 @@ const { open } = require('./harness.cjs');
     let s = O.seed; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     if (O.lumiere) game.lumiereLibre[CONFIG.freestyle.parcours] = O.lumiere;
     window.__doRender = true; startRace(CONFIG.freestyle.parcours); if (race.drone) droneEnd(true); window.__doRender = false;
-    step(Math.ceil((race.goTime - simTime) * 60) + 12); press('Enter');
+    step(Math.ceil((race.goTime - simTime) * 60) + 12); if (O.retard) step(Math.round(O.retard * 60)); press('Enter');
     window.B = { burst: 0, next: 0, k: 0, jumped: false, wave: 0, jumps: 0, log: [], fell: false, last: -1, falls: [], fig: 0 };
     const f0 = fall; fall = (r) => { B.falls.push([+(simTime - race.goTime).toFixed(1), r]); f0(r); };
     window.botStep = () => {
       const st = rider.state, S = race.free, H = keyboard.held, t = simTime - race.goTime;
-      H.delete('ArrowLeft'); H.delete('ArrowRight'); H.delete('ArrowUp');
+      H.delete('ArrowLeft'); H.delete('ArrowRight'); H.delete('ArrowUp'); H.delete('ArrowDown');
       if (O.chute && !B.fell && t > O.chute && st === 'vol') { B.fell = true; rider.protect = 0; fall('essai'); }
       if (st === 'vol' || st === 'eauProfonde') {
         const rot = parseFloat((hud.last.fleche || 'rotate(0)').slice(7));
         const lim = O.debutant ? (Math.floor(t / 1.7) % 2 ? 0.45 : 0.15) : 0.06;
         if (rot > lim) H.add('ArrowRight'); else if (rot < -lim) H.add('ArrowLeft');
       }
+      if (st === 'course' && rider.x > -0.35) press('Enter');   // niveau Pratiquant : il faut sauter soi-même
       if (st === 'eauProfonde' && simTime >= B.next) { press('Space'); B.next = simTime + 0.45; }
       if (st === 'vol') {
         if (race.free.ride) B.wave += 1 / 60;
@@ -44,11 +47,16 @@ const { open } = require('./harness.cjs');
           if (race.free.ride && !O.rien && rider.jumpCooldown <= 0) {
             if (O.debutant ? fxRand() < 0.008 : crestLevel() >= O.crete) { B.jumps++; press('ControlLeft'); } else if (!O.debutant) H.add('ArrowUp');
           }
+          // v2-59 : rester sur la vague. Le bon joueur redescend juste après chaque saut ; le débutant réagit tard, et pas toujours.
+          if (S.ride && !O.passif) {
+            if (!O.debutant) { if ((O.rien || rider.jumpCooldown > 0.4) && S.d < 2.4) H.add('ArrowDown'); }
+            else { if (S.d < 0.5 && !B.late) B.late = simTime + 0.3 + 1.6 * fxRand(); if (B.late && simTime > B.late) { H.add('ArrowDown'); if (S.d > 1.6 + fxRand()) B.late = 0; } }
+          }
         }
       }
       const sec = Math.floor(t);
       if (O.trace && sec !== B.last) { B.last = sec; const c = S.slot >= 0 ? race.boat.slots[S.slot] : null, W = c && wakes[S.slot];
-        B.log.push([sec, st, (rider.speed * 3.6).toFixed(1), 'h' + rider.height.toFixed(2), 'e' + rider.energy.toFixed(2), rider.onWake ? 'VAGUE' : '-', 'crête' + crestLevel().toFixed(2), 'x' + rider.x.toFixed(0), 'z' + rider.z.toFixed(0),
+        B.log.push([sec, st, (rider.speed * 3.6).toFixed(1), 'v' + S.n + (S.ride ? '*' : '') + ' d' + (S.d || 0).toFixed(1), 'h' + rider.height.toFixed(2), 'e' + rider.energy.toFixed(2), rider.onWake ? 'VAGUE' : '-', 'crête' + crestLevel().toFixed(2), 'x' + rider.x.toFixed(0), 'z' + rider.z.toFixed(0),
           W ? ((P) => 'xb' + P.xb.toFixed(1) + ' lat' + P.lat.toFixed(1))(boatSpot(rider.x, rider.z)) : 'pas de bateau', S.points, '|', ...opponents.map(o => { const P = c && boatSpot(o.x, o.z); return o.state + (P ? ' ' + P.xb.toFixed(0) + '/' + P.lat.toFixed(0) : '') + ' ' + (o.fs ? o.fs.points : 0); })].join(' ')); }
     };
   }, O);

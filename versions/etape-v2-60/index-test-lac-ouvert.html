@@ -5023,7 +5023,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-57 Surf : pente et figures – 22.12.2026',
+  version: 'V2-60 Surf : pente et figures – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5103,7 +5103,7 @@ const CONFIG = {
 
   // v2-54a, refait en v2-54b (Sam et Maël, 22.12.2026) : mode freestyle derrière le bateau, au lac (plan/PLAN-FREESTYLE-BATEAU.md).
   // Le but : le plus de points en 1 minute. Les 5 coureurs surfent ensemble les deux vagues du bateau, à gauche et à droite.
-  // Une chute fait perdre la figure et du temps, jamais de vie : le bateau te ramène sur sa vague.
+  // Une chute fait perdre la figure et la vague, jamais de vie. v2-59 : une vague perdue ne se reprend pas, on reste derrière.
   freestyle: {
     actif: true,
     parcours: 'freeLac',      // le lieu (CONFIG.parcours) : le lac d'abord
@@ -5132,33 +5132,47 @@ const CONFIG = {
       mousse: 1,              // mousse sur la crête et derrière elle (0 = aucune)
       sillons: 0.55,          // sillons doux dessinés dans la vague, dans le sens de la marche (0 = aucun)
     },
-    // Attraper la vague : dès que tu vas assez vite derrière le bateau, dans son sens. Elle te porte alors jusqu'à la fin :
-    // ← → pour glisser d'un côté à l'autre, ↑ pour remonter vers la crête, ↓ pour descendre.
-    prise: { decouverte: 0.42, normal: 0.52, pratiquant: 0.72 },   // part de la vitesse du bateau à atteindre (≈ 10, 13 et 18 km/h)
-    angle: 60,                // ° : au-delà, tu n'es pas dans le sens de la vague
-    zone: [1, 30, 18],        // m derrière le bateau (du plus près au plus loin) et sur le côté : là où on peut être pris, même depuis les petites vagues de derrière
-    place: { milieu: 2.4, crete: 0.3, bas: 4.6 },   // m devant la crête : sans rien toucher, avec ↑, avec ↓
+    // Attraper la vague. v2-59 (Sam, 22.12.2026 : « on doit pouvoir louper la vague. Non, c'est trop facile ») : il faut être dans
+    // sa face, dans son sens, et pomper assez fort au moment où elle passe. Sinon elle passe, et il reste les suivantes, plus petites.
+    prise: { decouverte: 0.64, normal: 0.80, pratiquant: 0.88 },   // part de la vitesse du bateau à atteindre (≈ 16, 20 et 22 km/h)
+    priseSuivantes: 0.9,      // × prise pour les vagues d'après, plus petites : une deuxième chance, qui rapporte moins de points
+    coup: 0.9,                // s : ton dernier coup de pompe doit dater de moins que ça quand la vague arrive
+    angle: 40,                // ° : au-delà, tu n'es pas dans le sens de la vague
+    face: 6,                  // m devant la crête : au-delà, la vague ne te prend pas encore
+    lateral: [1.2, 15],       // m du milieu, au moins et au plus : ailleurs, pas de vague
+    vagues: 3,                // celles qu'on peut prendre : la première, puis deux plus petites
+    elan: 0.25,               // part de la pente qui te pousse avant d'être sur la vague (1 = elle t'emporte sans pomper)
+    // Rester dessus : la vague va plus vite que toi. Sans rien faire, tu recules vers la crête, puis elle te lâche.
+    // Une vague perdue ne se reprend pas (Sam : « ça ne doit pas être possible de remonter la vague une fois qu'on l'a perdue »).
+    recule: { decouverte: 0.4, normal: 0.7, pratiquant: 0.95 },   // m/s vers l'arrière, sans rien toucher (+ 40 % à chaque vague plus petite)
+    marge: { decouverte: 1.2, normal: 0.8, pratiquant: 0.5 },      // m derrière la crête avant de perdre la vague
+    piedAvant: 1.7, piedArriere: 1.5,   // m/s : ↓ redescend dans la pente, ↑ remonte vers la crête
+    pousse: 0.9,              // m/s gagnés à chaque coup de pompe sur la vague
+    molle: 1.6,               // m/s de recul en plus là où il n'y a pas de vague (milieu, bords) : à traverser vite
+    reculSaut: 0.35,          // m/s de recul en l'air
+    bas: 4.6,                 // m devant la crête au plus : tout en bas, la vague ne pousse plus
     glisse: 3.4,              // m/s au plus sur le côté avec ← →
-    rattrape: 6,              // m/s au plus pour rejoindre sa place : des petites vagues de derrière, tu remontes vite sur la première
     bord: 10.5,               // m du milieu au plus
     // Saut : plus haut depuis la crête (un peu exagéré, choix 4A de Sam). Hors de la vague : saut à plat, sans points.
     sautPlat: 1.0, sautVague: 1.95, sautCrete: 2.6,   // m
     delaiSaut: 1.5,           // s entre deux sauts
     avance: 0.25,             // s : une flèche tapée juste avant Ctrl compte aussi
     // Une figure lancée trop tard n'est pas finie en touchant l'eau : chute. tolerance : part de temps manquant pardonnée.
-    tolerance: { decouverte: 0.55, normal: 0.42, pratiquant: 0.15 },
-    // Chute, vague ratée ou perdue : le bateau te ramène à ta place sur sa première vague, sans repartir en eau profonde.
-    // v2-54c (Sam : « Lorsqu'on a loupé la vague, on n'a pas la possibilité de revenir dessus ») : même si tu ne l'as jamais prise.
-    retour: { chute: 1.8, ratee: 2 },   // s dans l'eau ; s une fois la première vague passée devant toi
-    camera: { recul: 11, hauteur: 5.6, centre: 0.4, decale: -1.5, reculSaut: 0.7, monteeSaut: 0.4, regardSaut: 0.55 },   // decale : m sur le côté, vers les 3 de gauche. centre : 1 = pile derrière toi, 0 = derrière le bateau
+    tolerance: { decouverte: 0.45, normal: 0.25, pratiquant: 0.08 },
+    retourTuto: 2,            // s : dans le tuto seulement, on te remet sur la vague ratée ou perdue, pour pouvoir apprendre
+    recommencer: 1.2,         // s après la dernière vague : Entrée relance aussitôt une partie
+    // v2-59 (Sam : « l'image doit rester sur mon personnage ») : la caméra vise toujours ton coureur, d'un peu à l'extérieur
+    // (cote : m) pour garder le bateau et les autres dans l'image. saut : m de recul et de hauteur en plus par m de saut.
+    camera: { recul: 4.6, hauteur: 3.4, cote: 1.8, regard: 1.0, saut: [0.6, 0.35] },
     // Les adversaires : place sur le côté (m, négatif = vague de gauche). figures : poids de [grab, 360, salto, rodéo].
-    // rate : part des figures ratées. pause : s entre deux sauts, au moins et au plus.
+    // rate : part des figures ratées ; après une chute, la vague est perdue pour eux aussi. loupe : part des départs où ils ratent
+    // la première vague et prennent la deuxième. pause : s entre deux sauts, au moins et au plus.
     ecartCoureurs: 2.5,       // m : ils te laissent la place, pas de choc entre coureurs dans ce mode
     adversaires: [
-      { cote: -7.1, figures: [1, 2, 3, 3], rate: 0.26, pause: [3.2, 5.0] },     // Tom Tornade : les plus grosses, tombe souvent
-      { cote: -4.9, figures: [2, 4, 2, 1], rate: 0.12, pause: [3.6, 5.6] },     // Rocket Léo : saute tôt et régulièrement
-      { cote: -2.7, figures: [3, 4, 2, 1], rate: 0.04, pause: [4.0, 5.8] },     // Nina Turbo : propre, tombe rarement
-      { cote: 2.7, figures: [2, 3, 3, 1], rate: 0.14, pause: [3.8, 5.8] },      // Max Requin : au plus près du bateau
+      { cote: -7.1, figures: [1, 2, 3, 3], rate: 0.13, loupe: 0.15, pause: [3.2, 5.0] },     // Tom Tornade : les plus grosses, tombe souvent
+      { cote: -4.9, figures: [2, 4, 2, 1], rate: 0.08, loupe: 0.1, pause: [3.6, 5.6] },     // Rocket Léo : saute tôt et régulièrement
+      { cote: -2.7, figures: [3, 4, 2, 1], rate: 0.03, loupe: 0.04, pause: [4.0, 5.8] },     // Nina Turbo : propre, tombe rarement
+      { cote: 2.7, figures: [2, 3, 3, 1], rate: 0.09, loupe: 0.1, pause: [3.8, 5.8] },      // Max Requin : au plus près du bateau
     ],
     niveauAdversaires: { decouverte: 1.4, normal: 0.98, pratiquant: 0.62 },   // × la pause entre deux sauts
     pivot: 0.55,              // m au-dessus de la planche : le salto tourne autour du bassin
@@ -5842,7 +5856,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
     // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
     // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
     courseLibreOuverte: true,
@@ -6805,6 +6819,8 @@ function updateTouchControls() {
   // v2-42b : tenu en hauteur pendant la course : pause (le message « Tourne l'écran » est affiché)
   if (!portraitBox.hidden && inRace && !game.demo && !race.finished && !race.lost && !race.drone) { setPaused(true); return; }
   if (st === 'off') return;
+  const again = st === 'jeu' && canRestart();   // v2-59 : plus de vague en freestyle : « RECOMMENCER » à la place de « POMPE »
+  if (e.passer.dataset.again !== String(again)) { e.passer.dataset.again = String(again); e.passer.textContent = again ? 'RECOMMENCER ▶' : 'PASSER ▶'; if (st === 'jeu') { e.passer.hidden = !again; e.pompe.hidden = e.saut.hidden = again; } }
   const go = bigButtonCode() === 'Enter';
   if (e.pompe.dataset.go !== String(go)) { e.pompe.dataset.go = String(go); e.pompe.textContent = go ? 'GO' : 'POMPE'; e.pompe.classList.toggle('go', go); }
   // Flèches allumées : celles tenues (par le pouce ou, dans la démo, par le pilote automatique).
@@ -7582,7 +7598,7 @@ function updateRider(dt) {
   // Houle : la pente pousse en descendant et freine autant en remontant (vraie physique).
   // Rester dans la face d'une vague qui avance à sa vitesse = surfer sans pomper, et les jambes se reposent.
   const s = rider.slopeAhead;
-  rider.onWave = s < -g.penteVague && rider.jumpY === 0;
+  rider.onWave = s < -g.penteVague && rider.jumpY === 0 && !(free && !free.ride);   // v2-59 : en freestyle, il faut d'abord attraper la vague
   { const wg = { sx: 0, sz: 0 }; wakeAt(rider.x, rider.z, simTime, wg); rider.onWake = rider.onWave && wg.sx * fx + wg.sz * fz < -g.penteVague * 0.5;   // 1k
     if (free && free.ride && rider.jumpY === 0) rider.onWave = rider.onWake = true;   // v2-54a : même sur la crête
     rider.wakeSpeed = Math.min(wakeRideSpeed(wg, fx, fz), g.vitesseMaxVague * KMH * wakeBoost()); }   // 1s ; v2-45c : selon la taille
@@ -7600,7 +7616,7 @@ function updateRider(dt) {
     }
     rider.foamState = rider.foamCaught ? 'porte' : zone >= 0.05 && al >= 0.4 ? 'zone' : ''; }
   // 1g (Sam : « enlève l'effet de la houle à contre, cela ralentit le pumper ») : en remontant, la pente ne freine plus.
-  if (rider.jumpY === 0) rider.speed -= s * GRAVITY * g.gainVague * (s > 0 ? g.perteMonteeHoule : 1) * dt;
+  if (rider.jumpY === 0) rider.speed -= s * GRAVITY * g.gainVague * (s > 0 ? g.perteMonteeHoule : 1) * (free && s < 0 ? CONFIG.freestyle.elan : 1) * dt;   // v2-59 : en freestyle, la pente seule ne suffit pas
   // v2-22b (R32) : clapot du port. Les petites vagues serrées poussent un peu quand on descend leur pente (jamais de frein,
   // comme la houle) ; elles passent trop vite pour porter : on ne compte pas ça comme « sur la vague » (pas de repos des jambes).
   { const CL = race && race.meteo && race.meteo.clapot;
@@ -11335,7 +11351,7 @@ function fallsCheck(d) {
 const freeMode = () => CONFIG.freestyle.actif && !game.champ && game.mode === 'freestyle';
 const chosenKey = () => freeMode() ? CONFIG.freestyle.parcours : surfMode() ? CONFIG.surf.parcours : game.courseChoisie;
 function freeState(tuto = false) {
-  return { points: 0, slot: -1, started: false, lost: 0, caught: false, jump: null, arrow: null, ride: false, waveTime: -99,
+  return { points: 0, slot: -1, started: false, lost: 0, caught: false, n: 0, gone: 0, push: 0, pumpSeen: 0, lostAt: -99, jump: null, arrow: null, ride: false, waveTime: -99,
     score: newFigureScore(), list: [], best: null, bestChain: 1, hints: {}, msgUntil: 0, over: false, record: false,
     cam: 0, side: 6.4, slideFrom: null, glowLat: 0, glowZone: 0, glowRide: 0, tuto: tuto ? { k: 0, t0: 0, next: 0, html: '' } : null };
 }
@@ -11358,12 +11374,15 @@ function figurePoints(S, def, high, t) {
 // ----- Sauts et figures -----
 // Place sur la vague du bateau : 0 (à plat ou dans le creux) à 1 (sur la crête).
 function crestLevel() {
-  const F = CONFIG.freestyle, P = boatSpot(rider.x, rider.z);
-  return P ? THREE.MathUtils.smoothstep(wakeProfile(F.vague, P.xb - crestAt(P.lat)).h, 0.1, 0.85) * THREE.MathUtils.smoothstep(Math.abs(P.lat), F.vague.calme[0], 2) : 0;
+  const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z);
+  if (!P || S.n >= F.vagues) return 0;
+  const v = THREE.MathUtils.smoothstep(wakeProfile(F.vague, P.xb - crestOf(P.lat, S.n)).h, 0.1, 0.85);   // même forme pour toutes les vagues
+  return v * THREE.MathUtils.smoothstep(Math.abs(P.lat), F.vague.calme[0], 2);
 }
 function freeJump() {
   const F = CONFIG.freestyle, S = race.free;
-  const high = S.ride ? crestLevel() : 0, h = S.ride ? THREE.MathUtils.lerp(F.sautVague, F.sautCrete, high) : F.sautPlat;
+  const small = Math.pow(F.vague.suite, S.n / 2);               // v2-59 : depuis une petite vague, on saute moins haut
+  const high = S.ride ? crestLevel() * small : 0, h = S.ride ? Math.max(F.sautPlat, THREE.MathUtils.lerp(F.sautVague, F.sautCrete, crestLevel()) * small) : F.sautPlat;
   S.jump = { high, wave: S.ride };
   rider.trick = null;
   rider.jumpVel = Math.sqrt(2 * GRAVITY * h);
@@ -11467,53 +11486,84 @@ function boatPoint(P, xb, lat) {
   return { x: W.qx + W.ux * (P.ab - xb) - W.uz * lat, z: W.qz + W.uz * (P.ab - xb) + W.ux * lat };
 }
 const crestAt = (lat) => CONFIG.freestyle.vague.premiere + CONFIG.freestyle.vague.ouverture * Math.abs(lat);   // m derrière le bateau
-// La vague prend le joueur, puis le porte : elle le garde à sa place derrière le bateau. ← → le font glisser d'un côté à l'autre.
+function crestOf(lat, n) {   // v2-59 : la crête n (0 = la première, la plus grosse)
+  const L = CONFIG.freestyle.vague;
+  let x = crestAt(lat), gap = L.ecart;
+  for (let i = 0; i < n; i++) { x += gap; gap *= L.resserre; }
+  return x;
+}
+// v2-59 : la vague prend le joueur s'il est dans sa face, dans son sens et assez rapide. Elle le porte ensuite, mais elle va un peu
+// plus vite que lui : à lui de rester dessus (↓ ou un coup de pompe). Derrière la crête, elle est perdue, et on ne peut que
+// prendre la suivante, plus petite : S.n (le numéro de la vague) ne redescend jamais.
 function freeRide(dt) {
   const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z), V = wakeShape.V;
   if (!P || S.over) { S.ride = false; return; }
-  const rel = wrapAngle(rider.heading - P.cap), air = rider.jumpY > 0;
+  const rel = wrapAngle(rider.heading - P.cap), air = rider.jumpY > 0, lat = Math.abs(P.lat), small = Math.pow(F.vague.resserre, S.n);
+  let d = crestOf(P.lat, S.n) - P.xb;                          // m devant la crête (négatif : elle est passée)
   if (!S.ride) {
-    const c = race.boat.slots[S.slot];
-    S.ride = !air && P.ab > -12 && c.wave > 0.6 && P.xb > F.zone[0] && P.xb < F.zone[1] && Math.abs(P.lat) < F.zone[2]
-      && Math.abs(rel) < F.angle * DEG && rider.speed >= F.prise[levelKey] * V;
+    if (S.n >= F.vagues || P.ab < 0) return;
+    if (d < -0.3 && !air) { freeLost(); return; }
+    // La vague perdue est passée : même en pompant très fort, on ne remonte pas dessus.
+    if (S.n && !air && crestOf(P.lat, S.n - 1) - P.xb > -0.6) rider.speed = Math.min(rider.speed, V * 0.96);
+    S.ride = !air && race.boat.slots[S.slot].wave > 0.6 && d < F.face * small && lat > F.lateral[0] && lat < F.lateral[1]
+      && Math.abs(rel) < F.angle * DEG && rider.speed >= F.prise[levelKey] * (S.n ? F.priseSuivantes : 1) * V
+      && rider.lastPumpTime > Math.max(S.lostAt, simTime - F.coup);   // un coup de pompe au bon moment, aussi après une vague perdue
     if (!S.ride) return;
     freeCaught();
   }
+  if (!air && d < -F.marge[levelKey]) { S.ride = false; freeLost(); return; }
   const H = keyboard.held, input = air ? 0 : (H.has('ArrowRight') ? 1 : 0) - (H.has('ArrowLeft') ? 1 : 0);
-  const d = air ? null : H.has('ArrowUp') ? F.place.crete : H.has('ArrowDown') ? F.place.bas : F.place.milieu;
   let side = input * F.glisse;                                 // m/s sur le côté
-  if (!input && !air && Math.abs(P.lat) < 2.6) side = (P.lat >= 0 ? 1 : -1) * 0.9;   // au milieu, l'eau est calme : retour sur une vague
-  if (P.lat * side > 0) side *= THREE.MathUtils.clamp((F.bord - Math.abs(P.lat)) / 1.5, 0, 1);
+  if (P.lat * side > 0) side *= THREE.MathUtils.clamp((F.bord - lat) / 1.5, 0, 1);
   S.sideV = (S.sideV || 0) + (side - (S.sideV || 0)) * Math.min(1, dt * (air ? 1.5 : 5));
-  const ahead = air ? 0 : THREE.MathUtils.clamp((P.xb - (crestAt(P.lat) - d)) * 1.6, -F.rattrape * 0.6, F.rattrape);
+  if (rider.lastPumpTime > S.pumpSeen) { S.pumpSeen = rider.lastPumpTime; if (rider.energy > CONFIG.glisse.seuilJambesLourdes) S.push = F.pousse; }
+  S.push *= Math.exp(-dt / 0.7);
+  let ahead = -F.reculSaut;
+  if (!air) {
+    ahead = S.push - F.recule[levelKey] * (1 + 0.4 * S.n) - F.molle * (1 - Math.min(1, wakeSide(F.vague, lat) * 1.5)) + (H.has('ArrowDown') ? F.piedAvant : 0) - (H.has('ArrowUp') ? F.piedArriere : 0);
+    ahead = Math.min(ahead, (F.bas * small - d) * 1.6);
+  }
   S.aheadV = (S.aheadV || 0) + (ahead - (S.aheadV || 0)) * Math.min(1, dt * 4);
-  const al = V + S.aheadV, want = P.cap + Math.atan2(S.sideV, al);
+  // Le V de la vague recule quand on s'éloigne du milieu : on reste à la même place sur sa pente en glissant de côté.
+  const al = V + S.aheadV - F.vague.ouverture * S.sideV * Math.sign(P.lat), want = P.cap + Math.atan2(S.sideV, al);
   rider.heading += wrapAngle(want - rider.heading) * Math.min(1, dt * 9);
-  const speed = Math.hypot(al, S.sideV);
-  rider.speed += (speed - rider.speed) * Math.min(1, dt * 4.5);
+  S.v += (Math.hypot(al, S.sideV) - S.v) * Math.min(1, dt * 4.5);
+  rider.speed = S.v;                                           // sur la vague, c'est elle qui donne la vitesse
+  S.d = d;
+}
+// Une vague de moins : elle est passée sans te prendre, ou elle t'a lâché.
+function freeLost() {
+  const F = CONFIG.freestyle, S = race.free, had = S.ride || S.held;
+  S.ride = S.held = false; S.n++; S.push = 0; S.lostAt = simTime;
+  if (S.tuto) return;                                          // le tuto te remet dessus (freeBoat)
+  if (S.n >= F.vagues) S.gone = simTime;
+  if (rider.state !== 'vol') return;
+  showMessage(had ? 'Vague perdue !' : 'Vague ratée !', S.n < F.vagues ? 'Une plus petite arrive : pompe !' : 'C\'était la dernière');
+  hud.message.classList.add('figure');
+  S.msgUntil = simTime + 1.8;
 }
 // La vague vient de prendre le joueur : ça se voit et ça s'entend.
 function freeCaught() {
   const S = race.free;
-  S.caught = true; S.sideV = 0; S.aheadV = 0; S.flash = simTime;
-  showMessage('Vague attrapée !', 'Elle te porte : plus besoin de pomper');
+  S.caught = S.held = true; S.v = rider.speed; S.sideV = 0; S.aheadV = 0; S.flash = simTime; S.pumpSeen = rider.lastPumpTime;
+  showMessage(S.n ? 'Petite vague attrapée !' : 'Vague attrapée !', `${keyName('avant')} ou pompe pour rester dessus`);
   hud.message.classList.add('figure');
   S.msgUntil = simTime + 1.5;
   for (const f of [-0.4, 0.3, 0.8]) fxSplash(boardWorldPos(f), 16, 0.8);
   foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeSaut);
   splashSound(1.6);
 }
-// Après une chute (ou si la vague est perdue), le bateau te ramène à ta place : l'image s'efface une demi-seconde.
+// Dans le tuto seulement (v2-59) : vague ratée ou perdue, on te remet dessus. L'image s'efface une demi-seconde.
 let fadeEl = null;
 function freeBack() {
   const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z);
   if (!P) return;
-  const lat = THREE.MathUtils.clamp(S.side, -F.bord + 1, F.bord - 1), q = boatPoint(P, crestAt(lat) - F.place.milieu, lat);
+  const lat = THREE.MathUtils.clamp(S.side, -F.bord + 1, F.bord - 1), q = boatPoint(P, crestAt(lat) - 2.6, lat);
   const keep = { energy: Math.max(rider.energy, 0.7), falls: rider.falls, x: rider.x };
   Object.assign(rider, { x: q.x, z: q.z, heading: P.cap, speed: wakeShape.V, state: 'vol', stateTime: 5, height: CONFIG.glisse.hauteurCroisiere, heightVel: 0,
     jumpY: 0, jumpVel: 0, trick: null, turn: 0, protect: 1, touchTime: 0, jumpCooldown: 0.4, burst: 0, rhythm: 'aucun', energy: keep.energy,
     waterY: waterHeight(q.x, q.z, simTime), prevSpeed: wakeShape.V });
-  Object.assign(S, { ride: true, caught: true, lost: 0, missHint: false, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
+  Object.assign(S, { ride: true, caught: true, held: true, n: 0, v: wakeShape.V, lost: 0, push: 0, pumpSeen: rider.lastPumpTime, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
   camInit = false;
   if (!fadeEl) { fadeEl = document.createElement('div'); fadeEl.id = 'fondu'; uiRoot.prepend(fadeEl); }
   fadeEl.classList.remove('va'); void fadeEl.offsetWidth; fadeEl.classList.add('va');
@@ -11527,25 +11577,23 @@ function freeBoat(dt) {
   if (S.ride && rider.state !== 'vol') S.ride = false;
   const P = boatSpot(rider.x, rider.z), wet = !['ponton', 'course', 'saut'].includes(rider.state);
   if (S.ride) { S.waveTime = simTime; S.lost = 0; if (P) S.side = P.lat; }
-  else if (P && !S.over && wet) {
-    // Vague ratée : elle est passée devant toi, ou tu es parti trop loin sur le côté.
-    const missed = P.ab > 0 && (P.xb > crestAt(P.lat) + 2 || Math.abs(P.lat) > F.zone[2]);
-    S.lost = missed ? S.lost + dt : 0;
-    if (missed && S.lost > 0.6 && rider.state === 'vol' && !S.missHint) { S.missHint = true; toast('Vague ratée : le bateau te ramène dessus', 2.5); }
-    if (rider.state === 'vol' ? S.lost > F.retour.ratee : P.ab > 0 && (rider.stateTime >= F.retour.chute || rider.state !== 'chute')) freeBack();
+  else if (P && !S.over && P.ab > 0) {
+    // Tombé, ou encore sur le ponton : les vagues passent quand même.
+    if (rider.state !== 'vol') while (S.n < F.vagues && P.xb > crestOf(P.lat, S.n) + 0.3) freeLost();
+    if (S.tuto && wet) { S.lost = S.n > 0 || rider.state !== 'vol' ? S.lost + dt : 0; if (S.lost > F.retourTuto) freeBack(); }
   }
   // Zone à viser sur la vague, tant qu'elle ne t'a pas pris ; puis la lumière reste sous toi.
   const ease = (v, to, k) => v + (to - v) * Math.min(1, dt * k), sg = P ? (-P.W.uz * P.W.nx + P.W.ux * P.W.nz) : 1;
   if (P) S.glowLat = P.lat * sg;
-  S.glowZone = ease(S.glowZone, P && !S.ride && !S.over && wet && P.ab > 0 ? 1 : 0, 3);
-  S.glowRide = ease(S.glowRide, S.ride && rider.jumpY === 0 ? (simTime - (S.flash || -9) < 0.8 ? 1.6 : 0.55) : 0, 4);
+  S.glowZone = ease(S.glowZone, P && !S.ride && !S.n && !S.over && wet && P.ab > 0 ? 1 : 0, 3);
+  S.glowRide = ease(S.glowRide, S.ride && !S.n && rider.jumpY === 0 ? (simTime - (S.flash || -9) < 0.8 ? 1.6 : 0.55) : 0, 4);
 }
 
 // ----- Les adversaires -----
 // Jusqu'au premier vol, ils partent comme en course (aiUpdate). Ensuite chacun a sa place derrière le bateau et ses figures.
 function freeOpponent(o, dt) {
   const F = CONFIG.freestyle, S = race.free, A = F.adversaires[o.i ?? opponents.indexOf(o)], g = CONFIG.glisse;
-  if (!o.fs) o.fs = { points: 0, score: newFigureScore(), next: 0, side: A.cote, fail: false, vs: 0, va: 0 };
+  if (!o.fs) o.fs = { points: 0, score: newFigureScore(), next: 0, side: A.cote, fail: false, vs: 0, va: 0, n: Math.random() < A.loupe ? 1 : 0, out: false };   // n : sa vague ; out : il l'a perdue
   const f = o.fs;
   if (['ponton', 'course', 'saut', 'arrive'].includes(o.state)) { aiUpdate(o, dt, 0); return; }
   o.stateTime += dt; o.pumpAnim += dt;
@@ -11553,14 +11601,22 @@ function freeOpponent(o, dt) {
   const P = boatSpot(o.x, o.z), V = wakeShape.V;
   if (o.state === 'chute') {
     o.speed = Math.max(0, o.speed - 6 * dt); o.x += Math.cos(o.heading) * o.speed * dt; o.z += Math.sin(o.heading) * o.speed * dt;
-    if (P && o.stateTime > F.retour.chute + 0.6) {             // il revient par derrière, juste sous la caméra
-      const q = boatPoint(P, crestAt(A.cote) + 10, A.cote);
-      Object.assign(o, { x: q.x, z: q.z, heading: P.cap, speed: V + 2, state: 'vol', stateTime: 0, height: g.hauteurCroisiere, jumpY: 0, jumpVel: 0, trick: null });
-      f.next = simTime + 3; f.vs = 0; f.va = 2;
-    }
+    if (o.stateTime >= g.dureeEau) { o.state = 'remontee'; o.stateTime = 0; o.speed = 0; }   // v2-59 : tombé = vague perdue, il reste derrière
     return;
   }
-  const air = o.jumpY > 0, onWave = P && P.ab > -12 && P.xb > 2 && P.xb < 60;
+  if (o.state === 'remontee') { if (o.stateTime >= CONFIG.eauProfonde.dureeRemontee) { o.state = 'eauProfonde'; o.stateTime = 0; o.lastPump = simTime; } return; }
+  if (o.state === 'eauProfonde') {
+    const E = CONFIG.eauProfonde;
+    if (simTime - o.lastPump > E.intervalleIdeal) { o.lastPump = simTime; o.pumpAnim = 0; o.cyclePeriod = E.intervalleIdeal * CONFIG.nervositePompe.geste; o.pumpPower = 0.9; o.speed += E.pousseeCoup * 0.95; }
+    o.speed = Math.max(0, o.speed - E.freinage * dt);
+    o.height = -0.02 + 0.12 * Math.min(1, o.speed / (E.vitesseDecollage * KMH));
+    o.x += Math.cos(o.heading) * o.speed * dt; o.z += Math.sin(o.heading) * o.speed * dt;
+    if (o.speed >= E.vitesseDecollage * KMH) { o.state = 'vol'; o.stateTime = 0; o.height = g.hauteurDepart; }
+    return;
+  }
+  // La vague l'a dépassé : à la suivante, plus petite ; après la dernière, il reste derrière.
+  while (P && P.ab > 0 && !f.out && o.jumpY === 0 && P.xb > crestOf(P.lat, f.n) + 1.2) { f.n++; f.out = f.n >= F.vagues; }
+  const air = o.jumpY > 0, onWave = P && !f.out && P.ab > -12 && P.xb > (f.n ? crestOf(P.lat, f.n) - F.face : 2);
   if (onWave) {
     // Sa place : la sienne, mais il s'écarte du joueur et de ses voisins.
     let want = A.cote;
@@ -11569,14 +11625,14 @@ function freeOpponent(o, dt) {
     want = THREE.MathUtils.clamp(want, -F.bord - 1.5, F.bord + 1.5);
     f.wiggle = 0.5 * Math.sin(simTime * 0.7 + o.i * 2);
     const side = air ? f.vs : THREE.MathUtils.clamp((want + f.wiggle - P.lat) * 0.9, -3.2, 3.2);
-    const ahead = air ? 0 : THREE.MathUtils.clamp((P.xb - (crestAt(P.lat) - F.place.milieu - 0.4 * f.wiggle)) * 1.1, -2.5, 3.2);
+    const ahead = air ? 0 : THREE.MathUtils.clamp((P.xb - (crestOf(P.lat, f.n) - 2.4 * Math.pow(F.vague.resserre, f.n) - 0.4 * f.wiggle)) * 1.1, -2.5, 3.2);
     f.vs += (side - f.vs) * Math.min(1, dt * 3); f.va += (ahead - f.va) * Math.min(1, dt * 2.5);
     const h = P.cap + Math.atan2(f.vs, V + f.va), dh = wrapAngle(h - o.heading);
     o.heading += dh * Math.min(1, dt * 6);
     o.turn += (THREE.MathUtils.clamp(dh * 3, -1, 1) - o.turn) * Math.min(1, dt * 4);
     o.speed += (Math.hypot(V + f.va, f.vs) - o.speed) * Math.min(1, dt * 3);
     o.onWake = true;
-  } else {                                                     // le bateau arrive : il pompe tout droit
+  } else {                                                     // le bateau arrive (ou il est parti) : il pompe tout droit
     o.turn *= 1 - Math.min(1, dt * 3);
     if (simTime - o.lastPump > 0.42) { o.lastPump = simTime; o.pumpAnim = 0; o.cyclePeriod = 0.38; o.pumpPower = 0.85; }
     o.speed += (4.9 - o.speed) * Math.min(1, dt * 1.2);
@@ -11588,7 +11644,7 @@ function freeOpponent(o, dt) {
     if (o.jumpY <= 0) {
       o.jumpY = 0; o.jumpVel = 0; o.trick = null;
       const p = new THREE.Vector3(o.x, o.waterY, o.z);
-      if (f.fail) { o.state = 'chute'; o.stateTime = 0; particles.splash(p, 120); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute); f.score.lastTime = -99; }
+      if (f.fail) { o.state = 'chute'; o.stateTime = 0; f.out = true; particles.splash(p, 120); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute); f.score.lastTime = -99; }
       else {
         particles.splash(p, 20, 0.5); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeSaut);
         if (!S.over) f.points += figurePoints(f.score, f.def, f.high, simTime).points;
@@ -11603,7 +11659,8 @@ function freeOpponent(o, dt) {
       let i = pick(W); if (['grab', '360', 'salto', 'rodeo'][i] === String(f.score.lastId).slice(0, i === 1 ? 3 : 9)) i = pick(W);   // il évite de refaire la même
       const id = ['grab', Math.random() < 0.5 ? '360g' : '360d', 'salto', 'rodeo'][i];
       f.def = CONFIG.figures.find(q => q.id === id); f.fail = i > 0 && Math.random() < A.rate; f.high = 0.3 + 0.6 * Math.random();
-      o.jumpVel = Math.sqrt(2 * GRAVITY * THREE.MathUtils.lerp(F.sautVague, F.sautCrete, f.high)); o.jumpY = 0.001; f.trickAt = simTime + 0.1;
+      const small = Math.pow(F.vague.suite, f.n / 2);
+      o.jumpVel = Math.sqrt(2 * GRAVITY * Math.max(F.sautPlat, THREE.MathUtils.lerp(F.sautVague, F.sautCrete, f.high) * small)); f.high *= small; o.jumpY = 0.001; f.trickAt = simTime + 0.1;
     }
   }
   o.x += Math.cos(o.heading) * o.speed * dt; o.z += Math.sin(o.heading) * o.speed * dt;
@@ -11630,16 +11687,15 @@ function freeUpdate(dt) {
   updateBoat(dt);
   if (S.msgUntil && simTime > S.msgUntil) { S.msgUntil = 0; if (rider.state === 'vol') hideMessage(); }
   if (toastUntil && simTime > toastUntil) { toastUntil = 0; hud.astuce.classList.remove('visible'); }
-  if (S.tuto) { tutoUpdate(); if (race && race.free === S) freeHud(t); return; }
+  if (S.tuto) { tutoUpdate(dt); if (race && race.free === S) freeHud(t); return; }
   if (!toastUntil && !S.over) for (const h of FREE_HINTS) if (!S.hints[h.id] && h.quand(S)) { S.hints[h.id] = true; toast(keysIn(h.texte), 4.5); break; }
   // Fin : à 1 minute, tout s'arrête. Une figure commencée avant la fin du temps compte encore.
   if (!S.over && t >= F.duree && !(rider.state === 'vol' && rider.jumpY > 0)) {
     S.over = true; S.ride = false;
     race.finished = true; race.finishTime = F.duree; race.endAt = simTime + F.fin;
     S.ranking = freeRanking(); S.place = S.ranking.findIndex(q => q.joueur) + 1;
-    const old = save.freestyle[race.key] || 0;
-    S.old = old; S.record = S.points > old;
-    if (S.record) { save.freestyle[race.key] = S.points; writeSave(save); }
+    freeSaveRecord();
+    const old = S.old;
     if (rider.state === 'vol') startArrival(rider);
     for (const o of opponents) if (o.active && o.state === 'vol') { o.trick = null; startArrival(o); }
     showMessage('Terminé !', `${fmt(S.points)} points, ${placeText(S.place)} sur ${S.ranking.length}${S.record && old ? '<br>Nouveau record !' : ''}`);
@@ -11653,7 +11709,8 @@ function freeUpdate(dt) {
 // ----- Tuto (v2-54b) : une chose à la fois, sans chrono ni adversaires, puis la vraie partie -----
 const TUTO_STEPS = [   // touches : ce qu'on montre ; en l'air, c'est la dernière touche qui s'allume. fini : quand passer à la suite
   { mot: 'Partir', dit: 'À « Partez ! », saute sur ta planche', touches: () => ['Entrée'], fini: () => !['ponton', 'course', 'saut'].includes(rider.state) },
-  { mot: 'Attraper la vague', dit: 'Le bateau arrive : tape 3 fois, laisse glisser, et sa vague te prend', touches: () => [keyName('pomper')], fini: (S) => S.ride },
+  { mot: 'Attraper la vague', dit: 'Le bateau arrive : tape 3 fois, laisse glisser, recommence. Assez vite, sa vague te prend', touches: () => [keyName('pomper')], fini: (S) => S.ride },
+  { mot: 'Rester dessus', dit: 'La vague va plus vite que toi. Redescends dans sa pente, sinon tu la perds', touches: () => [keyName('avant')], fini: (S) => S.stay > 1.2 },   // v2-59
   { mot: 'Glisser', dit: 'Va d\'un côté à l\'autre, même sur l\'autre vague', touches: () => [keyName('gauche'), '|', keyName('droite')], fini: (S) => S.slide > 4 },
   { mot: 'Saut grab', dit: 'Saute : il attrape sa planche tout seul', touches: () => [keyName('sauter')], fini: (S) => S.list.length > S.tuto.from },
   { mot: '360', dit: 'Saute, puis la flèche quand tu es en l\'air', touches: () => [keyName('sauter'), 'puis', keyName('droite')], id: '360', air: true },
@@ -11661,9 +11718,10 @@ const TUTO_STEPS = [   // touches : ce qu'on montre ; en l'air, c'est la derniè
   { mot: 'Rodéo', dit: 'Un salto et un 360 en même temps : le plus de points', touches: () => [keyName('sauter'), 'puis', keyName('avant')], id: 'rodeo', air: true },
 ];
 function tutoDone(S, step) { return step.fini ? step.fini(S) : S.list.slice(S.tuto.from).some(f => f.id.startsWith(step.id)); }
-function tutoUpdate() {
+function tutoUpdate(dt) {
   const S = race.free, T = S.tuto, P = boatSpot(rider.x, rider.z);
-  if (P && S.ride && T.k === 2) { if (T.lat0 === undefined) T.lat0 = T.lat = P.lat; S.slide = (S.slide || 0) + Math.abs(P.lat - T.lat); T.lat = P.lat; }
+  if (S.ride && T.k === 2 && keyboard.held.has('ArrowDown')) S.stay = (S.stay || 0) + dt;
+  if (P && S.ride && T.k === 3) { if (T.lat0 === undefined) T.lat0 = T.lat = P.lat; S.slide = (S.slide || 0) + Math.abs(P.lat - T.lat); T.lat = P.lat; }
   if (T.next && simTime >= T.next) {                            // petit temps pour voir « Bravo », puis l'étape suivante
     T.next = 0; T.k++; T.from = S.list.length;
     if (T.k >= TUTO_STEPS.length) { endTuto(); return; }
@@ -11683,7 +11741,7 @@ function endTuto() {
   if (!save.tutoFreestyle) { save.tutoFreestyle = true; writeSave(save); }
   hideKeyPanel();
   replayRace(race.key);
-  showMessage('À toi de jouer !', '1 minute, le plus de points');
+  showMessage('À toi de jouer !', '1 minute. Une vague perdue ne revient pas');
 }
 
 // ----- Affichage -----
@@ -11698,15 +11756,16 @@ function freeHud(t) {
   const P = boatSpot(rider.x, rider.z);
   let rot = 'rotate(0rad)', txt = 'Le bateau arrive';
   if (P && S.ride) txt = 'Sur la vague';
-  else if (P && P.ab > 0) {
-    const lat = THREE.MathUtils.clamp(P.lat, -8, 8), q = boatPoint(P, crestAt(lat) - F.place.milieu, lat);
+  else if (S.gone) txt = 'Plus de vague pour toi';
+  else if (P && P.ab > 0) {                                     // tout droit, dans le sens de la vague ; ou vers elle si on est trop au milieu ou trop loin
+    const lat = Math.sign(P.lat || 1) * THREE.MathUtils.clamp(Math.abs(P.lat), 3, 9), q = boatPoint(P, P.xb - 12, lat);
     rot = `rotate(${wrapAngle(Math.atan2(q.z - rider.z, q.x - rider.x) - rider.heading).toFixed(2)}rad)`;
-    txt = `Vague à ${Math.round(Math.hypot(q.x - rider.x, q.z - rider.z))} m`;
+    txt = `Vague ${Math.max(0, Math.round(crestOf(P.lat, S.n) - P.xb))} m derrière toi`;
   }
   if (hud.last.fleche !== rot) { hud.last.fleche = rot; hud.fleche.style.transform = rot; }
   setText('cible-txt', txt);
   hud.astuce.classList.toggle('en-l-air', rider.jumpY > 0);
-  document.body.classList.toggle('sur-vague', S.caught || S.over);           // sur la vague : plus besoin des jauges ni de la flèche
+  document.body.classList.toggle('sur-vague', S.ride || S.over || !!(S.tuto && S.caught));   // sur la vague : pas de jauges ni de flèche ; v2-59 : elles reviennent quand on l'a perdue
   if (!S.tuto && simTime >= race.rankNext) {                    // classement aux points, 4 fois par seconde
     race.rankNext = simTime + 0.25;
     const list = S.ranking || freeRanking();
@@ -11718,20 +11777,35 @@ function freeHud(t) {
 }
 function freeWaveText() {
   const S = race.free;
-  if (rider.state !== 'vol' || rider.jumpY > 0 || S.over || S.tuto || hud.message.classList.contains('visible')) return '';
-  if (!S.ride) return S.started && !S.caught && !S.missHint ? 'Pompe pour attraper la vague' : '';
+  if (S.over || S.tuto || hud.message.classList.contains('visible')) return '';
+  if (canRestart()) return touch.on ? '' : 'Plus de vague. Entrée : recommencer tout de suite';
+  if (rider.state !== 'vol' || rider.jumpY > 0) return '';
+  if (!S.ride) return S.started && !S.gone ? 'Pompe : il faut de la vitesse pour attraper la vague' : '';
+  if (S.d < 0.1) return `Tu perds la vague : ${keyName('avant')} ou pompe !`;
   return rider.jumpCooldown <= 0 && crestLevel() > 0.75 ? 'Sur la crête : saute !' : '';
 }
-// Caméra derrière le bateau : assez haute et assez loin pour voir les 5 coureurs et les deux vagues.
+// v2-59 : les trois vagues sont passées : on peut relancer une partie sans attendre la fin de la minute.
+function canRestart() {
+  const S = race && race.free;
+  return !!S && !S.tuto && !S.over && S.gone > 0 && simTime - S.gone > CONFIG.freestyle.recommencer;
+}
+// Le record est gardé même si on relance avant la fin.
+function freeSaveRecord() {
+  const S = race.free;
+  S.old = save.freestyle[race.key] || 0; S.record = S.points > S.old;
+  if (S.record) { save.freestyle[race.key] = S.points; writeSave(save); }
+}
+// v2-59 : la caméra vise toujours ton coureur. Elle est derrière lui dans le sens du bateau, et un peu à l'extérieur : le bateau et
+// les autres restent dans l'image. Vague perdue : la caméra normale des courses, qui le suit aussi.
 function freeCamera(dt) {
   const V = CONFIG.freestyle.camera, S = race.free, P = boatSpot(rider.x, rider.z);
-  const on = P && P.ab > -20 && !camSide && (rider.state === 'vol' || rider.state === 'chute' || S.over);
-  S.cam = THREE.MathUtils.clamp(S.cam + (on ? dt / 1.6 : -dt / 0.8), 0, 1);
+  const on = P && !camSide && rider.state === 'vol' && (S.ride || (!S.n && P.ab > -20));
+  S.cam = THREE.MathUtils.clamp(S.cam + (on ? dt / 1.4 : -dt / 0.9), 0, 1);
   if (!P || S.cam <= 0) return 0;
   const k = THREE.MathUtils.smoothstep(S.cam, 0, 1), j = rider.jumpY;
-  const a = boatPoint(P, P.xb + V.recul + V.reculSaut * j, P.lat * V.centre + V.decale), b = boatPoint(P, P.xb - 7, P.lat * V.centre * 0.8 + V.decale);
-  camTarget.lerp(_axis.set(a.x, V.hauteur + V.monteeSaut * j, a.z), k);
-  camLook.lerp(_axis.set(b.x, 0.7 + V.regardSaut * j, b.z), k);
+  const a = boatPoint(P, P.xb + V.recul + V.saut[0] * j, P.lat + V.cote * THREE.MathUtils.clamp(P.lat / 4, -1, 1));
+  camTarget.lerp(_axis.set(a.x, V.hauteur + V.saut[1] * j, a.z), k);
+  camLook.lerp(_axis.set(rider.x, V.regard + j, rider.z), k);
   return k;
 }
 function freeSheet() {
@@ -11745,7 +11819,7 @@ function freeSheet() {
     line('salto', `${j}, puis ${keyName('arriere')}`),
     line('rodeo', `${j}, puis ${keyName('avant')}`),
     ['Bonus', 'Change de figure à chaque saut.'],
-    ['Chute', 'Figure perdue, puis le bateau te ramène.'],
+    ['La vague', `Elle peut te lâcher : ${keyName('avant')} ou pompe pour rester dessus. Perdue, elle ne revient pas.`],
     ['Météo', `${W.nom}${lightText(key)}`],
   ]);
 }
@@ -18644,6 +18718,7 @@ function handleKeys() {
     if (race && race.replay && race.replay.on) { if (code === 'Enter') replayEnd(); continue; }   // v2-19 : Entrée passe le ralenti
     if (race && race.surf) { surfKey(code); continue; }   // v2-55a
     if (race && race.free && race.free.tuto && code === 'Enter' && race.free.tuto.k > 0) { endTuto(); continue; }   // v2-54b : Entrée passe le tuto
+    if (code === 'Enter' && canRestart()) { freeSaveRecord(); replayRace(race.key); continue; }   // v2-59 : plus de vague, on recommence
     if (race && race.free && code.startsWith('Arrow')) {   // v2-54a : figure en l'air
       if (rider.jumpY > 0) freeTrick(code); else race.free.arrow = { code, t: simTime };
       continue;
@@ -18998,6 +19073,185 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
+    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
+    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
+    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
+    fondAvant:   { nom: 'Comme avant la v2-44b : fond du lagon recalculé à chaque image', do() { def({ FLOOR_TEX: 0 }); }, undo() { undef(); } },
+    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
+  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
+  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
+  // v2-44b : 5e banc. Photo de Sam du 16.12 (v2-44a, 1920 × 1200) : lagon 14,3 ms (avant 17,4), lac 11,3, port 11,3 ; fond du lagon sans
+  // calcul − 1,6 ; rides fines + 0,4 / + 0,9 / + 0,7 ; vagues plus rondes + 2,1 / + 1,7 / + 1,4. Ici : ce que gagne le fond préparé (lagon)
+  // et ce que coûtent encore les rides fines.
+  const PLUS = ['base', 'detail3'];
+  const PLAN = [['course1', [...PLUS, 'fondAvant']], ['lac1', PLUS], ['port1', PLUS]];
+  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {}; game.lumiereLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

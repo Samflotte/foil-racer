@@ -1,6 +1,6 @@
-# Fiche – Foil Racer, version v2-57 (Surf foil : la pente, le tube à genoux, les figures)
+# Fiche – Foil Racer, version v2-60 (Surf foil : la pente, le tube à genoux, les figures)
 
-Version du 22.12.2026. En bas à droite de l'accueil : **« V2-57 Surf : pente et figures – 22.12.2026 »**. Elle contient la v2-56 (chutes rigolotes) et toutes les versions d'avant. À ouvrir dans **Chrome**.
+Version du 22.12.2026. En bas à droite de l'accueil : **« V2-60 Surf : pente et figures – 22.12.2026 »**. Elle réunit la v2-57 (Surf foil) et la v2-59 (Foil derrière bateau plus difficile), avec la v2-56 (chutes rigolotes) et toutes les versions d'avant. À ouvrir dans **Chrome**.
 
 | Ta demande | Fait ? |
 |---|---|
@@ -38,5 +38,5 @@ Version du 22.12.2026. En bas à droite de l'accueil : **« V2-57 Surf : pente e
 
 ## Contrôles faits par Claude
 
-– Robot : les 7 courses sont identiques à la v2-56. Freestyle derrière le bateau : partie complète, sans chute.
+– Robot : les 7 courses sont identiques à la v2-56, et le Foil derrière bateau à la v2-59.
 – Pas vérifié : la fluidité sur ton PC (la v2-55a était juste au-dessus de la limite) et un vrai téléphone.
