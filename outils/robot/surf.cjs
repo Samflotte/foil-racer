@@ -11,7 +11,7 @@ const { open } = require('./harness.cjs');
     const ns = surfNewWave; if (O.size !== null) { const st = surfState; surfState = () => Object.assign(st(), { force: O.size }); }
     window.__doRender = !O.fast; startRace('surfRecif'); window.__doRender = false;
     window.log = []; window.last = ''; window.duo = 0;
-    const cf = surfCrewFall; surfCrewFall = (o, ty) => { log.push([+race.surf.time.toFixed(1), '   ' + o.def.nom, 'tombe', ty, 'à ' + Math.hypot(o.x - rider.x, o.z - rider.z).toFixed(1) + ' m, sec', surfSea.section(o.sf.q).q.toFixed(1), 'jump', !!o.sf.jump]); cf(o, ty); };   // v2-61
+    const cf = surfCrewFall; surfCrewFall = (o, ty) => { log.push([+race.surf.time.toFixed(1), '   ' + o.def.nom, 'tombe', ty, 'à ' + Math.hypot(o.x - rider.x, o.z - rider.z).toFixed(1) + ' m, sec', surfSea.section(o.sf.q).q.toFixed(1), 'jump', !!o.sf.jump]); cf(o, ty); };   // v2-63
     window.bot = () => {
       const S = race && race.surf; if (!S) return;
       const H = keyboard.held; H.clear();
