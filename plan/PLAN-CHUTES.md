@@ -47,4 +47,4 @@ Durée d'une chute (5 s), vies, vol, adversaires, classement en ligne. À vérif
 ## Points d'attention
 
 – Le Chapeau : en vrai, une planche de foil sur la tête est dangereuse. Dans le jeu, seul le dessus de la planche touche le casque, jamais le foil.
-– Le commentateur (autre fil) lira `race.chute = { type, note }`. Lui parle, ici on affiche.
+– Le commentateur (autre fil) est abandonné (22.12.2026) : `race.chute` ne sert qu'à l'affichage du jury et de l'album.
