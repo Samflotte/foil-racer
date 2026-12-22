@@ -6,7 +6,7 @@ const { open } = require('./harness.cjs');
   require('fs').mkdirSync(out, { recursive: true });
   const { browser, page } = await open(file, 1280, 720, 1);
   const E = (f, a) => page.evaluate(f, a);
-  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; startRace(key, { rejouer: true }); step(40); }, key);
+  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace(key, { rejouer: true }); step(40); }, key);
   const views = { sud: [60, 3, -40, 60, 30, 400], est: [-60, 2.6, 0, 600, 30, -200], ouest: [200, 2.6, 30, -400, 50, 100], nord: [80, 2.2, -10, 0, 10, 300], haut: [300, 120, -250, 0, 0, 150] };
   for (const [n, v] of Object.entries(views)) {
     await E((v) => { window.__doRender = true; camera.position.set(v[0], v[1], v[2]); camera.lookAt(v[3], v[4], v[5]); camera.updateMatrixWorld();

@@ -7,7 +7,7 @@ const { open } = require('./harness.cjs');
   const { browser, page } = await open(file, 1280, 720, 1);
   const E = (f, a) => page.evaluate(f, a);
   const drive = (key) => {
-    save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; startRace(key, { rejouer: true });
+    save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace(key, { rejouer: true });
     step(Math.ceil((race.goTime - simTime) * 60) + 12); press('Enter');
     let burst = 0, nextPump = 0, frames = 0; const vmax = CONFIG.glisse.vitesseMax;
     while (frames++ < 60 * 200 && !race.finished && !race.lost) {

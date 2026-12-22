@@ -7,7 +7,7 @@ const { open } = require('./harness.cjs');
   const { browser, page } = await open(file, 1280, 720, 1);
   const E = (f, a) => page.evaluate(f, a);
   await page.addStyleTag({ content: 'body *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });   // la 3D seule
-  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; startRace(key, { rejouer: true }); step(40); }, key);
+  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace(key, { rejouer: true }); step(40); }, key);
   const views = {
     quai: [0, 1.6, -25, 0, 6, 220], est: [150, 2, -40, 1500, 150, -300], sud: [100, 2, 50, 200, 200, -900], ponton: [-150, 2.2, 130, -235, 1.5, 200], voiliers: [-170, 2.2, 120, -330, 6, 215],
     jetee: [150, 2.2, -40, 600, 8, -120], haut: [250, 170, -260, 0, 0, 160], ville: [-60, 30, 80, -200, 15, 300],

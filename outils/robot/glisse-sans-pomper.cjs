@@ -8,7 +8,7 @@ const { open } = require('./harness.cjs');
     const out = {};
     for (const aile of ['course', 'decouverte', 'polyvalente', 'fusee']) {
       wingKey = aile; applySettings();
-      save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; startRace('lac1', { rejouer: true });
+      save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace('lac1', { rejouer: true });
       if (race.drone) droneEnd(true);
       step(Math.ceil((race.goTime - simTime) * 60) + 12); press('Enter'); step(300);
       rider.x = 400; rider.z = -200; rider.heading = 0; rider.speed = CONFIG.glisse.vitesseMax / 3.6; rider.state = 'vol'; rider.turn = 0;

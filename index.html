@@ -4960,7 +4960,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-47 Vrais personnages – 21.12.2026',
+  version: 'V2-50 Météo surprise – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5142,6 +5142,15 @@ const CONFIG = {
     // v2-45b (Sam, 15.12.2026 : « change aussi l'ensoleillement et la météo d'une course à l'autre » ; D5) : 6 lumières toutes
     // différentes. Lac 1 au matin, lac 2 à midi, Annecy 1 de jour, Annecy 2 au coucher, Bora Bora 1 en fin d'après-midi,
     // Bora Bora 2 au crépuscule. L'entraînement (au lac) reste de jour.
+    // v2-50 (Sam, 22.12.2026 : « changer à chaque fois les conditions météorologiques », choix A) : parCourse ne vaut plus que
+    // pour la carrière. En course libre, la lumière est tirée dans « auHasard » (selon le lieu) à chaque départ, « Rejouer »
+    // compris, jamais deux fois la même de suite.
+    libreAuHasard: true,
+    auHasard: {
+      lac:    ['matin', 'jour', 'midi', 'apresMidi', 'soleilBas', 'coucher', 'crepuscule'],
+      port:   ['matin', 'jour', 'midi', 'apresMidi', 'soleilBas', 'coucher', 'crepuscule'],
+      lagon:  ['matin', 'jour', 'midi', 'apresMidi', 'soleilBas', 'coucher', 'crepuscule'],
+    },
     parCourse: { lac1: 'matin', lac2: 'midi', port1: 'jour', port2: 'coucher', course1: 'apresMidi', course2: 'crepuscule' },   // v2-28 : Bora Bora course 3 au crépuscule ; Annecy course 3 garde son coucher   // v2-22c : la course 3 d'Annecy aussi (Sam, 09.12.2026)   // les autres courses : 'jour'
     types: {
       jour:    { nom: 'Jour', hauteur: 38, direction: 205, trouble: 1.6, rayleigh: 2.5, mie: 0.003, soleil: [1.0, 0.93, 0.82], forceSoleil: 2.6,
@@ -5195,7 +5204,15 @@ const CONFIG = {
     // v2-45b (D5) : 6 météos toutes différentes. Lac 1 calme (eau miroir du matin), lac 2 vent sur le lac, Annecy 1 clapot,
     // Annecy 2 brise du soir, Bora Bora 1 houle, Bora Bora 2 grosse houle (la finale, avec les vagues à mousse de la passe).
     parCourse: { entrainement: 'calme', lac1: 'calme', lac2: 'ventLac', port1: 'clapot', port2: 'brise', course1: 'houle', course2: 'grosseHoule' },   // v2-21 (R31) : au lac, houle faible   // course 3 : calme, au coucher du soleil en v2-16
-    libreAuHasard: true,   // v2-12 (R13, Q8) : en course libre, météo tirée au hasard pour les courses 1 à 3 (l'entraînement reste calme)
+    // v2-12 (R13, Q8) : en course libre, météo tirée au hasard. v2-50 (Sam, 22.12.2026, choix A) : dans les 3 lieux et à chaque
+    // départ, « Rejouer » compris, jamais deux fois la même de suite. L'entraînement reste calme (on y apprend à pomper).
+    // auHasard : les météos possibles dans chaque lieu (pas de houle de large sur un lac, pas de clapot de port au lagon).
+    libreAuHasard: true,
+    auHasard: {
+      lac:   ['calme', 'brise', 'ventLac', 'clapot'],
+      port:  ['calme', 'brise', 'ventLac', 'clapot'],
+      lagon: ['calme', 'houle', 'vent', 'grosseHoule'],
+    },
     // medailles (v2-12, R14) : temps des médailles × ce nombre avec cette météo (houle = 1). Robot (12 courses par cas) : en calme,
     // course 1 + 1,8 %, course 3 + 4,2 % → 1,03. Le vent ne change que le dessin : 1.
     types: {
@@ -5207,17 +5224,16 @@ const CONFIG = {
       // houle presque à plat (pas de vague à prendre), les 4 petites 1,2 à 1,7 fois plus hautes (≈ 5 à 10 cm). pointe : crêtes
       // plus pointues. clapot : part de la poussée des petites vagues quand on descend leur pente (comme la houle, elles ne
       // freinent jamais) : elles aident un peu, mais passent trop vite sous la planche pour porter, et les jambes ne se reposent pas.
-      // seulementPort : jamais tirée au hasard pour le lagon en course libre.
       clapot: { nom: 'Clapot', texte: 'Petites vagues serrées dans tous les sens : elles aident un peu, sans porter longtemps', houle: 0.3,
-                houleParVague: [0.3, 1.2, 1.5, 1.7, 1.4], pointe: 0.4, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35, seulementPort: true },
+                houleParVague: [0.3, 1.2, 1.5, 1.7, 1.4], pointe: 0.4, rides: 1.3, moutons: 0, vent: 0.3, medailles: 1, clapot: 0.35 },
       // v2-45b (D5) : 3 météos nouvelles. ventLac : du vent sur un lac (pas de houle de large : la houle reste celle du calme,
       // mais l'eau ride fort, moutons et drapeaux qui claquent) : même glisse que le calme. brise : petit vent du soir, rides
       // légères : même glisse que le calme. grosseHoule : la houle × 1,4 (plus de vagues à prendre, qui portent plus) : à
-      // Bora Bora. pasAuHasard : jamais tirée au hasard pour le lagon en course libre (ce sont des météos de lac).
+      // Bora Bora.
       ventLac: { nom: 'Vent', texte: 'Du vent sur le lac : l\'eau ride, des moutons blancs, les drapeaux claquent (il ne te pousse pas, il faut pomper)',
-                 houle: 0.3, pointe: 0.3, rides: 2.0, moutons: 1, vent: 1, medailles: 1.03, pasAuHasard: true },
-      brise: { nom: 'Brise du soir', texte: 'Un petit vent du soir : l\'eau frise un peu, peu de vagues, il faut pomper',
-               houle: 0.3, pointe: 0.3, rides: 1.2, moutons: 0, vent: 0.45, medailles: 1.03, pasAuHasard: true },
+                 houle: 0.3, pointe: 0.3, rides: 2.0, moutons: 1, vent: 1, medailles: 1.03 },
+      brise: { nom: 'Brise', texte: 'Un petit vent : l\'eau frise un peu, peu de vagues, il faut pomper',
+               houle: 0.3, pointe: 0.3, rides: 1.2, moutons: 0, vent: 0.45, medailles: 1.03 },
       grosseHoule: { nom: 'Grosse houle', texte: 'Une grosse houle : des vagues plus hautes à prendre, qui portent plus longtemps',
                      houle: 1.4, rides: 1.2, moutons: 0.3, vent: 0.5, medailles: 0.97 },
     },
@@ -6645,7 +6661,7 @@ function serieFactor(w, x, z, t) {
 }
 
 // v2-07 : météo de la course. Change la hauteur de la houle (vol et dessin), les rides, les moutons et le vent (dessin).
-// v2-12 (R13) : en course libre (libre = vrai), la météo des courses 1 à 3 est celle tirée au hasard (game.meteoLibre).
+// v2-12 (R13) : en course libre (libre = vrai), la météo est celle tirée au hasard (game.meteoLibre).
 function weatherId(key, libre = !game.champ) {
   const M = CONFIG.meteo;
   if (!M.actif) return 'houle';
@@ -6656,11 +6672,20 @@ function weatherOf(key, libre = !game.champ) {
   const M = CONFIG.meteo, id = weatherId(key, libre);
   return { id, ...(M.types[id] || M.types.houle) };
 }
-// v2-12 : nouveau tirage de la météo des courses 1 à 3 (en arrivant sur l'écran de la course libre).
-function drawFreeWeather() {
-  const ids = Object.keys(CONFIG.meteo.types).filter(id => !CONFIG.meteo.types[id].seulementPort && !CONFIG.meteo.types[id].pasAuHasard);   // v2-22b : pas de clapot au lagon ; v2-45b : ni vent de lac, ni brise
-  game.meteoLibre = {};
-  for (const k of COURSES) if (k !== 'entrainement') game.meteoLibre[k] = ids[Math.floor(Math.random() * ids.length)];
+// v2-50 : nouveau tirage de la météo et de la lumière d'une course (course libre seulement), différentes de la fois d'avant.
+// Appelé avant startRace, jamais dedans : le hasard de la course (obstacles, adversaires) ne bouge pas.
+function drawFreeConditions(key) {
+  const M = CONFIG.meteo, L = CONFIG.lumiere, lieu = CONFIG.parcours[key].lieu || 'lagon';
+  const pick = (list, last) => { const l = list.filter(id => id !== last); return l[Math.floor(Math.random() * l.length)]; };
+  if (M.actif && M.libreAuHasard && key !== 'entrainement') game.meteoLibre[key] = pick(M.auHasard[lieu], game.meteoLibre[key]);
+  if (L.actif && L.libreAuHasard) game.lumiereLibre[key] = pick(L.auHasard[lieu], game.lumiereLibre[key]);
+}
+// En arrivant sur l'écran de la course libre : toutes les courses, pour montrer avant le départ ce qui sera joué.
+function drawAllConditions() { for (const k of TOUTES) drawFreeConditions(k); }
+// « Rejouer » et « Recommencer » : nouvelles conditions en course libre, les mêmes en carrière.
+function replayRace(key) {
+  if (!game.champ) drawFreeConditions(key);
+  startRace(key, { rejouer: true });   // v2-18 : sans drone
 }
 function applyWeather(key) {
   const W = weatherOf(key);
@@ -7374,7 +7399,7 @@ function boardWorldPos(forward) {
    ===================================================================== */
 
 // Écran affiché : 'accueil', 'perso', 'choix', 'course' (on joue), 'podium', 'perdu'.
-const game = { screen: 'course', row: 0, sub: '', persoMsg: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, champ: false, etape: 'lagon' };   // v2-21d : etape = championnat choisi sur la carte   // v2-12 : meteoLibre
+const game = { screen: 'course', row: 0, sub: '', persoMsg: '', courseChoisie: 'entrainement', apresPerso: 'choix', infos: false, meteoLibre: {}, lumiereLibre: {}, champ: false, etape: 'lagon' };   // v2-21d : etape = championnat choisi sur la carte   // v2-12 : meteoLibre
 let race = null;          // course en cours (null hors course)
 let save = null;          // sauvegarde (section 10)
 const opponents = [];     // adversaires : créés une fois, cachés à l'entraînement
@@ -9819,8 +9844,9 @@ function createSky() {
 let lightId = 'jour';
 // v2-26a : la lumière dite après la météo (« , en fin d'après-midi » ; rien le jour).
 function lightText(key) { const t = CONFIG.lumiere.types[lightOf(key)]; return t && t.dans || ''; }
-function lightOf(key) {
+function lightOf(key, libre = !game.champ) {
   const L = CONFIG.lumiere;
+  if (libre && L.actif && L.libreAuHasard && game.lumiereLibre[key]) return game.lumiereLibre[key];   // v2-50
   return (L.actif && L.parCourse[key]) || 'jour';
 }
 function applyLight(id) {
@@ -9866,11 +9892,16 @@ function updateSkyReflection() {
   envCamera.update(renderer, envScene);
 }
 
-// Lumière d'ambiance de la planche, calculée une fois à partir du ciel.
+// Lumière d'ambiance de la planche, calculée à partir du ciel (refaite quand la lumière change).
+let envLightTarget = null;
 function updateEnvironmentLighting() {
-  if (scene.environment) scene.environment.dispose();
   scene.environmentIntensity = (CONFIG.lumiere.types[lightId] || CONFIG.lumiere.types.jour).remplissage;   // v2-16 : 0,75 de jour
-  scene.environment = pmrem.fromScene(envScene, 0, 1, 1000).texture;
+  // v2-50 : on libère l'image d'avant en entier (jeter seulement sa « texture » laissait la mémoire de la carte graphique
+  // occupée : une image de plus à chaque changement de lumière).
+  const old = envLightTarget;
+  envLightTarget = pmrem.fromScene(envScene, 0, 1, 1000);
+  scene.environment = envLightTarget.texture;
+  if (old) old.dispose();
 }
 
 // Maillage de l'eau : des anneaux autour de la caméra, serrés près d'elle, larges au loin.
@@ -14354,13 +14385,15 @@ function stageGoalText(key) {
   const n = champDef(id).courses.length;
   return `<br>${save.top3[key] ? '✔ Tu as déjà fini cette course dans les 3 premiers.' : 'Pas encore dans les 3 premiers ici.'} Pour ouvrir ${E.lieu} : les ${n} courses dans les 3 premiers.`;
 }
+// v2-50 : dit que les conditions changent à chaque départ (course libre).
+const freeDrawText = (key) => !game.champ && (CONFIG.meteo.libreAuHasard && key !== 'entrainement' || CONFIG.lumiere.libreAuHasard) ? ' Change à chaque départ.' : '';
 function courseInfo(key) {
   const rec = save.records[key];
   let recTxt = (rec ? `Record : <b>${fmtTime(rec.temps)}</b> (${CONFIG.ailes[rec.aile] ? CONFIG.ailes[rec.aile].nom : rec.aile}, ${CONFIG.difficultes[rec.niveau] ? CONFIG.difficultes[rec.niveau].nom : rec.niveau})` : 'Pas encore de record') + worldRecordText(key);
   // v2-01 : les 3 temps à battre (avec l'aile choisie) et ta meilleure médaille
   const best = save.medailles[key];
-  const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';   // v2-12 (R13) ; v2-21 : pas au lac
-  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${tire}${lightText(key)}. ${weatherOf(key).texte}<br>` + recTxt;   // v2-07 ; v2-16
+  const tire = freeDrawText(key);   // v2-12 (R13) ; v2-50 : partout
+  recTxt = `Météo : <b>${weatherOf(key).nom}</b>${lightText(key)}. ${weatherOf(key).texte}.${tire}<br>` + recTxt;   // v2-07 ; v2-16
   if (medalTimes(key)) recTxt += `<br>Médailles : ${medalLine(key)}<br>${best ? `Ta meilleure : ${medalIcon(best)} ${best}` : 'Pas encore de médaille'}`;
   if (key === 'entrainement') return `Au lac de montagne, seul sur l'eau, vies illimitées, avec des conseils. 6 bouées à garder à gauche.<br>Termine-le pour débloquer la course 1 du lac et la carrière.<br>${recTxt}`;
   const nb = CONFIG.parcours[key].bouees.length, goal = stageGoalText(key);
@@ -14369,14 +14402,14 @@ function courseInfo(key) {
   if (PORT.includes(key)) {   // v2-22c
     const n = PORT.indexOf(key) + 1;
     if (!courseOpen(key)) return n === 1 ? `Finis dans les 3 premiers des 2 courses du lac pour ouvrir le port d'Annecy.` : `Finis dans les 3 premiers de la course 1 d'Annecy pour la débloquer.`;
-    const txt = [`Le tour du quai : on longe la vieille ville. Clapot, bouées d'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.`,
-      `L'escargot : un grand tour, puis un petit tour à l'intérieur, de plus en plus serré. La finale d'Annecy, au coucher du soleil.`][n - 1];
+    const txt = [`Le tour du quai : on longe la vieille ville. Bouées d'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.`,
+      `L'escargot : un grand tour, puis un petit tour à l'intérieur, de plus en plus serré. La finale d'Annecy.`][n - 1];
     return `${txt} ${fin(n)}`;
   }
   if (LAC.includes(key)) {   // v2-21c
     const n = LAC.indexOf(key) + 1;
     if (!courseOpen(key)) return n === 1 ? 'Termine l\'entraînement pour débloquer la course 1 du lac.' : `Finis dans les 3 premiers de la course 1 du lac pour la débloquer.`;
-    const txt = [`La boucle du lac : eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
+    const txt = [`La boucle du lac : bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.`,
       `La double banane, comme une vraie régate : deux allers-retours vers le large, avec 4 virages en épingle. La finale du lac.`][n - 1];
     return `${txt} ${fin(n)}`;
   }
@@ -14391,10 +14424,10 @@ function courseInfo(key) {
 // v2-46b (Impeccable : pas de pavé de texte centré) : la même information que courseInfo, rangée en fiche.
 const COURSE_TXT = {
   entrainement: ['Entraînement', 'Au lac de montagne, seul sur l\'eau, avec des conseils.'],
-  lac1: ['La boucle du lac', 'Eau calme (il faut pomper), bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.'],
+  lac1: ['La boucle du lac', 'Bois flotté, cygnes et canards. Un bateau de ski nautique passe : surfe sa vague.'],
   lac2: ['La double banane', 'Comme une vraie régate : deux allers-retours vers le large, avec 4 virages en épingle. La finale du lac.'],
-  port1: ['Le tour du quai', 'On longe la vieille ville : clapot, bouées d\'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.'],
-  port2: ['L\'escargot', 'Un grand tour, puis un petit tour à l\'intérieur, de plus en plus serré. La finale d\'Annecy, au coucher du soleil.'],
+  port1: ['Le tour du quai', 'On longe la vieille ville : bouées d\'amarrage, mouettes, cygnes et grèbes huppés qui plongent. Un canot en bois et un bateau de promenade passent : surfe leur vague.'],
+  port2: ['L\'escargot', 'Un grand tour, puis un petit tour à l\'intérieur, de plus en plus serré. La finale d\'Annecy.'],
   course1: ['La boucle du gros bateau', 'Contre 4 adversaires, autour du lagon.'],
   course2: ['Le grand triangle', 'Cap à l\'est vers la passe du récif, d\'où entrent les vagues à mousse, puis retour en biais. La finale de la Coupe du monde, la plus dure : le plus d\'obstacles.'],
 };
@@ -14402,13 +14435,13 @@ const sheet = (lines) => '<dl class="fiche">' + lines.filter(l => l && l[1]).map
 function courseSheet(key) {
   if (!courseOpen(key)) return `<p class="desc">${courseInfo(key)}</p>`;   // fermée : la phrase qui dit comment l'ouvrir
   const T = COURSE_TXT[key] || [CONFIG.parcours[key].nom, ''], W = weatherOf(key), rec = save.records[key], best = save.medailles[key];
-  const tire = CONFIG.meteo.libreAuHasard && COURSES.includes(key) && key !== 'entrainement' ? ' (tirée au hasard)' : '';
+  const tire = freeDrawText(key);
   const nb = CONFIG.parcours[key].bouees.length, M = rankingOn() && rankingState.meilleurs && rankingState.meilleurs[key];
   const goal = key === 'entrainement' ? 'Termine-le pour ouvrir la course 1 du lac et la carrière.' : stageGoalText(key).replace(/^<br>/, '');
   const rivaux = key === 'course1' ? CONFIG.adversaires.map(a => `<i class="pastille-rival" style="background:${a.haut}"></i>${a.nom}`).join(' &nbsp;') : '';
   const w = CONFIG.ailes[wingKey];
   return `<p class="desc"><b>${T[0]}</b>${T[1]}</p>` + sheet([
-    ['Météo', `${W.nom}${lightText(key)}${tire}<small>${W.texte}</small>`],
+    ['Météo', `${W.nom}${lightText(key)}<small>${W.texte}.${tire}</small>`],
     ['Parcours', key === 'entrainement' ? `${nb} bouées à garder à gauche · vies illimitées` : `${nb} bouées à garder à gauche · ${CONFIG.course.vies} vies`],
     ['Rivaux', rivaux],
     ['Médailles', medalTimes(key) ? medalLine(key) + (best ? ` · ta meilleure : ${medalIcon(best)}` : '') : ''],
@@ -14514,7 +14547,7 @@ function screenRows() {
   ];
   if (s === 'course' && paused) return [
     { label: 'Reprendre', principal: true, action: () => setPaused(false) },
-    { label: 'Recommencer la course', action: () => startRace(race.key, { rejouer: true }) },   // v2-18 : sans drone
+    { label: 'Recommencer la course', action: () => replayRace(race.key) },
     { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Quitter la course', action: () => { const back = race.champ ? 'champ' : 'choix'; endRace(); showScreen(back); } },   // v2-11 : dans le championnat, elle ne compte pas
   ];
@@ -14531,7 +14564,7 @@ function screenRows() {
     ];
   }
   if (s === 'podium' || s === 'perdu') return [
-    { label: s === 'podium' ? 'Rejouer' : 'Recommencer', principal: true, action: () => startRace(game.derniereCourse, { rejouer: true }) },   // v2-18 : sans drone
+    { label: s === 'podium' ? 'Rejouer' : 'Recommencer', principal: true, action: () => replayRace(game.derniereCourse) },
     ...(s === 'podium' && game.resultats ? rankingRows(game.resultats.key) : []),   // v2-43 : la question du classement mondial (une seule fois)
     { label: 'Changer de course', action: () => showScreen('choix') },
     { label: 'Accueil', action: () => showScreen('accueil') },
@@ -15135,7 +15168,7 @@ function showScreen(name) {
   if (name === 'accueil' || name === 'choix') game.champ = false;   // v2-11 : on sort du championnat
   if (name !== 'podium' && name !== 'perdu') { applyLight('jour'); applyPlace('lagon'); }   // v2-16 : les menus sont de jour ; v2-21 : et au lagon
   if (name === 'choix') rankingBest();   // v2-43 : records du monde (relus au plus toutes les 60 s)
-  if (name === 'choix' && game.screen !== 'ailes') drawFreeWeather();   // v2-12 (R13) : nouvelle météo à chaque visite (pas en revenant des ailes)
+  if (name === 'choix' && game.screen !== 'ailes') drawAllConditions();   // v2-12 (R13), v2-50 : nouvelle météo et nouvelle lumière à chaque visite (pas en revenant des ailes)
   hidePodium();                     // 1m : on quitte (ou on refait) l'écran du podium : tout reprend sa place
   if (name !== 'course') {
     if (race) endRace();
@@ -16002,6 +16035,10 @@ function rankingScreenHeader() {
   else if (!H.haut.length) html += '<p>Aucun temps pour l\'instant : sois le premier !</p>';
   else {
     html += rankingTable(H.haut);
+    // v2-50 : la météo change à chaque départ, dans tous les lieux : on dit ce que veulent dire les icônes du tableau
+    const met = [...new Set(H.haut.map(r => r.meteo))].filter(id => WEATHER_ICONS[id] && CONFIG.meteo.types[id]);
+    const noms = [...new Set(met.map(id => `${WEATHER_ICONS[id]}&nbsp;${CONFIG.meteo.types[id].nom}`))];
+    if (noms.length) html += `<p class="petit">Météo de chaque temps : ${noms.join(' · ')}</p>`;
     html += `<p class="petit">${H.total} joueur${H.total > 1 ? 's' : ''}.${H.moi && !H.haut.some(r => r.moi) ? ` Toi : <b>${placeText(H.moi.rang)}</b> en ${fmtTime(H.moi.temps)}.` : ''}</p>`;
   }
   const n = Object.keys(C.attente).length;
@@ -16179,12 +16216,13 @@ const DEMO_STEPS = [   // n : numéro de l'étape ; code : la touche ; mode : ta
 let demoEl = null;
 function startDemo() {
   const D = CONFIG.demo;
-  game.demo = { k: -1, t0: 0, wait: 0, taps: 0, pumps: 0, nextPump: 0, wing: wingKey, level: levelKey, meteo: game.meteoLibre, cam: camSide, stop: false };
+  game.demo = { k: -1, t0: 0, wait: 0, taps: 0, pumps: 0, nextPump: 0, wing: wingKey, level: levelKey, meteo: game.meteoLibre, lumiere: game.lumiereLibre, cam: camSide, stop: false };
   if (CONFIG.difficultes[D.niveau]) levelKey = D.niveau;
   applyWing(CONFIG.ailes[D.aile] ? D.aile : wingKey);
   const niveau = save.niveau; save.niveau = levelKey;   // startRace remettrait le niveau du joueur
   game.champ = false;
   game.meteoLibre = { ...game.meteoLibre, [D.course]: D.meteo };   // eau calme : on voit bien la planche monter et descendre
+  game.lumiereLibre = {};   // v2-50 : la démo garde sa lumière
   document.body.classList.add('demo');   // avant startRace : textes du départ, bulles et noms restent cachés
   startRace(D.course, { rejouer: true });   // sans le drone
   save.niveau = niveau;
@@ -16208,7 +16246,7 @@ function stopDemo() {
   keyboard.held.clear(); keyboard.queue.length = 0;
   if (demoEl) demoEl.hidden = true;
   document.body.classList.remove('demo');
-  game.meteoLibre = d.meteo; camSide = d.cam;
+  game.meteoLibre = d.meteo; game.lumiereLibre = d.lumiere; camSide = d.cam;
   levelKey = d.level; applyWing(d.wing);
   showScreen('accueil');
 }
