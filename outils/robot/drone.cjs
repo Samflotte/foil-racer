@@ -7,7 +7,7 @@ const { open } = require('./harness.cjs');
   const { browser, page } = await open(file, 1280, 720, 1);
   const E = (f, a) => page.evaluate(f, a);
   const info = [];
-  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; startRace(key); window.__t0 = simTime; }, key);
+  await E((key) => { save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace(key); window.__t0 = simTime; }, key);
   for (const T of [0, 1, 2, 3, 3.9, 4.6, 6.2]) {
     const st = await E((T) => { while (simTime - window.__t0 < T - 1e-6) step(1); renderNow();
       return { T, drone: !!race.drone, etat: rider.state, attente: +rider.stateTime.toFixed(2), avantPartez: race.goTime === Infinity ? null : +(race.goTime - simTime).toFixed(2),

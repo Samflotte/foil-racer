@@ -70,7 +70,7 @@
 
   function prepare(course) {
     save.joueur.pseudo = save.joueur.pseudo || 'Maël';
-    game.meteoLibre = {};
+    game.meteoLibre = {}; game.lumiereLibre = {};
     startRace(course, { rejouer: true });
     if (race.drone) droneEnd(true);
     for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);

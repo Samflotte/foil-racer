@@ -8,7 +8,7 @@ const { open } = require('./harness.cjs');
   const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };
   for (const key of keys.split(',')) {
     const r = await page.evaluate(([key, pos, N]) => {
-      save.joueur.pseudo = 'Maël'; game.meteoLibre = {}; showScreen('choix'); startRace(key, { rejouer: true });
+      save.joueur.pseudo = 'Maël'; showScreen('choix'); game.meteoLibre = {}; game.lumiereLibre = {}; startRace(key, { rejouer: true });
       if (race.drone) droneEnd(true);
       step(Math.ceil((race.goTime - simTime) * 60) + 12); press('Enter'); step(90);
       const gl = renderer.getContext(), px = new Uint8Array(4), out = [];
