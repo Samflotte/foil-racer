@@ -478,7 +478,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-50 Météo surprise – 22.12.2026',
+  version: 'V2-52 Chocs – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1682,6 +1682,17 @@ const CONFIG = {
       virageSerre: true,   // serre les bouées en virage serré : tourne plus court, perd un peu de vitesse
       phrases: { depart: 'Les bouées, je les rase comme un requin.', gagne: 'Virage serré, victoire assurée !', perd: 'J\'ai serré mes virages, mais tu as été plus fort. Bien joué !' } },
   ],
+  // v2-52 (Sam, 22.12.2026 : « quand deux joueurs se croisent, ils tombent les deux », choix « vrai choc, 1 vie perdue ») :
+  // deux coureurs qui volent et se touchent tombent tous les deux, toi comme les adversaires. Pour toi : une vie de moins.
+  // Avant, une force invisible les écartait trop vite pour qu'ils se touchent. Elle reste, mais plus faible en vol : à 0,
+  // les adversaires se font tomber entre eux ≈ 3 fois par course et on gagne trop facilement (essais au robot).
+  chocs: { actif: true,          // false = comme avant : ils s'écartent sans tomber
+           distance: 1.0,        // m entre les deux planches : en dessous, ils se touchent
+           hauteurPasse: 0.5,    // m d'écart de hauteur : au-dessus, l'un saute par-dessus l'autre, pas de choc
+           delaiVol: 3,          // s de vol sans choc possible, au départ comme après une chute (pas de chutes en chaîne)
+           ecart: 1.9,           // m : en dessous, les coureurs s'écartent doucement
+           force: 6,             // force de l'écartement (1/s) quand l'un des deux est dans l'eau ou vient de repartir
+           forceVol: 2 },        // force de l'écartement (1/s) quand les deux volent (6 avant la v2-52)
   rivaux: { actif: true, phrases: true },   // v2-09 : caractères en course (allure, chutes, virages serrés) et phrases
   vitesseAdversairesNiveau: { decouverte: 0.86, normal: 1.0, pratiquant: 1.07 },   // × vitesse selon le niveau choisi
   // v2-03 (idée 19, Q5 et R8 de Sam, 07-08.12.2026) : aspiration. Juste derrière un coureur qui vole (de 2 à 8 m, à moins
@@ -4446,7 +4457,6 @@ function aiUpdate(o, dt, chrono) {
   }
   o.progress = progressOf(o.tracker, o.x, o.z);
 }
-// Les coureurs ne se traversent pas : ils s'écartent doucement (le joueur n'est jamais poussé).
 // ---------- Bateau de l'hôtel et son sillage (1k, cahier des charges F9) ----------
 // Une navette à moteur (≈ 7,5 m, console centrale, toit de toile, deux moteurs hors-bord) qui passe au loin pendant la
 // course. Elle part quand le joueur approche de l'endroit visé (CONFIG.bateau.passages) : son sillage y arrive à temps.
@@ -5125,13 +5135,33 @@ function courseProgressAt(crs, x, z) {
   }
   return pc;
 }
+// v2-52 : deux coureurs se sont touchés : ils tombent tous les deux (le joueur perd une vie, voir onPlayerFall).
+function crashRacers(a, b) {
+  for (const r of [a, b]) {
+    r.choc = true; r.flyTime = 0;                    // ils s'écartent aussi dans l'eau, jusqu'à leur prochain vol
+    if (r === rider) { fall(`Choc avec ${(a === rider ? b : a).def.nom} : vous tombez tous les deux`); continue; }
+    r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; r.jumpVel = 0; r.crashes = (r.crashes || 0) + 1;
+    particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120);
+    foamAt2(r.x, r.z, CONFIG.eclaboussures.ecumeChute);
+  }
+}
+// Les coureurs ne se traversent pas : ils s'écartent doucement (le joueur n'est jamais poussé). S'ils se touchent en vol,
+// ils tombent tous les deux (v2-52, CONFIG.chocs).
 function separateRacers(dt) {
-  const list = opponents.filter(o => o.active && (o.state === 'vol' || o.state === 'eauProfonde' || o.state === 'arrive'));
-  const k = Math.min(1, dt * 6), min = 1.9;
+  const K = CONFIG.chocs, active = opponents.filter(o => o.active);
+  for (const r of [rider, ...active]) {
+    r.flyTime = r.state === 'vol' ? (r.flyTime || 0) + dt : 0;
+    if (r.state === 'vol') r.choc = false;
+  }
+  const canCrash = r => K.actif && r.flyTime > K.delaiVol && !(r === rider && (r.protect > 0 || race.finished || race.lost));
+  const list = active.filter(o => o.state === 'vol' || o.state === 'eauProfonde' || o.state === 'arrive' || o.choc);
   const push = (a, b, share) => {
     const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz);
-    if (d < 0.01 || d >= min) return;
-    const m = (min - d) / d * k * share;
+    if (d >= K.ecart) return;
+    const flying = canCrash(a) && canCrash(b);
+    if (flying && d < K.distance && Math.abs(a.jumpY - b.jumpY) < K.hauteurPasse) { crashRacers(a, b); return; }
+    if (d < 0.01) return;
+    const m = (K.ecart - d) / d * Math.min(1, dt * (flying ? K.forceVol : K.force)) * share;
     a.x += dx * m; a.z += dz * m;
     if (share < 1) { b.x -= dx * m; b.z -= dz * m; }
   };
