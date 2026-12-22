@@ -28,7 +28,9 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Petites corrections, v2-51 livrée le 22.12.2026** (Sam : « Oui, corrige les défauts. ») : les messages en course se rangent l'un sous l'autre (`stackMessages`, `MESSAGE_STACK` : conseil, vague, grand message ; un message qui s'efface compte encore 0,35 s) ; col net (`fabriquer.py` : l'ourlet finit sous la peau ; dans le jeu, pas de plis calculés sur l'ourlet) ; skieur et gens des bateaux à bords nets (≈ 2 750 triangles au lieu de 1 550). Essai : `MSG=1 node outils/robot/chevauchements.cjs`.
 
-– **Chocs entre coureurs, v2-52 livrée le 22.12.2026** (= `main` ; Sam : « quand deux joueurs se croisent, ils tombent les deux », choix « Vrai choc, 1 vie perdue ») : `CONFIG.chocs`, `crashRacers`, `separateRacers`. À moins de 1 m en vol, les deux tombent (joueur et adversaires) ; pas de choc pendant les 3 premières secondes de vol ni en sautant par-dessus. L'écartement invisible reste, 3 fois plus faible en vol (`forceVol`) : à 0, les adversaires se font tomber ≈ 3 fois par course et on gagne trop facilement. Essai : `outils/robot/chocs.cjs`.
+– **Chocs entre coureurs, v2-52 livrée le 22.12.2026** (Sam : « quand deux joueurs se croisent, ils tombent les deux », choix « Vrai choc, 1 vie perdue ») : `CONFIG.chocs`, `crashRacers`, `separateRacers`. À moins de 1 m en vol, les deux tombent (joueur et adversaires) ; pas de choc pendant les 3 premières secondes de vol ni en sautant par-dessus. L'écartement invisible reste, 3 fois plus faible en vol (`forceVol`) : à 0, les adversaires se font tomber ≈ 3 fois par course et on gagne trop facilement. Essai : `outils/robot/chocs.cjs`.
+
+– **Planche après « Rejouer », v2-53 livrée le 22.12.2026** (= `main` ; bug signalé par Sam) : `startRace` range d'abord le podium (`hidePodium`), sinon la planche et le foil des 3 premiers restent cachés. Essai : `outils/robot/rejouer.cjs`.
 
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 

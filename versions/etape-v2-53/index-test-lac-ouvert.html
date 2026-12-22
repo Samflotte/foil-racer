@@ -4960,7 +4960,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-52 Chocs – 22.12.2026',
+  version: 'V2-53 Planche après Rejouer – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -8210,6 +8210,7 @@ function updateObstacles(dt) {
 // v2-18 : opts.rejouer = vrai pour « Rejouer » et « Recommencer » (pas de drone, R29).
 function startRace(key, opts = {}) {
   initAudio();
+  hidePodium();   // v2-53 : « Rejouer » part du podium sans passer par showScreen : la planche et le foil cachés là-bas reviennent
   // v2-32 : un niveau choisi dans la pause ne compte qu'à la course suivante (ou en recommençant) : on l'applique ici.
   if (save && CONFIG.difficultes[save.niveau] && save.niveau !== levelKey) applyLevel(save.niveau);
   const crs = buildCourse(key), C = CONFIG.course;
