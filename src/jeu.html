@@ -86,6 +86,20 @@
   /* v2-54a : points d'une figure, à gauche du coureur pour ne pas le cacher ; les conseils se taisent pendant le saut */
   #message.figure { left: 3%; top: 17%; transform: none; text-align: left; font-size: 34px; max-width: 30%; }
   #message.figure small { font-size: 17px; color: #ffe27a; }
+  /* v2-56 : chute ridicule, à gauche pour voir le coureur, avec les trois cartons du jury */
+  #message.chute { left: 2%; top: 19%; transform: none; text-align: left; font-size: 36px; max-width: 38%; padding: 12px 20px 15px; border-radius: 14px;
+                   background: rgba(6, 30, 44, .62); border: 1px solid rgba(255,255,255,.16); }
+  #message.chute small { font-size: 18px; }
+  .jury { display: flex; gap: 14px; margin-top: 14px; }
+  .juge { width: 88px; text-align: center; opacity: 0; transform: translateY(26px); }
+  .juge.leve { opacity: 1; transform: none; transition: transform .28s cubic-bezier(.2, .9, .3, 1), opacity .12s; }
+  .juge .tete { height: 74px; margin-bottom: -7px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
+  .juge .tete svg { width: 84px; height: 74px; display: block; margin: 0 auto; }
+  .juge b { display: block; position: relative; background: #fffdf4; color: #10273a; border-radius: 8px; font-size: 34px; line-height: 54px; font-weight: 800;
+            letter-spacing: 0; text-shadow: none; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+  .juge:nth-child(1) b { rotate: -4deg; } .juge:nth-child(3) b { rotate: 5deg; }
+  .jury-total { margin-top: 12px; font-size: 20px; font-weight: 700; letter-spacing: 0; opacity: 0; }
+  .jury-total.leve { opacity: 1; } .jury-total b { color: #ffe27a; }
   #astuce.visible.en-l-air { opacity: 0; transition: none; }
   #vague { top: 24%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #bff9ff; opacity: 0; transition: opacity .3s; }
   #vague.visible { opacity: 1; }
@@ -292,6 +306,14 @@
   .marche.m2 .socle { height: 66px; background: linear-gradient(#f0f4f8, #aab6c2); }
   .marche.m3 .socle { height: 48px; background: linear-gradient(#f1b98a, #c77a3e); }
   .marche.moi b { color: #7ff3e6; }
+  /* v2-56 : album des chutes */
+  #ecran.gauche.ecran-chutes .carte { width: 680px; max-width: calc(62 * var(--vw, 1vw)); }
+  .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; text-align: left; }
+  .vignette { background: rgba(255,255,255,.08); border-radius: 8px; overflow: hidden; padding-bottom: 9px; }
+  .vignette img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .vignette b, .vignette span { display: block; padding: 0 10px; font-size: 13px; line-height: 1.35; } .vignette b { font-size: 15px; margin-top: 7px; }
+  .vignette em { font-style: normal; font-weight: 800; color: #ffe27a; font-size: 15px; }
+  .vignette.cachee img { filter: brightness(0) opacity(.28); } .vignette.cachee { opacity: .75; }
   .resultats { width: 100%; border-collapse: collapse; font-size: 16px; margin: 8px 0; }
   .resultats td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.12); }
   .resultats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -506,7 +528,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-55a Surf dans les tubes – 22.12.2026',
+  version: 'V2-56 Chutes rigolotes – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -1862,6 +1884,33 @@ const CONFIG = {
            ecart: 1.9,           // m : en dessous, les coureurs s'écartent doucement
            force: 6,             // force de l'écartement (1/s) quand l'un des deux est dans l'eau ou vient de repartir
            forceVol: 2 },        // force de l'écartement (1/s) quand les deux volent (6 avant la v2-52)
+  // v2-56 (Sam et Maël, 22.12.2026 : « 1, et 4 oui », puis « OK pour tout » au plan plan/PLAN-CHUTES.md) : chutes ridicules, notées
+  // par un jury. Une chute dure toujours 5 s, la course ne change pas. Code dans src/chutes.js. Option « Chutes rigolotes ».
+  chutes: {
+    actif: true,                // false = chutes d'avant pour tout le monde, sans jury ni album
+    vitesseRicochet: 22,        // km/h : obstacle touché plus vite que ça = « Le Ricochet », sinon « Le Plat »
+    camera: { recul: 3.4, hauteur: 1.25, regard: 0.45, actif: true },   // m : la caméra se rapproche du corps pendant le gag, puis revient derrière la planche
+    retour: 0.9,                // s pour revenir vers sa planche avant de remonter dessus
+    delaiPerdu: 4.2,            // s entre la dernière chute et l'écran « Course perdue », pour voir les notes (2 s sans les gags)
+    auHasard: ['coule', 'plat', 'ricochet', 'chapeau'],   // chutes des adversaires quand ils tombent tout seuls
+    // base : note de départ sur 10
+    liste: {
+      coule:    { nom: 'Le Coulé debout', base: 7.5 },          // plus assez de vitesse
+      plat:     { nom: 'Le Plat', base: 6 },                    // obstacle
+      ricochet: { nom: 'Le Ricochet', base: 6 },                // obstacle à grande vitesse
+      roue:     { nom: 'La Roue', base: 6.5 },                  // choc avec un coureur
+      chapeau:  { nom: 'Le Chapeau', base: 6.5 },               // l'aile est sortie de l'eau
+      course:   { nom: 'La Course dans le vide', base: 6.5 },   // ponton ou bateau
+    },
+    jury: {
+      debut: 1.9, ecart: 0.4,             // s après la chute pour le 1er carton ; s entre deux cartons
+      vitesseMin: 8, vitesseMax: 26,      // km/h : de 0 à « bonusVitesse » points de plus selon la vitesse au moment de tomber
+      bonusVitesse: 3, malusRepete: 1.5,  // points en moins à chaque fois que la même chute est refaite dans la course
+      hasard: 0.8,                        // ± points au hasard, par juge
+      juges: [{ id: 'canard', humeur: 0.5 }, { id: 'mouette', humeur: -0.8 }, { id: 'tortue', humeur: 0.1 }],   // la mouette est sévère
+      cris: true, volumeCris: 0.35,       // chacun fait son cri en levant son carton
+    },
+  },
   rivaux: { actif: true, phrases: true },   // v2-09 : caractères en course (allure, chutes, virages serrés) et phrases
   vitesseAdversairesNiveau: { decouverte: 0.86, normal: 1.0, pratiquant: 1.07 },   // × vitesse selon le niveau choisi
   // v2-03 (idée 19, Q5 et R8 de Sam, 07-08.12.2026) : aspiration. Juste derrière un coureur qui vole (de 2 à 8 m, à moins
@@ -2767,12 +2816,13 @@ function relaunch() {
 }
 
 
-function fall(reason) {
+function fall(reason, type = 'plat') {   // v2-56 : type = quelle chute ridicule (CONFIG.chutes.liste)
   if (rider.state !== 'vol' || rider.protect > 0) return;
   rider.state = 'chute';
   rider.stateTime = 0;
   rider.falls++;
   rider.fallReason = reason;
+  rider.gagType = type;   // v2-56
   rider.jumpY = 0; rider.jumpVel = 0;
   particles.splash(boardWorldPos(0.2), 140);
   foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
@@ -2909,7 +2959,7 @@ function updateRider(dt) {
     rider.onWave = false; rider.resting = false;
     if (CONFIG.difficultes[levelKey].sautAuto && rider.x >= -0.15) { dockJump(); return; }   // saut automatique au bord
     if (rider.x > CONFIG.difficultes[levelKey].margeSaut) {   // le dernier pas peut finir au bord ; au-delà, on tombe
-      Object.assign(rider, { state: 'chute', stateTime: 0, fallReason: 'Trop tard', jumpY: 0, jumpVel: 0 });
+      Object.assign(rider, { state: 'chute', stateTime: 0, fallReason: 'Trop tard', gagType: 'course', jumpY: 0, jumpVel: 0 });
       rider.falls++;
       particles.splash(boardWorldPos(0.2), 140);
       foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeChute);   // v2-04
@@ -2947,7 +2997,7 @@ function updateRider(dt) {
     rider.z += fz * rider.speed * dt;
     rider.onWave = false;
     rider.energy = Math.min(1, rider.energy + CONFIG.eauProfonde.rechargeEau * dt);
-    if (rider.stateTime >= g.dureeEau) { rider.state = 'remontee'; rider.stateTime = 0; rider.speed = 0; showMessage('Remonte sur ta planche…', 'Puis départ en eau profonde'); }
+    if (rider.stateTime >= g.dureeEau) { rider.state = 'remontee'; rider.stateTime = 0; rider.speed = 0; if (!gagsOn()) showMessage('Remonte sur ta planche…', 'Puis départ en eau profonde'); }   // v2-56 : sinon, les notes du jury
     return;
   }
 
@@ -3075,7 +3125,7 @@ function updateRider(dt) {
     // v2-54a : sur la vague du bateau, ↑ sert à remonter vers la crête : l'aile ne sort pas de l'eau.
     if (free && free.ride) rider.height = Math.min(rider.height, g.hauteurHaute);
     // Trop haut : l'aile sort de l'eau.
-    if (rider.height > g.hauteurAileSort) { fall("L'aile est sortie de l'eau"); return; }
+    if (rider.height > g.hauteurAileSort) { fall("L'aile est sortie de l'eau", 'chapeau'); return; }
 
     // Trop bas : la planche touche et freine. Sans assez de vitesse, on finit par tomber.
     if (rider.height <= g.hauteurTouche) {
@@ -3085,7 +3135,7 @@ function updateRider(dt) {
       rider.speed -= g.freinageContact * depth * dt;
       if (rider.height < 0) { rider.height = 0; rider.heightVel = Math.max(0, rider.heightVel); }
       if (rider.speed < g.vitesseMinVol * KMH) rider.touchTime += dt; else rider.touchTime = 0;
-      if (rider.touchTime > g.delaiChuteContact) { fall("Plus assez de vitesse : relance une salve plus tôt !"); return; }
+      if (rider.touchTime > g.delaiChuteContact) { fall("Plus assez de vitesse : relance une salve plus tôt !", 'coule'); return; }
       if (Math.random() < dt * 20 * depth) particles.splash(boardWorldPos(0.3), 2, 0.35);
     } else {
       rider.touchTime = 0;
@@ -4215,14 +4265,17 @@ function blockPlayer() {
 // Une chute du joueur (appelée par fall() et par la chute au bout du ponton) : une vie de moins en course.
 function onPlayerFall(reason) {
   sons.plouf();
+  gagScore(rider.gagType || 'plat');   // v2-56 : race.chute = { type, note, t }
   if (!race || race.finished || race.lost || game.screen !== 'course') return;
-  if (race.lives === Infinity) return;
+  if (race.lives === Infinity) { if (gagsOn()) gagMessage(reason); return; }
   race.lives--;
   if (race.lives <= 0) {
-    race.lost = true; race.endAt = simTime + CONFIG.course.delaiPerdu;
-    showMessage('Plouf !', `${reason}<br>Plus de vies : course perdue`);
+    race.lost = true; race.endAt = simTime + (gagsOn() ? CONFIG.chutes.delaiPerdu : CONFIG.course.delaiPerdu);
+    if (gagsOn()) gagMessage(`${reason}<br>Plus de vies : course perdue`);
+    else showMessage('Plouf !', `${reason}<br>Plus de vies : course perdue`);
   } else {
-    showMessage('Plouf !', `${reason}<br>Encore ${race.lives} vie${race.lives > 1 ? 's' : ''}`);
+    const detail = `${reason}<br>Encore ${race.lives} vie${race.lives > 1 ? 's' : ''}`;
+    if (gagsOn()) gagMessage(detail); else showMessage('Plouf !', detail);
   }
 }
 function playerName() { return (save && save.joueur.pseudo) || 'Toi'; }
@@ -4433,7 +4486,7 @@ function updateRace(dt) {
       if (d >= spec.rayon || o.under) { o.over = false; continue; }   // v2-22c : un grèbe sous l'eau ne se touche pas
       if (rider.jumpY >= CONFIG.obstacles.hauteurSautPasse) { if (!o.over) { o.over = true; toast('Bien sauté !', 1.2); } continue; }
       if (o.over) continue;                            // on retombe juste après l'avoir sauté : ça compte quand même comme passé
-      if (rider.protect <= 0) { fall(`Tu as heurté ${spec.nom}`); break; }
+      if (rider.protect <= 0) { fall(`Tu as heurté ${spec.nom}`, rider.speed * 3.6 >= CONFIG.chutes.vitesseRicochet ? 'ricochet' : 'plat'); break; }
     }
   }
   // Adversaires.
@@ -5326,9 +5379,9 @@ function updateOneBoat(i, c, dt) {
   const hit = (x, z) => { const rx = x - bx, rz = z - bz; return Math.abs(rx * bp.dx + rz * bp.dz) < BL * tl / 2 + 0.6 && Math.abs(rx * bnx + rz * bnz) < BW * tl / 2 + 0.4; };
   // v2-21b : le wakeboarder aussi (cercle de 1,2 m).
   const hitSk = (x, z) => bt.skier && !c.libre && Math.hypot(x - bt.skier.position.x, z - bt.skier.position.z) < 1.2;
-  if (rider.state === 'vol' && !race.finished && hit(rider.x, rider.z)) fall('Tu as touché le bateau');
-  else if (rider.state === 'vol' && !race.finished && hitSk(rider.x, rider.z)) fall('Tu as touché le wakeboarder');
-  for (const o of opponents) if (o.active && o.state === 'vol' && (hit(o.x, o.z) || hitSk(o.x, o.z))) { o.state = 'chute'; o.stateTime = 0; o.jumpY = 0; }
+  if (rider.state === 'vol' && !race.finished && hit(rider.x, rider.z)) fall('Tu as touché le bateau', 'course');
+  else if (rider.state === 'vol' && !race.finished && hitSk(rider.x, rider.z)) fall('Tu as touché le wakeboarder', 'course');
+  for (const o of opponents) if (o.active && o.state === 'vol' && (hit(o.x, o.z) || hitSk(o.x, o.z))) { o.state = 'chute'; o.stateTime = 0; o.jumpY = 0; o.gagType = 'course'; }
 }
 // v2-21b : le wakeboarder suit la route du bateau, « corde » mètres derrière, et va et vient d'un côté à l'autre du sillage.
 const _tow = new THREE.Vector3(), _hand = new THREE.Vector3(), _ropeUp = new THREE.Vector3(0, 1, 0);
@@ -5370,8 +5423,10 @@ function courseProgressAt(crs, x, z) {
 // v2-52 : deux coureurs se sont touchés : ils tombent tous les deux (le joueur perd une vie, voir onPlayerFall).
 function crashRacers(a, b) {
   for (const r of [a, b]) {
+    const other = r === a ? b : a;
+    r.gagType = 'roue'; r.gagSide = Math.sin(r.heading) * (other.x - r.x) - Math.cos(r.heading) * (other.z - r.z) > 0 ? 1 : -1;   // v2-56 : chacun roule de son côté
     r.choc = true; r.flyTime = 0;                    // ils s'écartent aussi dans l'eau, jusqu'à leur prochain vol
-    if (r === rider) { fall(`Choc avec ${(a === rider ? b : a).def.nom} : vous tombez tous les deux`); continue; }
+    if (r === rider) { fall(`Choc avec ${(a === rider ? b : a).def.nom} : vous tombez tous les deux`, 'roue'); continue; }
     r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; r.jumpVel = 0; r.crashes = (r.crashes || 0) + 1;
     particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120);
     foamAt2(r.x, r.z, CONFIG.eclaboussures.ecumeChute);
@@ -5405,6 +5460,8 @@ function separateRacers(dt) {
 }
 
 /*%%SURF%%*/
+
+/*%%CHUTES%%*/
 
 /* ---------- v2-54a, v2-54b : mode freestyle derrière le bateau (CONFIG.freestyle, CONFIG.figures, CONFIG.figuresScore) ----------
    Une minute, un seul long passage du bateau en ligne droite. Il part à heure fixe : les 5 coureurs se mettent derrière lui, sur
@@ -8740,8 +8797,8 @@ function pontoonCheck(r, isPlayer) {
   const fx = Math.cos(r.heading), fz = Math.sin(r.heading), into = fx * h.nx + fz * h.nz;
   if (into < 0.3) { const ox = fx - h.nx * (into - 0.6), oz = fz - h.nz * (into - 0.6); r.heading = Math.atan2(oz, ox); }
   if (r.state === 'vol') {
-    if (isPlayer) { if (rider.protect <= 0) { fall(CONFIG.pontons.message); return true; } }
-    else { r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120); foamAt2(r.x, r.z, CONFIG.eclaboussures.ecumeChute); r.pontoonFalls = (r.pontoonFalls || 0) + 1; return true; }
+    if (isPlayer) { if (rider.protect <= 0) { fall(CONFIG.pontons.message, 'course'); return true; } }
+    else { r.state = 'chute'; r.stateTime = 0; r.jumpY = 0; r.gagType = 'course'; particles.splash(new THREE.Vector3(r.x, r.waterY, r.z), 120); foamAt2(r.x, r.z, CONFIG.eclaboussures.ecumeChute); r.pontoonFalls = (r.pontoonFalls || 0) + 1; return true; }
   }
   r.speed *= 0.5;
   return true;
@@ -10509,7 +10566,7 @@ let messageTimer = 0;
 function showMessage(title, detail) {
   hud.message.innerHTML = touchText(`${title}<small>${detail || ''}</small>`);   // v2-42a : noms des boutons sur l'écran tactile
   hud.message.classList.add('visible');
-  hud.message.classList.remove('figure');   // v2-54a
+  hud.message.classList.remove('figure', 'chute');   // v2-54a, v2-56
 }
 function hideMessage() { hud.message.classList.remove('visible'); }
 
@@ -10804,6 +10861,7 @@ function screenRows() {
       ...(CONFIG.demo.actif ? [{ id: 'demo', icone: 'demo', label: 'Démo', action: startDemo }] : []),   // v2-41 : onglet au-dessus de « Jouer »
       // v2-43 (C5) : onglet à côté de « Démo ». Prévu sous Garage, mais un 6e bouton sortait de l'écran d'un téléphone en largeur.
       ...(rankingOn() ? [{ id: 'classement', icone: 'classement', label: 'Classements', action: openRanking }] : []),
+      ...(CONFIG.chutes.actif ? [{ id: 'chutes', icone: 'chutes', label: 'Chutes', action: openFalls }] : []),   // v2-56
       { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
       ...(CONFIG.carriere.actif ? [{ id: 'carriere', icone: open ? 'coupe' : 'cadenas', label: 'Carrière', off: !open, action: go('carriere') }] : []),
       ...(CONFIG.garage.actif ? [{ icone: 'garage', label: 'Garage', action: () => showScreen('garage') }] : []),
@@ -10827,6 +10885,7 @@ function screenRows() {
     { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
   ];
+  if (s === 'chutes') return [{ label: 'Retour', principal: true, action: () => showScreen('accueil') }];   // v2-56
   if (s === 'perso') return [
     ...(CONFIG.choixPerso.profils ? [(() => {   // v2-41b : choisir son joueur, ou en créer un nouveau (au bout de la liste)
       const L = playerList();
@@ -10992,6 +11051,9 @@ function optionsRows() {
     { id: 'niveau', label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[save.niveau].nom, change: d => {
       const ks = Object.keys(CONFIG.difficultes); save.niveau = ks[cycle(ks.indexOf(save.niveau), d, ks.length)]; writeSave(save);
       if (!(game.screen === 'course' && race)) applyLevel(save.niveau); } },
+    // v2-56 : les chutes ridicules et le jury (« non » = les chutes d'avant)
+    ...(CONFIG.chutes.actif ? [{ id: 'chutes', label: 'Chutes rigolotes', type: 'choix', valeur: save.chutesRigolotes !== false ? 'oui' : 'non',
+      change: () => { save.chutesRigolotes = save.chutesRigolotes === false; writeSave(save); } }] : []),
     // v2-43 (C6) : le classement mondial, propre à chaque joueur ; « non » efface les temps qui attendaient
     ...(rankingOn() ? [{ id: 'classement', label: '🌍 Classement mondial', type: 'choix', valeur: save.classement.accord ? 'mes temps y vont' : 'non',
       change: () => rankingAnswer(!save.classement.accord) }] : []),
@@ -11154,6 +11216,8 @@ const HOME_ICONS = {
 HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm4 2 6 3-6 3z" fill-rule="evenodd"/></svg>';   // v2-41 : écran avec « lecture »
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
 const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
+const FALL_SLOT = [662, 318, 206, 42];   // v2-56 : l'onglet « Chutes », à droite de « Classements »
+HOME_ICONS.chutes = '<svg viewBox="0 0 24 24"><circle cx="9" cy="17.5" r="2.6"/><path d="M10.5 14.5 14 9 9.5 4.5l1.7-1.7L15.5 7l4-3.5 1.5 1.7-4.3 4.3-3.7 6z"/><path d="M1 22c2-2 4-2 5.5 0 2-2 4-2 5.5 0 2-2 4-2 5.5 0 2-2 4-2 5.5 0v2H1z"/></svg>';   // v2-56 : jambes en l'air
 HOME_ICONS.classement = '<svg viewBox="0 0 24 24"><path d="M9 6h6v16H9zM2 12h6v10H2zm14 3h6v7h-6zM12 0l1.2 2.5 2.7.4-2 1.9.5 2.7L12 6.2 9.6 7.5l.5-2.7-2-1.9 2.7-.4z"/></svg>';   // v2-43 : podium et étoile
 // v2-46a (Impeccable : pas d'émojis à la place d'icônes) : dans les menus, les icônes blanches de l'accueil remplacent les émojis,
 // qui changent de dessin d'un appareil à l'autre. Les émojis sans icône à l'accueil sont simplement retirés.
@@ -11169,11 +11233,11 @@ function paintedHomeHtml() {
   const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue !';
   const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
     : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-  const tab = (r) => r.id === 'demo' || r.id === 'classement';   // v2-43 : deux onglets au-dessus de « Jouer »
+  const tab = (r) => r.id === 'demo' || r.id === 'classement' || r.id === 'chutes';   // v2-43 : deux onglets au-dessus de « Jouer »
   const first = rows.findIndex(r => !tab(r));
   const buttons = rows.map((r, i) => {
     const demo = tab(r), k = i - first;
-    const [x, y, w, h] = r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
+    const [x, y, w, h] = r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : r.id === 'chutes' ? FALL_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
     const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
     const cls = `ligne-menu bouton-peint${demo ? ' onglet' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
     return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
@@ -11212,11 +11276,12 @@ function screenHeader() {
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
+  if (s === 'chutes') return fallsHeader();   // v2-56
   if (s === 'classement') return rankingScreenHeader();   // v2-43
   if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : freeMode() ? 'Freestyle derrière le bateau' : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
-  if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
+  if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>${bestFallLine(game.resultats)}`;
   if (s === 'podium' && game.resultats && game.resultats.champ) return champPodiumHeader(game.resultats);
   if (s === 'podium') {
     const R = game.resultats;
@@ -11241,7 +11306,7 @@ function screenHeader() {
     if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
     if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
     if (R.garage && R.garage.length) html += `<p class="bravo">🔧 Nouveau au garage : ${R.garage.join(', ')} !</p>`;   // v2-13
-    return html;
+    return html + bestFallLine(R);   // v2-56
   }
   return '';
 }
@@ -11390,7 +11455,7 @@ function champPodiumHeader(R) {
   if (R.medal) html += `<p class="bravo med">${medalIcon(R.medal)} Médaille ${medalWord(R.medal)} !${R.newMedal ? ' <small>nouvelle</small>' : ''}</p>`;
   if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
   if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
-  return html;
+  return html + bestFallLine(R);   // v2-56
 }
 // v2-09 (R17) : au podium, le rival qui gagne le dit, et celui qui finit juste derrière toi aussi.
 function rivalQuotes(results) {
@@ -11508,15 +11573,16 @@ function renderScreen() {
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
   ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter() + aideHtml()));   // v2-46a : icônes ; v2-46b : ligne d'aide
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
-  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement', 'figures'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement', 'figures', 'chutes'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
+  if (s === 'chutes') ecran.classList.add('ecran-chutes');   // v2-56
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
   ecran.classList.toggle('ecran-touches', game.sub === 'touches');   // v2-46a : les longs noms d'actions restent en minuscules
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
     game.resultats = race ? { def: race.def, key: race.key, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock, medal: race.medal, newMedal: race.newMedal, finished: race.finished,
-      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
+      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, chutes: race.chutes, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
     // v2-11 (R22) : dernière course du championnat : le podium 3D montre le classement général, avec la coupe
     if (game.resultats && race.champ && race.champDone && champSave().fini) {
       game.resultats.final = true;
@@ -11557,7 +11623,7 @@ function goBack() {
   else if (s === 'perso') { game.persoMsg = ''; save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
-  else if (s === 'carriere' || s === 'garage' || s === 'classement') showScreen('accueil');   // v2-43 : Classements
+  else if (s === 'carriere' || s === 'garage' || s === 'classement' || s === 'chutes') showScreen('accueil');   // v2-43 : Classements
   else if (game.champ && (s === 'ailes' || s === 'podium')) showScreen('champ');   // v2-11
   else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'figures' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
@@ -12079,7 +12145,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, freestyle: {}, tutoFreestyle: false, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, freestyle: {}, tutoFreestyle: false, chutes: {}, chutesRigolotes: true, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -12093,6 +12159,7 @@ function fillSave(data) {
   s.records = Object.assign({}, data.records || {});
   s.freestyle = {};                               // v2-54a : meilleur score du freestyle, par lieu
   for (const [k, v] of Object.entries(data.freestyle || {})) if (CONFIG.parcours[k] && (CONFIG.parcours[k].freestyle || CONFIG.parcours[k].surf) && Number(v) > 0) s.freestyle[k] = Math.round(Number(v));
+  s.chutes = fallsCheck(data.chutes); s.chutesRigolotes = data.chutesRigolotes !== false;   // v2-56 : album des chutes et option
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   // v2-22d (Sam, 09.12.2026) : nouvel ordre de la carrière (ordre 2). Une carrière d'avant repart à la 1re étape (le lac) ;
@@ -12741,6 +12808,7 @@ function update(dt) {
   const { onDock, du } = animateRacer(rider, { board, parts: riderParts }, dt);
   const fx = Math.cos(rider.heading), fz = Math.sin(rider.heading);
   if (typeof updateRace === 'function') updateRace(dt);
+  juryUpdate();   // v2-56 : les cartons du jury
   soundUpdate();   // v2-27 : pas, saut, pompes, vagues, oiseaux, chutes des autres
 
   // Caméra derrière le coureur, qui suit en douceur et recule un peu avec la vitesse.
@@ -12771,6 +12839,7 @@ function update(dt) {
   } else {
     camTarget.set(rider.x - fx * dist, baseY + c.hauteur - 0.05 * camKick, rider.z - fz * dist);
     camLook.set(rider.x + fx * 2.5, baseY + 0.55, rider.z + fz * 2.5);
+    gagCamera(fx, fz, baseY);                // v2-56 : plus près du coureur pendant une chute ridicule
     if (race && race.free) freeCamera(dt);   // v2-54a, v2-54b : plus haut et plus loin, pour voir tout le monde
   }
   const k = camInit ? 1 - Math.exp(-dt * c.souplesse) : 1;
@@ -12797,6 +12866,7 @@ function update(dt) {
 function animateRacer(r, vis, dt) {
   const g = CONFIG.glisse;
   const savedParts = riderParts;
+  gagBefore(r, vis);                     // v2-56 : chutes ridicules (src/chutes.js)
   riderParts = vis.parts;                // poseRider dessine le coureur « en cours »
   // Planche : position, cap, inclinaison dans les virages, petit tangage au coup de pompe.
   const fx = Math.cos(r.heading), fz = Math.sin(r.heading);
@@ -12962,6 +13032,7 @@ function animateRacer(r, vis, dt) {
   }
   }
 
+  gagAfter(r, vis);   // v2-56
   riderParts = savedParts;
   return { onDock, du };
 }

@@ -3,7 +3,7 @@
 // Exemple     : node outils/assembler.mjs 0  ->  versions/etape-0/index.html
 // Aucune dépendance : seulement Node.js.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,6 +43,16 @@ if (sortie.split(REPERE_SURF).length !== 2) throw new Error('Le repère du mode 
 const surf = readFileSync(join(racine, 'src', 'surf.js'), 'utf8');
 if (/<\/script/i.test(surf)) throw new Error('surf.js contient « </script »');
 sortie = sortie.replace(REPERE_SURF, () => surf);
+
+// v2-56 : les chutes ridicules (src/chutes.js) et les 6 petites images de l'album (src/chutes/*.jpg).
+const REPERE_CHUTES = '/*%%CHUTES%%*/', REPERE_ALBUM = '/*%%CHUTES_IMAGES%%*/ null';
+if (sortie.split(REPERE_CHUTES).length !== 2) throw new Error('Le repère des chutes doit apparaître une seule fois');
+const chutes = readFileSync(join(racine, 'src', 'chutes.js'), 'utf8');
+if (/<\/script/i.test(chutes)) throw new Error('chutes.js contient « </script »');
+if (chutes.split(REPERE_ALBUM).length !== 2) throw new Error("Le repère des images de l'album doit apparaître une seule fois");
+const album = Object.fromEntries(['coule', 'plat', 'ricochet', 'roue', 'chapeau', 'course'].map(k => [k, join(racine, 'src', 'chutes', k + '.jpg')])
+  .filter(([, f]) => existsSync(f)).map(([k, f]) => [k, 'data:image/jpeg;base64,' + readFileSync(f).toString('base64')]));
+sortie = sortie.replace(REPERE_CHUTES, () => chutes.replace(REPERE_ALBUM, () => Object.keys(album).length === 6 ? JSON.stringify(album) : 'null'));
 
 // Contrôle « hors ligne » : aucune ressource externe chargée par la page.
 const interdits = [/<script[^>]+src=/i, /<link[^>]+href=/i, /url\(\s*['"]?https?:/i, /@import/i];
