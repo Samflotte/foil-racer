@@ -226,6 +226,14 @@
   #ecran .bouton-peint.onglet { font-size: 1.25cqw; gap: .6cqw; }   /* v2-41 : l'onglet « Démo », plus petit */
   #ecran .bouton-peint.onglet svg { width: 1.7cqw; height: 1.7cqw; }
   #ecran .bouton-peint.premier svg { width: 2.8cqw; height: 2.8cqw; }
+  #ecran .bouton-peint.mode { font-size: 1.45cqw; gap: 1cqw; padding-left: 2cqw; }   /* v2-55b : les trois modes, à droite de « Jouer » */
+  #ecran .bouton-peint.mode svg { width: 2.1cqw; height: 2.1cqw; }
+  /* v2-55b : les trois modes côte à côte en haut de l'écran « Jouer » */
+  .ligne-menu.modes { padding: 7px 14px; }
+  .ligne-menu.modes b { flex: 1; justify-content: space-between; gap: 4px; }
+  .ligne-menu.modes em { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 6px; white-space: nowrap; opacity: .75; }
+  .ligne-menu.modes em.on { opacity: 1; background: #3fdbe9; color: #082c44; }
+  .ligne-menu.modes.sel em.on { background: #082c44; color: #fff; }
   #ecran .bouton-peint.sel { color: #082c44; }
   #ecran .bouton-peint.sel::before { background: linear-gradient(180deg, #8ff7f5, #3fdbe9 60%, #22c3dc); }
   #ecran .bouton-peint.off { color: rgba(255,255,255,.55); opacity: 1; }
@@ -4988,7 +4996,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-55a Surf dans les tubes – 22.12.2026',
+  version: 'V2-55b Les trois modes à l\'accueil – 22.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5046,6 +5054,9 @@ const CONFIG = {
   accueilPeint: { actif: true, sousTitre: 'Championnat de pump foil',
     badge: false,      // v2-41 (Sam, 11.12.2026 : « enlève l'onglet en haut à droite ») : cadre « Salut X ! n étoiles » (true = le remettre)
     aidesTouches: false },   // v2-41 (Sam : « enlève les indications en bas à droite ») : la ligne des touches, remplacée par la Démo
+  // v2-55b (Sam, 22.12.2026 : « Fais apparaître tout de suite dans le menu déroulant : surf foil, pumping foil et foil derrière bateau ») :
+  // les trois modes, avec ses mots et dans son ordre, à côté de « Jouer » dès l'accueil et en haut de l'écran suivant.
+  modes: { surf: 'Surf foil', course: 'Pumping foil', freestyle: 'Foil derrière bateau' },
   // v2-46 (Sam, 21.12.2026, « ok » aux recos Q1-Q7 de plan/CRITIQUE-MENUS.md, critique faite avec les règles d'Impeccable) :
   //   peints : les menus au style de l'accueil peint (titres penchés, lignes biseautées, ligne choisie en cyan, ▶ devant l'action
   //   principale, « ‹ Retour » discret) ; false = le style d'avant · icones : les icônes blanches de l'accueil à la place des émojis
@@ -6040,10 +6051,10 @@ const CONFIG = {
   // Tronçon 0 = départ → bouée 1, … , tronçon 6 = bouée 6 → arrivée.
   parcours: {
     // v2-54a : mode freestyle (CONFIG.freestyle). Pas de bouées ni d'arrivée : « arrivee » donne seulement la direction de départ.
-    freeLac: { nom: 'Freestyle', lieu: 'lac', freestyle: true, adversaires: false,   // les 4 autres : CONFIG.freestyle.adversaires
+    freeLac: { nom: 'Foil derrière bateau', lieu: 'lac', freestyle: true, adversaires: false,   // les 4 autres : CONFIG.freestyle.adversaires
       viesIllimitees: true, mousse: false,
       bouees: [], arrivee: [385, -70], noix: [], tortues: [], raies: [] },
-    surfRecif: { nom: 'Surf', lieu: 'lagon', surf: true, adversaires: false, viesIllimitees: true, mousse: false,   // v2-55a : CONFIG.surf
+    surfRecif: { nom: 'Surf foil', lieu: 'lagon', surf: true, adversaires: false, viesIllimitees: true, mousse: false,   // v2-55a : CONFIG.surf
       bouees: [], arrivee: [100, 0], noix: [], tortues: [], raies: [] },
     entrainement: {
       nom: 'Entraînement', adversaires: false, viesIllimitees: true,
@@ -16189,6 +16200,9 @@ const LEVEL_INFO = {
   pratiquant: 'Les vraies valeurs, sans aide : pour ceux qui pratiquent le pump foil.',
 };
 
+// v2-55b : les modes proposés (un mode coupé dans CONFIG disparaît) et le mode choisi
+function modeList() { return Object.keys(CONFIG.modes).filter(m => m === 'course' || CONFIG[m].actif); }
+function modeChosen() { return freeMode() ? 'freestyle' : surfMode() ? 'surf' : 'course'; }
 function screenRows() {
   const s = game.screen, j = save.joueur, Ch = CONFIG.choixPerso;
   if (game.sub === 'options') return optionsRows();   // v2-31 : depuis l'accueil ou la pause
@@ -16204,6 +16218,8 @@ function screenRows() {
       // v2-43 (C5) : onglet à côté de « Démo ». Prévu sous Garage, mais un 6e bouton sortait de l'écran d'un téléphone en largeur.
       ...(rankingOn() ? [{ id: 'classement', icone: 'classement', label: 'Classements', action: openRanking }] : []),
       { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
+      // v2-55b : la liste des modes, toujours dépliée à droite de « Jouer »
+      ...modeList().map(m => ({ id: 'mode-' + m, mode: m, icone: 'mode-' + m, label: CONFIG.modes[m], action: () => { game.mode = m; go('choix')(); } })),
       ...(CONFIG.carriere.actif ? [{ id: 'carriere', icone: open ? 'coupe' : 'cadenas', label: 'Carrière', off: !open, action: go('carriere') }] : []),
       ...(CONFIG.garage.actif ? [{ icone: 'garage', label: 'Garage', action: () => showScreen('garage') }] : []),
       { icone: 'perso', label: 'Mon personnage', action: () => { game.apresPerso = 'accueil'; showScreen('perso'); } },
@@ -16246,9 +16262,9 @@ function screenRows() {
   ];
   // v2-54a : le mode se choisit ici (compétition autour des bouées, ou freestyle derrière le bateau)
   // v2-55a : + le surf dans les tubes
-  const modes = [['course', 'Compétition'], ...(CONFIG.freestyle.actif ? [['freestyle', 'Freestyle bateau']] : []), ...(CONFIG.surf.actif ? [['surf', 'Surf']] : [])];
-  const modeNow = Math.max(0, modes.findIndex(m => m[0] === (freeMode() ? 'freestyle' : surfMode() ? 'surf' : 'course')));
-  const modeRow = modes.length > 1 ? [{ label: 'Mode', type: 'choix', valeur: modes[modeNow][1], change: d => { game.mode = modes[cycle(modeNow, d, modes.length)][0]; } }] : [];
+  // v2-55b : les trois modes visibles ensemble (← → ou un clic sur le nom)
+  const modes = modeList(), modeNow = modes.indexOf(modeChosen());
+  const modeRow = modes.length > 1 ? [{ label: 'Mode', type: 'choix', modes, valeur: CONFIG.modes[modeChosen()], change: d => { game.mode = modes[cycle(modeNow, d, modes.length)]; } }] : [];
   if (s === 'choix' && surfMode()) return [   // v2-55a
     ...modeRow,
     { label: 'Difficulté', type: 'choix', valeur: CONFIG.difficultes[levelKey].nom, change: d => { const ks = Object.keys(CONFIG.difficultes); applyLevel(ks[cycle(ks.indexOf(levelKey), d, ks.length)]); save.niveau = levelKey; writeSave(save); } },
@@ -16553,6 +16569,10 @@ const HOME_ICONS = {
 HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm4 2 6 3-6 3z" fill-rule="evenodd"/></svg>';   // v2-41 : écran avec « lecture »
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
 const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
+const MODE_SLOTS = [[566, 365, 434, 72], [555, 443, 434, 72], [544, 521, 434, 72]];   // v2-55b : les trois modes, à droite de « Jouer »
+HOME_ICONS['mode-surf'] = '<svg viewBox="0 0 24 24"><path d="M1 20C3 9 9 3 16 3c4 0 6.5 2.5 7 6-2-2-4.5-2.5-6.5-1.5-3 1.5-3 5.5 0 7.5 2 1.3 4.5 1.5 6.5 1V20Z"/></svg>';
+HOME_ICONS['mode-course'] = '<svg viewBox="0 0 24 24"><path d="M12 2 19 17H5ZM2 19q2.5-2 5 0t5 0 5 0 5 0v3H2Z"/></svg>';   // une bouée pyramide
+HOME_ICONS['mode-freestyle'] = '<svg viewBox="0 0 24 24"><path d="M9 5h5l3 6h6l-4 7H4L1 11h8Zm1.5 2v4h4l-2-4ZM2 20q2.5-1.5 5 0t5 0 5 0 5 0v2H2Z" fill-rule="evenodd"/></svg>';   // un bateau
 HOME_ICONS.classement = '<svg viewBox="0 0 24 24"><path d="M9 6h6v16H9zM2 12h6v10H2zm14 3h6v7h-6zM12 0l1.2 2.5 2.7.4-2 1.9.5 2.7L12 6.2 9.6 7.5l.5-2.7-2-1.9 2.7-.4z"/></svg>';   // v2-43 : podium et étoile
 // v2-46a (Impeccable : pas d'émojis à la place d'icônes) : dans les menus, les icônes blanches de l'accueil remplacent les émojis,
 // qui changent de dessin d'un appareil à l'autre. Les émojis sans icône à l'accueil sont simplement retirés.
@@ -16570,11 +16590,12 @@ function paintedHomeHtml() {
     : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
   const tab = (r) => r.id === 'demo' || r.id === 'classement';   // v2-43 : deux onglets au-dessus de « Jouer »
   const first = rows.findIndex(r => !tab(r));
+  const nbModes = rows.filter(r => r.mode).length;   // v2-55b : rangés juste après « Jouer »
   const buttons = rows.map((r, i) => {
-    const demo = tab(r), k = i - first;
-    const [x, y, w, h] = r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
+    const demo = tab(r), k = i <= first ? i - first : i - first - nbModes;
+    const [x, y, w, h] = r.mode ? MODE_SLOTS[i - first - 1] : r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
     const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
-    const cls = `ligne-menu bouton-peint${demo ? ' onglet' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
+    const cls = `ligne-menu bouton-peint${demo ? ' onglet' : r.mode ? ' mode' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
     return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
   }).join('');
   return `<div class="scene-accueil" style="background-image:url(${ACCUEIL_FOND})">
@@ -16605,14 +16626,13 @@ function screenHeader() {
     if (CONFIG.menus.aide) return `<h2>Mon personnage</h2><p class="petit">Ton joueur, ton pseudo (tape ton nom, 12 lettres au plus) et ton look.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;   // v2-46b : les touches sont dans la ligne d'aide
     return `<h2>Mon personnage</h2><p class="petit">${prof}Pseudo : tape ton nom (12 lettres au plus). ← → pour changer, Entrée pour valider.${game.persoMsg ? `<br><b class="alerte">${game.persoMsg}</b>` : ''}${n ? `<br>🔒 ${n} planche${n > 1 ? 's' : ''} ou tenue${n > 1 ? 's' : ''} de plus à gagner au garage.` : ''}</p>`;
   }
-  if (s === 'choix' && freeMode()) return '<h2>Freestyle</h2>';   // v2-54a
-  if (s === 'choix' && surfMode()) return '<h2>Surf</h2>';   // v2-55a
+  if (s === 'choix' && modeList().length > 1) return `<h2>${CONFIG.modes[modeChosen()]}</h2>`;   // v2-54a, v2-55b
   if (s === 'figures') return game.freeResult && game.freeResult.surf ? surfResultHtml() : freeResultHtml();
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
   if (s === 'classement') return rankingScreenHeader();   // v2-43
-  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : freeMode() ? 'Freestyle derrière le bateau' : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
+  if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : freeMode() ? 'Foil derrière bateau' : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
   if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
@@ -16897,6 +16917,7 @@ function renderScreen() {
     const back = r.label === 'Retour' || r.label === 'Accueil';   // v2-46a : « ‹ Retour » discret, ▶ devant l'action principale
     const cls = `ligne-menu${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}${r.principal ? ' principal' : ''}${back ? ' retour' : r.principal ? ' go' : ''}`;
     let val = '';
+    if (r.modes) return `<div class="${cls} modes" data-i="${i}"><b>${r.modes.map(m => `<em data-mode="${m}"${m === modeChosen() ? ' class="on"' : ''}>${CONFIG.modes[m]}</em>`).join('')}</b></div>`;   // v2-55b
     if (r.type === 'choix') val = `<b><i data-d="-1">‹</i> ${r.valeur} <i data-d="1">›</i></b>`;
     else if (r.type === 'texte') val = `<b class="texte">${esc(r.valeur) || '<em>ton nom</em>'}${i === game.row ? '<u></u>' : ''}</b>`;
     else if (r.valeur) val = `<b>${r.valeur}</b>`;
@@ -16965,6 +16986,8 @@ function menuKey(code) {
   const r = rows[game.row];
   if (code === 'ArrowUp' || code === 'ArrowDown') { game.row = cycle(game.row, code === 'ArrowUp' ? -1 : 1, rows.length); sons.clic(); }
   else if ((code === 'ArrowLeft' || code === 'ArrowRight') && r && r.type === 'choix') { r.change(code === 'ArrowLeft' ? -1 : 1); sons.clic(); }
+  else if (code === 'ArrowRight' && r && r.id === 'jouer' && rows.some(x => x.mode)) { game.row++; sons.clic(); }   // v2-55b : de « Jouer » vers la liste des modes
+  else if (code === 'ArrowLeft' && r && r.mode) { game.row = rows.findIndex(x => x.id === 'jouer'); sons.clic(); }
   else if (code === 'Enter' || (code === 'Space' && !(r && r.type === 'texte'))) {
     if (!r) return;
     if (r.type === 'texte') game.row++;
@@ -16984,7 +17007,8 @@ ecranCarte.addEventListener('click', (e) => {
   if (!r) return;
   game.row = i;
   if (r.type === 'texte' && touch.on) openPseudoInput();   // v2-42a : le clavier du téléphone
-  if (r.type === 'choix') r.change(e.target.dataset.d ? +e.target.dataset.d : 1);
+  if (r.modes) { if (e.target.dataset.mode) game.mode = e.target.dataset.mode; }   // v2-55b
+  else if (r.type === 'choix') r.change(e.target.dataset.d ? +e.target.dataset.d : 1);
   else if (r.type === 'action' || !r.type) { if (r.off) sons.rate(); else { sons.valide(); r.action(); } }
   renderScreen();
 });
