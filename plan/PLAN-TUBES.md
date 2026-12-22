@@ -28,7 +28,7 @@ Pas trouvé : une source qui explique la technique dans le tube en foil (positio
 ## Ce qui est difficile
 
 1. **La vague en tube.** Il faut fabriquer une vague à part, avec une lèvre qui passe par-dessus le coureur, et la raccorder sans couture à l'eau du lagon. C'est le plus gros morceau et je ne peux pas garantir le résultat avant l'essai.
-2. **La fluidité.** L'eau prend déjà ≈ 80 % du travail de la carte graphique, et la dernière mesure au lagon (v2-44a) donne 14,3 ms pour une limite de 12. Une grande vague en plus peut faire saccader le PC de Sam. Remède : dans ce mode, enlever ce qui coûte et ne se voit pas (hôtel, public, bateaux, 4 adversaires).
+2. **La fluidité.** L'eau prend déjà ≈ 80 % du travail de la carte graphique, et le dernier banc au lagon donnait 14,3 ms (v2-44a, qualité Beau, 1920 × 1200) pour une limite de 12 ; la v2-44b l'a allégé (≈ − 1,6 ms), pas remesuré depuis. Une grande vague en plus peut faire saccader le PC de Sam. Remède : dans ce mode, enlever ce qui coûte et ne se voit pas (hôtel, public, bateaux, 4 adversaires).
 3. **La caméra.** Dans le tube, la lèvre peut cacher le coureur. La caméra doit entrer dans le tube derrière lui.
 
 Simplification prévue : le coureur ne roule que sur la partie basse et moyenne de la vague. La lèvre est un dessin plus une règle (« si elle te touche, tu tombes »). Le vol des courses ne change pas.
