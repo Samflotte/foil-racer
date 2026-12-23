@@ -98,3 +98,24 @@ Critère tenu (≥ 58 i/s, ≤ 12 ms), mais grâce à la finesse automatique : i
 – Fait : allongé, rame, Entrée, pomper, 4 tailles de vagues, tube varié et progressif, côte, dauphins, points du tube.
 – Entrée remplace Espace pour se lever (Sam, 22.12).
 – Reste : sauts et figures (socle commun), rejoindre la vague suivante en pompant, mesure plein écran, vrai téléphone.
+
+## État au 22.12.2026 au soir (v2-57 livrée)
+
+– Fait : rame un bras après l'autre, dauphins qui nagent, effet de la pente, à genoux dans le tube (↓), sauts et figures.
+– Mesure de Sam sur la v2-55a : 57,7 i/s, 12,2 ms, hors plein écran. Critère raté de peu : à alléger.
+– Reste : alléger le tube ; trois autres surfeurs sur la même vague, chute à deux s'ils se touchent (Sam, 22.12, remplace « seul sur sa vague ») ; rejoindre la vague suivante en pompant ; vrai téléphone.
+
+## État au 22.12.2026, 23 h (v2-63 livrée)
+
+– Fait : tube allégé, trois autres surfeurs, chute à deux au contact, points à quatre.
+– Reste : mesure plein écran de Sam ; son avis sur la pente et sur « à genoux obligatoire au fond du tube » ; rejoindre la vague suivante en pompant ; vrai téléphone.
+
+## État au 23.12.2026 (v2-64)
+
+– Fait : ramer en gardant une flèche, vitesse jamais négative.
+– Mesure de Sam sur la v2-63 : 60,0 i/s, 8,4 ms, hors plein écran. Reste la mesure dans le tube, en plein écran.
+
+## État au 23.12.2026 (v2-66)
+
+– Fait : sept sortes de vagues, la géante façon Nazaré.
+– Reste : avis de Sam sur le dosage de la géante ; mesure en plein écran.
