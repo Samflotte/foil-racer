@@ -1,6 +1,6 @@
 # Chutes ridicules notées par un jury
 
-Proposé le 22.12.2026, d'après « 1, et 4 oui » de Sam (17:42 UTC). **Statut : validé par Sam le 22.12.2026 (« OK pour tout. »), toutes les recos J1-J5. Versions 1 et 2 livrées ensemble en v2-56. Reste la 3 (freestyle et surf).**
+Proposé le 22.12.2026, d'après « 1, et 4 oui » de Sam (17:42 UTC). **Statut : validé par Sam le 22.12.2026 (« OK pour tout. »), toutes les recos J1-J5. Versions 1 et 2 livrées ensemble en v2-56. Reste la 3 (freestyle et surf).** **23.12.2026 (« Enlève les plus belles chutes. ») : album et « Ta plus belle chute » (J3) enlevés en v2-68.**
 Aperçus hors du jeu (montages) : `apercus/chutes/six-chutes.jpg`, `apercus/chutes/note-du-jury.jpg`.
 
 ## Constat (v2-54b)
@@ -47,4 +47,4 @@ Durée d'une chute (5 s), vies, vol, adversaires, classement en ligne. À vérif
 ## Points d'attention
 
 – Le Chapeau : en vrai, une planche de foil sur la tête est dangereuse. Dans le jeu, seul le dessus de la planche touche le casque, jamais le foil.
-– Le commentateur (autre fil) est abandonné (22.12.2026) : `race.chute` ne sert qu'à l'affichage du jury et de l'album.
+– Le commentateur (autre fil) est abandonné (22.12.2026) : `race.chute` ne sert qu'à l'affichage du jury.

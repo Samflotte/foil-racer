@@ -224,18 +224,14 @@ function juryNotes(type, kmh, again) {
   const base = D.base + J.bonusVitesse * force - J.malusRepete * Math.min(again, 3);
   return J.juges.map(j => THREE.MathUtils.clamp(Math.round((base + j.humeur + (fxRand() * 2 - 1) * J.hasard) * 2) / 2, 1, 10));
 }
-// Appelée par onPlayerFall. Range la chute (race.chute, lu aussi par le commentateur), la note et l'album.
+// Appelée par onPlayerFall. Range la chute et sa note (race.chute) ; race.chutes sert à noter moins bien une chute déjà faite.
 function gagScore(type) {
   if (!race) return;
   const on = gagsOn(), again = (race.chutes || []).filter(c => c.type === type).length;
   const notes = on ? juryNotes(type, rider.speed * 3.6, again) : null;
-  const c = race.chute = { type, t: simTime, notes, note: notes ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length * 10) / 10 : null, nouvelle: false, record: false };
+  const c = race.chute = { type, t: simTime, notes, note: notes ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length * 10) / 10 : null };
   if (!on) return;
   (race.chutes = race.chutes || []).push(c);
-  const old = save.chutes[type];
-  c.nouvelle = !old; c.record = !!old && c.note > old.note;
-  save.chutes[type] = { note: Math.max(c.note, old ? old.note : 0), fois: (old ? old.fois : 0) + 1 };
-  writeSave(save);
 }
 // Le message de la chute, à gauche pour ne pas cacher le coureur, avec les cartons du jury (ils se lèvent l'un après l'autre).
 function gagMessage(detail) {
@@ -243,7 +239,7 @@ function gagMessage(detail) {
   showMessage(CONFIG.chutes.liste[c.type].nom, detail);
   hud.message.classList.add('chute');
   hud.message.insertAdjacentHTML('beforeend', `<div class="notes"><div class="jury">${CONFIG.chutes.jury.juges.map((j, i) => `<div class="juge"><div class="tete">${JURY_HEADS[j.id]}</div><b>${noteTxt(c.notes[i])}</b></div>`).join('')}</div>`
-    + `<div class="jury-total">Note du jury : <b>${noteTxt(c.note)}</b>${c.nouvelle ? ' · nouvelle chute dans ton album\u00a0!' : c.record ? ' · ton record\u00a0!' : ''}</div></div>`);
+    + `<div class="jury-total">Note du jury : <b>${noteTxt(c.note)}</b></div></div>`);
   race.juryShown = 0;
 }
 function juryUpdate() {
@@ -257,26 +253,4 @@ function juryUpdate() {
     if (J.juges[n].id === 'tortue') noise(0.25, 500, 1.2, 0.5, 0, 'bandpass', g); else sons[J.juges[n].id](g);
   }
   race.juryShown++;
-}
-
-// ----- L'album (accueil → « Chutes ») et « Ta plus belle chute » à la fin de la course -----
-const CHUTES_IMAGES = /*%%CHUTES_IMAGES%%*/ null;
-function openFalls() { showScreen('chutes'); }
-function fallsHeader() {
-  const L = Object.entries(CONFIG.chutes.liste), got = L.filter(([k]) => save.chutes[k]).length;
-  return `<h2>Mes chutes</h2><p class="petit">${got === L.length ? 'Album complet ! À toi de battre tes notes.' : `${got} sur ${L.length} dans ton album. Le jury garde ta meilleure note.`}</p>
-    <div class="album">${L.map(([k, d]) => { const c = save.chutes[k];
-      return `<div class="vignette${c ? '' : ' cachee'}">${CHUTES_IMAGES ? `<img src="${CHUTES_IMAGES[k]}" alt="">` : ''}<b>${c ? d.nom : '???'}</b><span>${c ? `<em>${noteTxt(c.note)}</em> · ${c.fois} fois` : 'pas encore faite'}</span></div>`; }).join('')}</div>`;
-}
-function bestFallLine(R) {
-  const L = (R && R.chutes) || [];
-  if (!L.length) return '';
-  const c = L.reduce((a, b) => b.note > a.note ? b : a);
-  return `<p class="petit belle-chute">Ta plus belle chute : <b>${CONFIG.chutes.liste[c.type].nom}, ${noteTxt(c.note)}</b></p>`;
-}
-// Album d'une sauvegarde relue : seulement les chutes connues, avec des notes possibles.
-function fallsCheck(d) {
-  const o = {};
-  for (const k of Object.keys(CONFIG.chutes.liste)) { const c = d && d[k], n = c && Number(c.note); if (n >= 1 && n <= 10) o[k] = { note: Math.round(n * 10) / 10, fois: Math.max(1, Math.round(Number(c.fois) || 1)) }; }
-  return o;
 }

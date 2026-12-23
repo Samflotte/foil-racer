@@ -331,14 +331,6 @@
   .marche.m2 .socle { height: 66px; background: linear-gradient(#f0f4f8, #aab6c2); }
   .marche.m3 .socle { height: 48px; background: linear-gradient(#f1b98a, #c77a3e); }
   .marche.moi b { color: #7ff3e6; }
-  /* v2-56 : album des chutes */
-  #ecran.gauche.ecran-chutes .carte { width: 680px; max-width: calc(62 * var(--vw, 1vw)); }
-  .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; text-align: left; }
-  .vignette { background: rgba(255,255,255,.08); border-radius: 8px; overflow: hidden; padding-bottom: 9px; }
-  .vignette img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-  .vignette b, .vignette span { display: block; padding: 0 10px; font-size: 13px; line-height: 1.35; } .vignette b { font-size: 15px; margin-top: 7px; }
-  .vignette em { font-style: normal; font-weight: 800; color: #ffe27a; font-size: 15px; }
-  .vignette.cachee img { filter: brightness(0) opacity(.28); } .vignette.cachee { opacity: .75; }
   .resultats { width: 100%; border-collapse: collapse; font-size: 16px; margin: 8px 0; }
   .resultats td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.12); }
   .resultats td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -553,7 +545,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-67 Pente plus forte et virages serrés – 23.12.2026',
+  version: 'V2-68 Sans l’album des chutes – 23.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -2017,7 +2009,7 @@ const CONFIG = {
   // v2-56 (Sam et Maël, 22.12.2026 : « 1, et 4 oui », puis « OK pour tout » au plan plan/PLAN-CHUTES.md) : chutes ridicules, notées
   // par un jury. Une chute dure toujours 5 s, la course ne change pas. Code dans src/chutes.js. Option « Chutes rigolotes ».
   chutes: {
-    actif: true,                // false = chutes d'avant pour tout le monde, sans jury ni album
+    actif: true,                // false = chutes d'avant pour tout le monde, sans jury
     vitesseRicochet: 22,        // km/h : obstacle touché plus vite que ça = « Le Ricochet », sinon « Le Plat »
     camera: { recul: 3.4, hauteur: 1.25, regard: 0.45, actif: true },   // m : la caméra se rapproche du corps pendant le gag, puis revient derrière la planche
     retour: 0.9,                // s pour revenir vers sa planche avant de remonter dessus
@@ -11177,7 +11169,6 @@ function screenRows() {
       ...(CONFIG.demo.actif ? [{ id: 'demo', icone: 'demo', label: 'Démo', action: startDemo }] : []),   // v2-41 : onglet au-dessus de « Jouer »
       // v2-43 (C5) : onglet à côté de « Démo ». Prévu sous Garage, mais un 6e bouton sortait de l'écran d'un téléphone en largeur.
       ...(rankingOn() ? [{ id: 'classement', icone: 'classement', label: 'Classements', action: openRanking }] : []),
-      ...(CONFIG.chutes.actif ? [{ id: 'chutes', icone: 'chutes', label: 'Chutes', action: openFalls }] : []),   // v2-56
       { id: 'jouer', icone: 'jouer', label: 'Jouer', action: go('choix') },
       // v2-55b : la liste des modes, toujours dépliée à droite de « Jouer »
       ...modeList().map(m => ({ id: 'mode-' + m, mode: m, icone: 'mode-' + m, label: CONFIG.modes[m], action: () => { game.mode = m; go('choix')(); } })),
@@ -11203,7 +11194,6 @@ function screenRows() {
     { label: '⚙️ Options', action: openOptions },   // v2-31
     { label: 'Effacer la sauvegarde', action: () => { game.sub = 'effacer'; game.row = 0; } },
   ];
-  if (s === 'chutes') return [{ label: 'Retour', principal: true, action: () => showScreen('accueil') }];   // v2-56
   if (s === 'perso') return [
     ...(CONFIG.choixPerso.profils ? [(() => {   // v2-41b : choisir son joueur, ou en créer un nouveau (au bout de la liste)
       const L = playerList();
@@ -11534,8 +11524,6 @@ const HOME_ICONS = {
 HOME_ICONS.demo = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM5 7v10h14V7zm4 2 6 3-6 3z" fill-rule="evenodd"/></svg>';   // v2-41 : écran avec « lecture »
 const HOME_SLOTS = [[98, 365, 456, 94], [84, 459, 436, 78], [70, 534, 434, 78], [57, 609, 430, 80], [44, 684, 426, 80]];
 const RANK_SLOT = [360, 318, 290, 42];   // v2-43 : l'onglet « Classements », à droite de « Démo »
-const FALL_SLOT = [662, 318, 206, 42];   // v2-56 : l'onglet « Chutes », à droite de « Classements »
-HOME_ICONS.chutes = '<svg viewBox="0 0 24 24"><circle cx="9" cy="17.5" r="2.6"/><path d="M10.5 14.5 14 9 9.5 4.5l1.7-1.7L15.5 7l4-3.5 1.5 1.7-4.3 4.3-3.7 6z"/><path d="M1 22c2-2 4-2 5.5 0 2-2 4-2 5.5 0 2-2 4-2 5.5 0 2-2 4-2 5.5 0v2H1z"/></svg>';   // v2-56 : jambes en l'air
 const MODE_SLOTS = [[566, 365, 434, 72], [555, 443, 434, 72], [544, 521, 434, 72]];   // v2-55b : les trois modes, à droite de « Jouer »
 HOME_ICONS['mode-surf'] = '<svg viewBox="0 0 24 24"><path d="M1 20C3 9 9 3 16 3c4 0 6.5 2.5 7 6-2-2-4.5-2.5-6.5-1.5-3 1.5-3 5.5 0 7.5 2 1.3 4.5 1.5 6.5 1V20Z"/></svg>';
 HOME_ICONS['mode-course'] = '<svg viewBox="0 0 24 24"><path d="M12 2 19 17H5ZM2 19q2.5-2 5 0t5 0 5 0 5 0v3H2Z"/></svg>';   // une bouée pyramide
@@ -11555,12 +11543,12 @@ function paintedHomeHtml() {
   const hello = j.pseudo ? `Salut ${esc(j.pseudo)} !` : 'Bienvenue !';
   const warn = game.saveStatus === 'impossible' ? '<p class="alerte">Ce navigateur bloque la sauvegarde : tes records ne seront pas gardés.</p>'
     : game.saveStatus === 'illisible' ? '<p class="alerte">L\'ancienne sauvegarde était abîmée : le jeu repart de zéro.</p>' : '';
-  const tab = (r) => r.id === 'demo' || r.id === 'classement' || r.id === 'chutes';   // v2-43 : deux onglets au-dessus de « Jouer »
+  const tab = (r) => r.id === 'demo' || r.id === 'classement';   // v2-43 : deux onglets au-dessus de « Jouer »
   const first = rows.findIndex(r => !tab(r));
   const nbModes = rows.filter(r => r.mode).length;   // v2-55b : rangés juste après « Jouer »
   const buttons = rows.map((r, i) => {
     const demo = tab(r), k = i <= first ? i - first : i - first - nbModes;
-    const [x, y, w, h] = r.mode ? MODE_SLOTS[i - first - 1] : r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : r.id === 'chutes' ? FALL_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
+    const [x, y, w, h] = r.mode ? MODE_SLOTS[i - first - 1] : r.id === 'demo' ? DEMO_SLOT : r.id === 'classement' ? RANK_SLOT : HOME_SLOTS[Math.min(k, HOME_SLOTS.length - 1)];
     const pos = `left:${(x / 16.72).toFixed(3)}%;top:${(y / 9.41).toFixed(3)}%;width:${(w / 16.72).toFixed(3)}%;height:${(h / 9.41).toFixed(3)}%`;
     const cls = `ligne-menu bouton-peint${demo ? ' onglet' : r.mode ? ' mode' : k === 0 ? ' premier' : ''}${i === game.row ? ' sel' : ''}${r.off ? ' off' : ''}`;
     return `<div class="${cls}" data-i="${i}" style="${pos}">${HOME_ICONS[r.icone] || ''}<span>${r.label}</span></div>`;
@@ -11598,12 +11586,11 @@ function screenHeader() {
   if (s === 'choix') return `<h2>${CONFIG.carriere.actif ? 'Course libre' : 'Choisis ta course'}</h2>`;
   if (s === 'carriere') return `<h2>Carrière</h2>${careerMap()}`;
   if (s === 'garage') return garageHeader();   // v2-13
-  if (s === 'chutes') return fallsHeader();   // v2-56
   if (s === 'classement') return rankingScreenHeader();   // v2-43
   if (s === 'ailes') return `<h2>Choisis ton aile</h2><p class="petit">${game.champ ? `${champDef().nom} · course ${champDef().courses.indexOf(game.courseChoisie) + 1} sur ${champDef().courses.length}` : freeMode() ? 'Foil derrière bateau' : courseLabel(game.courseChoisie)}${CONFIG.menus.aide ? '' : ' · ← → pour changer, Entrée pour partir.'}</p>`;
   if (s === 'champ') return champHeader();
   if (s === 'course' && paused) return `<h1>PAUSE</h1>`;
-  if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>${bestFallLine(game.resultats)}`;
+  if (s === 'perdu') return `<h1>Course perdue</h1><p>Plus de vies : tu es tombé ${CONFIG.course.vies} fois. Réessaie, tu vas y arriver !</p>`;
   if (s === 'podium' && game.resultats && game.resultats.champ) return champPodiumHeader(game.resultats);
   if (s === 'podium') {
     const R = game.resultats;
@@ -11628,7 +11615,7 @@ function screenHeader() {
     if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
     if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
     if (R.garage && R.garage.length) html += `<p class="bravo">🔧 Nouveau au garage : ${R.garage.join(', ')} !</p>`;   // v2-13
-    return html + bestFallLine(R);   // v2-56
+    return html;
   }
   return '';
 }
@@ -11777,7 +11764,7 @@ function champPodiumHeader(R) {
   if (R.medal) html += `<p class="bravo med">${medalIcon(R.medal)} Médaille ${medalWord(R.medal)} !${R.newMedal ? ' <small>nouvelle</small>' : ''}</p>`;
   if (R.newRecord) html += '<p class="bravo">Nouveau record !</p>';
   if (R.unlock) html += `<p class="bravo">${R.unlock}</p>`;
-  return html + bestFallLine(R);   // v2-56
+  return html;
 }
 // v2-09 (R17) : au podium, le rival qui gagne le dit, et celui qui finit juste derrière toi aussi.
 function rivalQuotes(results) {
@@ -11896,16 +11883,15 @@ function renderScreen() {
   const after = s === 'podium' && game.resultats ? rankingPodiumHtml(game.resultats.key) : '';
   ecranCarte.innerHTML = iconize(touchText(screenHeader() + `<div class="lignes">${lines}</div>` + after + screenFooter() + aideHtml()));   // v2-46a : icônes ; v2-46b : ligne d'aide
   if (after) { const sel = ecranCarte.querySelector('.ligne-menu.sel'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
-  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement', 'figures', 'chutes'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
+  ecran.className = ['perso', 'accueil', 'choix', 'ailes', 'champ', 'carriere', 'garage', 'classement', 'figures'].includes(s) || (s === 'podium' && CONFIG.podium.actif) ? 'gauche' : s === 'course' ? 'pause' : '';
   if (s === 'podium' && CONFIG.podium.actif) ecran.classList.add('ecran-podium');
-  if (s === 'chutes') ecran.classList.add('ecran-chutes');   // v2-56
   if (s === 'carriere') ecran.classList.add('ecran-carriere');   // v2-12 : carte plus large
   ecran.classList.toggle('ecran-touches', game.sub === 'touches');   // v2-46a : les longs noms d'actions restent en minuscules
 }
 function showScreen(name) {
   if (name === 'podium' || name === 'perdu') {
     game.resultats = race ? { def: race.def, key: race.key, results: race.results || [], newRecord: race.newRecord, unlock: race.unlock, medal: race.medal, newMedal: race.newMedal, finished: race.finished,
-      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, chutes: race.chutes, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
+      champ: race.champ, champGain: race.champGain, champUnlock: race.champUnlock, garage: race.garage, lost: race.lost, meteo: race.meteo && race.meteo.id } : null;
     // v2-11 (R22) : dernière course du championnat : le podium 3D montre le classement général, avec la coupe
     if (game.resultats && race.champ && race.champDone && champSave().fini) {
       game.resultats.final = true;
@@ -11946,7 +11932,7 @@ function goBack() {
   else if (s === 'perso') { game.persoMsg = ''; save.joueur.pseudo = save.joueur.pseudo.trim(); writeSave(save); showScreen((game.apresPerso === 'choix' || game.apresPerso === 'carriere') && save.joueur.pseudo ? game.apresPerso : 'accueil'); }
   else if (s === 'champ' && game.sub) { game.sub = ''; game.row = 0; }
   else if (s === 'champ') showScreen(CONFIG.carriere.actif ? 'carriere' : 'accueil');
-  else if (s === 'carriere' || s === 'garage' || s === 'classement' || s === 'chutes') showScreen('accueil');   // v2-43 : Classements
+  else if (s === 'carriere' || s === 'garage' || s === 'classement') showScreen('accueil');   // v2-43 : Classements
   else if (game.champ && (s === 'ailes' || s === 'podium')) showScreen('champ');   // v2-11
   else if (s === 'choix' || s === 'podium' || s === 'perdu' || s === 'figures' || s === 'ailes') showScreen(s === 'choix' ? 'accueil' : 'choix');
   else if (s === 'course' && paused) setPaused(false);
@@ -12471,7 +12457,7 @@ function newSave() {
   const j = { pseudo: '', fille: false, peau: 1, tenue: 0, planche: 0, cheveux: 0, casque: 0 };
   rerollLook(j);
   return { version: 1, test: { ouvertures: 0, premiere: null, derniere: null }, joueur: j, aile: CONFIG.aileDepart,
-           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, freestyle: {}, tutoFreestyle: false, chutes: {}, chutesRigolotes: true, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
+           niveau: CONFIG.difficulteDepart, debloque: { course1: false, course2: false, lac1: false, lac2: false, port2: false }, records: {}, medailles: {}, top3: {}, freestyle: {}, tutoFreestyle: false, chutesRigolotes: true, etoilesAcquises: 0, coupeClub: null, coupeEurope: null, coupeMonde: null, carriere: { ordre: 2, port: false, lagon: false, meilleur: {} }, tour: 9, muet: false, options: { ...CONFIG.son.optionsDepart }, touches: defaultKeys(), qualiteTactile: 'auto', classement: { id: '', accord: null, attente: {} } };
 }
 // Complète une sauvegarde plus ancienne (étapes 0 à 2c : seulement « test ») avec les valeurs de départ.
 function fillSave(data) {
@@ -12485,7 +12471,7 @@ function fillSave(data) {
   s.records = Object.assign({}, data.records || {});
   s.freestyle = {};                               // v2-54a : meilleur score du freestyle, par lieu
   for (const [k, v] of Object.entries(data.freestyle || {})) if (CONFIG.parcours[k] && (CONFIG.parcours[k].freestyle || CONFIG.parcours[k].surf) && Number(v) > 0) s.freestyle[k] = Math.round(Number(v));
-  s.chutes = fallsCheck(data.chutes); s.chutesRigolotes = data.chutesRigolotes !== false;   // v2-56 : album des chutes et option
+  s.chutesRigolotes = data.chutesRigolotes !== false;   // v2-56 : option « Chutes rigolotes »
   s.medailles = {};                               // v2-01 : on ne garde que les médailles connues
   for (const [k, m] of Object.entries(data.medailles || {})) if (TOUTES.includes(k) && medalRank(m) < 9) s.medailles[k] = m;
   // v2-22d (Sam, 09.12.2026) : nouvel ordre de la carrière (ordre 2). Une carrière d'avant repart à la 1re étape (le lac) ;
