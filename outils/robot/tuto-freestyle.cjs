@@ -20,7 +20,11 @@ const { open } = require('./harness.cjs');
       if (k > 3 && S.ride && S.d < 2) H.add('ArrowDown');
       if (k >= 4 && S.ride && !S.tuto.next) {
         if (rider.jumpY === 0 && rider.jumpCooldown <= 0 && simTime > T.next) { press('ControlLeft'); T.jumped = simTime; T.next = simTime + 1; }
-        else if (k >= 5 && rider.jumpY > 0 && !rider.trick && simTime - T.jumped > 0.35) press(['ArrowRight', 'ArrowUp', 'ArrowDown'][k - 5]);
+        else if (k >= 5 && rider.jumpY > 0) {                  // v2-65 : il garde la flèche jusqu'au tour entier
+          const a = ['ArrowRight', 'ArrowUp', 'ArrowDown'][k - 5];
+          if (!rider.trick && simTime - T.jumped > 0.35) press(a);
+          if (rider.trick && Math.abs(rider.trick.a) < 0.94) H.add(a);
+        }
       }
     };
   });

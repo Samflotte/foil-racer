@@ -24,7 +24,7 @@ const { open } = require('./harness.cjs');
         // v2-57 : figures à la suite. tricks : flèches ('' = saut seul) ; every : s entre deux ; up : s à monter avant le saut ; late : s de retard en l'air
         if (O.tricks && S.debout > (O.from || 2)) {
           const B = window.tk = window.tk || { k: 0, at: 0 };
-          if (rider.jumpY > 0) { const a = O.tricks[B.k % O.tricks.length]; if (a && !B.done && S.time - B.t0 > (O.late || 0.05)) { press(a); B.done = true; } }
+          if (rider.jumpY > 0) { const a = O.tricks[B.k % O.tricks.length]; if (a && !B.done && S.time - B.t0 > (O.late || 0.05)) { press(a); B.done = true; } if (a && B.done && (!rider.trick || Math.abs(rider.trick.a) < (O.lache || 0.94))) H.add(a); }   // v2-65 : flèche gardée jusqu'à « lache » tours
           else if (B.air) { B.air = false; B.k++; B.at = S.time + (O.every || 1.2); }
           else if (S.time > B.at && S.sec > (O.near || 4.2)) { if (S.time < B.at + (O.up || 0)) H.add('ArrowRight'); else { press('ControlLeft'); step(1); if (rider.jumpY > 0) { B.air = true; B.done = false; B.t0 = S.time; } else { B.at = S.time + 0.5; B.down = S.time + 0.3; press('Space'); } } }
           if (S.time < B.down) { H.delete('ArrowRight'); H.add('ArrowLeft'); }

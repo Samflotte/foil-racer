@@ -629,16 +629,16 @@ function surfJump() {
 function surfLipX(sec) { return surfSea.curve([-13, -9, -5.5, -3.2], [-3, -0.15, 1.15, 2.35], THREE.MathUtils.clamp(-sec, -13, -3.2)) + 1.05 / surfSea.Z; }
 // Retour sur l'eau : la figure compte si elle est finie, sinon c'est la chute.
 function surfLand() {
-  const S = race.surf, T = rider.trick, high = S.jump ? S.jump.high : 0;
+  const S = race.surf, D = trickDone(rider.trick), def = D.def, high = S.jump ? S.jump.high : 0;
   rider.trick = null; S.jump = null;
-  if (T && !T.ok) { surfFall(`${T.def.nom} : lancé trop tard. Appuie sur la flèche dès que tu es en l'air`); return false; }
+  if (D.rate) { surfFall(D.why); return false; }               // v2-65 : trop de travers
   particles.splash(boardWorldPos(0), 30, 0.6); splashSound(0.8); foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeSaut);
   if (S.over) return true;
-  const def = T ? T.def : CONFIG.figures.find(f => f.touche === ''), R = figurePoints(S.score, def, high, simTime), pts = Math.round(R.points * S.wave.forme.points / 10) * 10;
+  const R = figurePoints(S.score, def, high, simTime, D.k), pts = Math.round(R.points * S.wave.forme.points / 10) * 10;
   S.list.push({ id: def.id, points: pts }); S.waves[S.waves.length - 1].figures++;
   S.bestChain = Math.max(S.bestChain, R.chain);
   if (!S.best || pts > S.best.points) S.best = { nom: def.nom, points: pts };
-  surfWin(pts, def.nom, [R.chain > 1 ? `enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', high > 0.6 ? 'du haut de la vague' : ''].filter(Boolean).join(' · '));
+  surfWin(pts, def.nom, [D.k < 1 ? `un peu de travers : × ${fmt(D.k, 1)}` : '', R.chain > 1 ? `enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', high > 0.6 ? 'du haut de la vague' : ''].filter(Boolean).join(' · '));
   return true;
 }
 // Un coup de bras. À tour de rôle, gauche puis droite : la planche avance. Deux fois le même bras : presque rien.
@@ -1082,7 +1082,7 @@ function surfRide(dt, X, q, H, lv, slopeAt) {
   rider.boardPitch += ((brake ? 0.13 : 0) + (air ? 0 : clamp(S.climb * 0.07, -0.2, 0.2)) - rider.boardPitch) * Math.min(1, dt * 6);
   rider.energy = Math.min(1, rider.energy + dt * G.pompe.repos);
   if (air) {
-    rider.jumpY += rider.jumpVel * dt; rider.jumpVel -= GRAVITY * dt;
+    rider.jumpY += rider.jumpVel * dt; rider.jumpVel -= GRAVITY * dt; trickStep(dt);
     if (rider.jumpY <= 0) { rider.jumpY = 0; rider.jumpVel = 0; if (!surfLand()) return; }
     else if (sec >= K.mousse) return;                            // en vol, ni sortie ni fin de vague : on attend le retour sur l'eau
   }
@@ -1116,7 +1116,7 @@ function surfRules() {
   const S = race.surf, G = CONFIG.surf;
   if (S.msgUntil && S.time > S.msgUntil) { S.msgUntil = 0; hideMessage(); }
   if (toastUntil && simTime > toastUntil) { toastUntil = 0; hud.astuce.classList.remove('visible'); }
-  if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 7 && !S.hints.saut) { S.hints.saut = true; toast('Ctrl : saute ! En l\'air, une flèche fait la figure', 4); }   // v2-57
+  if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 7 && !S.hints.saut) { S.hints.saut = true; toast('Ctrl : saute ! En l\'air, garde une flèche pour tourner, lâche-la dans le vert', 4); }   // v2-57
   if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 13 && !S.hints.frein) { S.hints.frein = true; toast('↑ : tu ralentis et le tube te rattrape', 4); }
   hud.astuce.classList.toggle('en-l-air', rider.jumpY > 0);
   // À la fin du temps, on finit la vague commencée (10 s au plus).
@@ -1243,7 +1243,7 @@ function surfSheet() {
     ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
     ['Allongé', `${keyName('gauche')} puis ${keyName('droite')} : ramer. <b>Entrée</b> : se lever`],
     ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère`],
-    ['Figures', `${keyName('sauter')}, puis une flèche : ← → 360, ↑ salto, ↓ rodéo. Change de figure à chaque saut`],   // v2-57
+    ['Figures', `${keyName('sauter')}, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo. Lâche-la quand le rond est vert`],   // v2-57
     ['Le tube', `${keyName('arriere')} ralentir pour qu'il t'avale, ${keyName('avant')} gardé : à genoux, pour aller au fond`],
     ['Les vagues', 'De petite à gigantesque. Plus elle est grande, plus tu vas vite et plus tu marques.'],
     ['Chute', `${surfCrewOn() ? 'Si deux surfeurs se touchent, ils tombent tous les deux. ' : ''}Le tube ou la figure en cours est perdu.`],   // v2-63

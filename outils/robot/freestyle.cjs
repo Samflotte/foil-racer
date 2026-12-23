@@ -5,6 +5,7 @@
 //           retard (s : part du ponton en retard),
 //           passif (vrai : ne fait rien pour rester sur la vague),
 //           debutant (vrai : pompe au hasard sans regarder sa vitesse, vise mal, saute sans remonter à la crête),
+//           lache (v2-65 : tours faits quand il lâche la flèche, 0.93 = dans l'axe ; débutant : ± 0,2 tour au hasard), tours (2 = deux tours),
 //           images ([s, s…] : moments photographiés ; « figN » : au milieu de la Ne figure), trace (une ligne par seconde).
 const { open } = require('./harness.cjs');
 (async () => {
@@ -24,6 +25,7 @@ const { open } = require('./harness.cjs');
     window.botStep = () => {
       const st = rider.state, S = race.free, H = keyboard.held, t = simTime - race.goTime;
       H.delete('ArrowLeft'); H.delete('ArrowRight'); H.delete('ArrowUp'); H.delete('ArrowDown');
+      if (B.hold && rider.jumpY > 0 && rider.trick && Math.abs(rider.trick.a) < B.lache) H.add(B.hold); else if (B.hold && rider.trick) B.hold = '';   // v2-65 : il garde la flèche
       if (O.chute && !B.fell && t > O.chute && st === 'vol') { B.fell = true; rider.protect = 0; fall('essai'); }
       if (st === 'vol' || st === 'eauProfonde') {
         const rot = parseFloat((hud.last.fleche || 'rotate(0)').slice(7));
@@ -37,9 +39,9 @@ const { open } = require('./harness.cjs');
         const kmh = rider.speed * 3.6, slow = race.free.ride ? false : kmh < CONFIG.glisse.vitesseMax - 2.2;
         if (rider.jumpY > 0) {
           if (!B.jumped) { B.jumped = true; B.t0 = simTime; }
-          else if (!rider.trick && simTime - B.t0 > (O.reaction || 0.12) && O.figures[(B.jumps - 1) % O.figures.length] && !B.pressed) { B.pressed = true; press(O.figures[(B.jumps - 1) % O.figures.length]); }
+          else if (!rider.trick && simTime - B.t0 > (O.reaction || 0.12) && O.figures[(B.jumps - 1) % O.figures.length] && !B.pressed) { B.pressed = true; B.hold = O.figures[(B.jumps - 1) % O.figures.length]; B.lache = (O.tours || 1) - 1 + (O.lache ?? 0.94) + (O.debutant ? 0.4 * (fxRand() - 0.5) : 0); press(B.hold); H.add(B.hold); }
         } else {
-          B.jumped = false; B.pressed = false;
+          B.jumped = false; B.pressed = false; B.hold = '';
           if (O.debutant && !race.free.ride) { if (simTime >= B.next) { press('Space'); B.k++; B.next = simTime + (B.k % 4 ? 0.3 + 0.25 * fxRand() : 1 + 0.9 * fxRand()); } }
           else if (B.burst > 0 && simTime >= B.next) { press('Space'); B.burst--; B.next = simTime + 0.33; }
           else if (B.burst === 0 && simTime >= B.next && slow) { B.burst = 3; }
@@ -69,7 +71,7 @@ const { open } = require('./harness.cjs');
         if (game.screen !== 'course') return { end: true };
         const t = simTime - race.goTime;
         for (const a of at) if (!done[a]) {
-          if (typeof a === 'number' ? t >= a : rider.trick && race.free.list.length + 1 >= +a.slice(3) && (simTime - rider.trick.t0) / rider.trick.duree > 0.45) return { a };
+          if (typeof a === 'number' ? t >= a : rider.trick && race.free.list.length + 1 >= +a.slice(3) && Math.abs(rider.trick.a) > 0.45) return { a };
         }
         botStep(); step(1);
       }
