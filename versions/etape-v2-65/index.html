@@ -181,6 +181,19 @@
   #astuce { top: 136px; left: 50%; transform: translateX(-50%); max-width: 640px; text-align: center; font-size: 20px; font-weight: 700;
             color: #fff3b0; opacity: 0; transition: opacity .3s; }
   #astuce.visible { opacity: 1; }
+  /* v2-65 : le rond de la rotation, à côté du coureur */
+  #rotation { width: 104px; height: 104px; opacity: 0; transition: opacity .25s; }
+  #rotation.visible { opacity: 1; transition: none; }
+  #rotation svg { width: 100%; height: 100%; }
+  #rotation circle { fill: none; stroke-width: 9; }
+  #rotation .fond { stroke: rgba(6, 26, 36, .6); }
+  #rotation .presque { stroke: rgba(255, 178, 64, .75); }
+  #rotation .bon { stroke: #37d67a; }
+  #rotation .fait { stroke: rgba(255, 255, 255, .92); stroke-width: 4; }
+  #rotation line { stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+  #rotation b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; }
+  #rotation.vert b { color: #6dffab; }
+  #rotation.orange b { color: #ffc56b; }
   /* v2-18/v2-19 : bandeau télé (ralenti) */
   #tele { top: 22px; left: 22px; padding: 6px 14px; font-size: 18px; font-weight: 800; letter-spacing: 1px; }
   #tele small { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; opacity: .85; }
@@ -5022,7 +5035,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-64 Surf : ramer en gardant la flèche – 23.12.2026',
+  version: 'V2-65 Figures : tu gères la rotation – 23.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5170,8 +5183,10 @@ const CONFIG = {
     sautPlat: 1.0, sautVague: 1.95, sautCrete: 2.6,   // m
     delaiSaut: 1.5,           // s entre deux sauts
     avance: 0.25,             // s : une flèche tapée juste avant Ctrl compte aussi
-    // Une figure lancée trop tard n'est pas finie en touchant l'eau : chute. tolerance : part de temps manquant pardonnée.
-    tolerance: { decouverte: 0.45, normal: 0.25, pratiquant: 0.08 },
+    // v2-65 (« ok » de Sam, 23.12.2026) : après une figure ratée, le bateau ramène le coureur sur la vague suivante, s après la chute.
+    // Sur la troisième, il le remet sur la même : seules trois vagues loupées ou perdues arrêtent la partie. Pareil pour les adversaires.
+    retourFigure: 1.9,
+    apresSaut: 0.7,           // v2-65 : s après un saut pour se replacer avec ↓ : la vague ne te lâche pas pendant ce temps
     retourTuto: 2,            // s : dans le tuto seulement, on te remet sur la vague ratée ou perdue, pour pouvoir apprendre
     // v2-62 (Sam : « Si jamais j'ai loupé la troisième vague, mon foil s'arrête et je tombe à l'eau ») : m/s² de frein, puis chute
     // sous « chute » (m/s) ; la partie s'arrête « fin » secondes après.
@@ -5193,7 +5208,7 @@ const CONFIG = {
     niveauAdversaires: { decouverte: 1.4, normal: 0.98, pratiquant: 0.62 },   // × la pause entre deux sauts
     pivot: 0.55,              // m au-dessus de la planche : le salto tourne autour du bassin
     sangles: { rayon: 0.062, epaisseur: 0.012, largeur: 0.05, couleur: '#15181c' },   // sangles aux pieds, comme en compétition « straps »
-    tuto: { ralenti: 0.45, tolerance: 0.7 },   // en l'air, le temps ralentit tant que tu n'as pas appuyé sur la flèche
+    tuto: { ralenti: 0.45, axe: [60, 120] },   // pendant une figure à apprendre, le temps ralentit en l'air ; axe : plus large que CONFIG.rotation.axe
   },
   // v2-55a (Sam et Maël, 22.12.2026) : mode surf. Pas de bateau : on part allongé, on rame à la main, la vague nous prend, on se
   // lève avec Entrée, puis on surfe une vague qui fait un tube et on pompe. Code dans src/surf.js, plan dans plan/PLAN-TUBES.md.
@@ -5289,16 +5304,24 @@ const CONFIG = {
     son: { volume: 0.22, tube: 0.2 },
   },
   // v2-54a : les figures et les points, communs aux modes freestyle. Les vrais juges ne donnent pas de points fixes par figure
-  // (SFT) : ces points sont un choix de jeu. touche : flèche à appuyer EN L'AIR ('' = saut seul). duree : s pour la finir.
+  // (SFT) : ces points sont un choix de jeu. touche : flèche à appuyer EN L'AIR ('' = saut seul). duree : s pour la finir (adversaires) ; tourne : s pour un tour entier, flèche gardée (toi, v2-65).
   figures: [
     { id: 'grab', nom: 'Saut grab', touche: '', points: 150, duree: 0 },
-    { id: '360g', nom: '360 à gauche', touche: 'ArrowLeft', points: 300, duree: 0.72, tour: 1 },
-    { id: '360d', nom: '360 à droite', touche: 'ArrowRight', points: 300, duree: 0.72, tour: -1 },
-    { id: 'salto', nom: 'Salto arrière', touche: 'ArrowUp', points: 500, duree: 1.0, salto: 1 },
+    { id: '360g', nom: '360 à gauche', touche: 'ArrowLeft', points: 300, duree: 0.72, tourne: 0.6, tour: 1 },
+    { id: '360d', nom: '360 à droite', touche: 'ArrowRight', points: 300, duree: 0.72, tourne: 0.6, tour: -1 },
+    { id: 'salto', nom: 'Salto arrière', touche: 'ArrowUp', points: 500, duree: 1.0, tourne: 0.82, salto: 1 },
     // v2-54b (Sam, 22.12.2026). Rodeo flip : « comme un salto arrière combiné à un 360 » (surfertoday.com) ; déjà fait en foil par
     // Nikolas Plytas (« first backside 540 rodeo flip », brobible.com, 21.02.2024). La planche et le foil passent par-dessus la tête.
-    { id: 'rodeo', nom: 'Rodéo', touche: 'ArrowDown', points: 700, duree: 1.1, salto: 1, tour: -1 },
+    { id: 'rodeo', nom: 'Rodéo', touche: 'ArrowDown', points: 700, duree: 1.1, tourne: 0.95, salto: 1, tour: -1 },
   ],
+  // v2-65 (Sam, 23.12.2026 : « on doit pouvoir gérer la rotation pour ne pas toujours retomber dans l'axe. La rotation s'arrête quand
+  // le joueur enlève son doigt, pas avant ») : ça tourne tant que la flèche est gardée. elan, arret : s pour se lancer et pour s'arrêter.
+  // axe : ° d'écart à la retombée [au plus pour tous les points, au plus pour rester debout] ; entre les deux, moins de points (jusqu'à « travers »).
+  // Au-delà : chute (« ok » de Sam, 23.12.2026). double : × les points pour deux tours dans le même saut. remise : s pour se remettre dans l'axe.
+  rotation: {
+    elan: 0.1, arret: 0.05, travers: 0.4, double: 2.4, remise: 0.45,
+    axe: { decouverte: [50, 110], normal: [38, 85], pratiquant: [25, 60] },
+  },
   figuresScore: {
     repetition: [1, 0.5, 0.25], memoire: 3,      // la même figure refaite dans tes 3 dernières rapporte moins
     enchainement: { delai: 6, pas: 0.2, max: 2 },   // figure différente dans les 6 s : × 1,2 puis × 1,4… jusqu'à × 2
@@ -5893,7 +5916,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
     // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
     // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
     courseLibreOuverte: true,
@@ -7672,6 +7695,7 @@ function updateRider(dt) {
     // En l'air : saut simple, la hauteur de vol ne change pas.
     rider.jumpY += rider.jumpVel * dt;
     rider.jumpVel -= GRAVITY * dt;
+    if (free) trickStep(dt);   // v2-65
     if (rider.jumpY <= 0) {
       rider.jumpY = 0; rider.jumpVel = 0;
       if (free && !freeLand()) return;   // v2-54a : figure pas finie = chute
@@ -10661,16 +10685,16 @@ function surfJump() {
 function surfLipX(sec) { return surfSea.curve([-13, -9, -5.5, -3.2], [-3, -0.15, 1.15, 2.35], THREE.MathUtils.clamp(-sec, -13, -3.2)) + 1.05 / surfSea.Z; }
 // Retour sur l'eau : la figure compte si elle est finie, sinon c'est la chute.
 function surfLand() {
-  const S = race.surf, T = rider.trick, high = S.jump ? S.jump.high : 0;
+  const S = race.surf, D = trickDone(rider.trick), def = D.def, high = S.jump ? S.jump.high : 0;
   rider.trick = null; S.jump = null;
-  if (T && !T.ok) { surfFall(`${T.def.nom} : lancé trop tard. Appuie sur la flèche dès que tu es en l'air`); return false; }
+  if (D.rate) { surfFall(D.why); return false; }               // v2-65 : trop de travers
   particles.splash(boardWorldPos(0), 30, 0.6); splashSound(0.8); foamAt2(rider.x, rider.z, CONFIG.eclaboussures.ecumeSaut);
   if (S.over) return true;
-  const def = T ? T.def : CONFIG.figures.find(f => f.touche === ''), R = figurePoints(S.score, def, high, simTime), pts = Math.round(R.points * S.wave.forme.points / 10) * 10;
+  const R = figurePoints(S.score, def, high, simTime, D.k), pts = Math.round(R.points * S.wave.forme.points / 10) * 10;
   S.list.push({ id: def.id, points: pts }); S.waves[S.waves.length - 1].figures++;
   S.bestChain = Math.max(S.bestChain, R.chain);
   if (!S.best || pts > S.best.points) S.best = { nom: def.nom, points: pts };
-  surfWin(pts, def.nom, [R.chain > 1 ? `enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', high > 0.6 ? 'du haut de la vague' : ''].filter(Boolean).join(' · '));
+  surfWin(pts, def.nom, [D.k < 1 ? `un peu de travers : × ${fmt(D.k, 1)}` : '', R.chain > 1 ? `enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', high > 0.6 ? 'du haut de la vague' : ''].filter(Boolean).join(' · '));
   return true;
 }
 // Un coup de bras. À tour de rôle, gauche puis droite : la planche avance. Deux fois le même bras : presque rien.
@@ -11114,7 +11138,7 @@ function surfRide(dt, X, q, H, lv, slopeAt) {
   rider.boardPitch += ((brake ? 0.13 : 0) + (air ? 0 : clamp(S.climb * 0.07, -0.2, 0.2)) - rider.boardPitch) * Math.min(1, dt * 6);
   rider.energy = Math.min(1, rider.energy + dt * G.pompe.repos);
   if (air) {
-    rider.jumpY += rider.jumpVel * dt; rider.jumpVel -= GRAVITY * dt;
+    rider.jumpY += rider.jumpVel * dt; rider.jumpVel -= GRAVITY * dt; trickStep(dt);
     if (rider.jumpY <= 0) { rider.jumpY = 0; rider.jumpVel = 0; if (!surfLand()) return; }
     else if (sec >= K.mousse) return;                            // en vol, ni sortie ni fin de vague : on attend le retour sur l'eau
   }
@@ -11148,7 +11172,7 @@ function surfRules() {
   const S = race.surf, G = CONFIG.surf;
   if (S.msgUntil && S.time > S.msgUntil) { S.msgUntil = 0; hideMessage(); }
   if (toastUntil && simTime > toastUntil) { toastUntil = 0; hud.astuce.classList.remove('visible'); }
-  if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 7 && !S.hints.saut) { S.hints.saut = true; toast('Ctrl : saute ! En l\'air, une flèche fait la figure', 4); }   // v2-57
+  if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 7 && !S.hints.saut) { S.hints.saut = true; toast('Ctrl : saute ! En l\'air, garde une flèche pour tourner, lâche-la dans le vert', 4); }   // v2-57
   if (!S.over && S.step === 'surf' && !toastUntil && S.debout > 13 && !S.hints.frein) { S.hints.frein = true; toast('↑ : tu ralentis et le tube te rattrape', 4); }
   hud.astuce.classList.toggle('en-l-air', rider.jumpY > 0);
   // À la fin du temps, on finit la vague commencée (10 s au plus).
@@ -11275,7 +11299,7 @@ function surfSheet() {
     ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
     ['Allongé', `${keyName('gauche')} puis ${keyName('droite')} : ramer. <b>Entrée</b> : se lever`],
     ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère`],
-    ['Figures', `${keyName('sauter')}, puis une flèche : ← → 360, ↑ salto, ↓ rodéo. Change de figure à chaque saut`],   // v2-57
+    ['Figures', `${keyName('sauter')}, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo. Lâche-la quand le rond est vert`],   // v2-57
     ['Le tube', `${keyName('arriere')} ralentir pour qu'il t'avale, ${keyName('avant')} gardé : à genoux, pour aller au fond`],
     ['Les vagues', 'De petite à gigantesque. Plus elle est grande, plus tu vas vite et plus tu marques.'],
     ['Chute', `${surfCrewOn() ? 'Si deux surfeurs se touchent, ils tombent tous les deux. ' : ''}Le tube ou la figure en cours est perdu.`],   // v2-63
@@ -11594,14 +11618,14 @@ function withOpponents() { return race.surf ? CONFIG.surf.surfeurs.actif : race.
 
 // ----- Points (communs aux modes à figures) -----
 function newFigureScore() { return { recent: [], lastId: '', lastTime: -99, chain: 0 }; }
-// Points d'une figure réussie. high : 0 (saut à plat) à 1 (saut depuis la crête). S garde ce qui a déjà été fait.
-function figurePoints(S, def, high, t) {
+// Points d'une figure réussie. high : 0 (saut à plat) à 1 (saut depuis la crête). k : moins de 1 si on retombe de travers (v2-65). S garde ce qui a déjà été fait.
+function figurePoints(S, def, high, t, k = 1) {
   const C = CONFIG.figuresScore, E = C.enchainement, done = S.recent.filter(id => id === def.id).length;
   S.chain = def.id !== S.lastId && t - S.lastTime <= E.delai ? S.chain + 1 : 0;
   S.recent.push(def.id); if (S.recent.length > C.memoire) S.recent.shift();
   S.lastId = def.id; S.lastTime = t;
   const rep = C.repetition[Math.min(done, C.repetition.length - 1)], chain = Math.min(E.max, 1 + E.pas * S.chain);
-  const raw = def.points * rep * chain * THREE.MathUtils.lerp(C.hauteur.bas, C.hauteur.haut, high);
+  const raw = k * def.points * rep * chain * THREE.MathUtils.lerp(C.hauteur.bas, C.hauteur.haut, high);
   return { points: Math.round(raw / C.arrondi) * C.arrondi, rep, chain };
 }
 
@@ -11625,33 +11649,61 @@ function freeJump() {
   if (S.arrow && simTime - S.arrow.t < F.avance) freeTrick(S.arrow.code);   // flèche tapée un tout petit peu trop tôt
   S.arrow = null;
 }
-// Une flèche en l'air : la figure part tout de suite. Si le temps qui reste est un peu court, elle tourne plus vite.
+// Une flèche en l'air choisit la figure. v2-65 : elle tourne tant que la flèche est gardée (trickStep), et s'arrête quand on la lâche.
 function freeTrick(code) {
-  const S = race.free || race.surf, def = CONFIG.figures.find(f => f.touche === code);   // v2-57 : aussi sur la vague du mode surf
-  if (!def || rider.trick || rider.state !== 'vol') return;
-  const left = airLeft(rider), tol = S.tuto ? CONFIG.freestyle.tuto.tolerance : CONFIG.freestyle.tolerance[levelKey];
-  const ok = left >= def.duree * (1 - tol);
-  rider.trick = { def, t0: simTime, duree: ok ? Math.min(def.duree, left * 0.96) : def.duree, ok };
+  const def = CONFIG.figures.find(f => f.touche === code), T = rider.trick;   // v2-57 : aussi sur la vague du mode surf
+  if (!def || rider.state !== 'vol' || (T && Math.abs(T.a) > 0.06)) return;   // à peine commencée, on peut encore en choisir une autre
+  rider.trick = { def, a: 0, w: 0, t0: simTime };
+}
+// a : tours déjà faits (négatif : dans l'autre sens) ; w : vitesse, de 0 à 1. Au 360, l'autre flèche fait tourner en sens inverse.
+function trickStep(dt) {
+  const T = rider.trick, H = keyboard.held, R = CONFIG.rotation;
+  if (!T) return;
+  const spin = T.def.tour && !T.def.salto, to = spin ? ((H.has('ArrowLeft') ? 1 : 0) - (H.has('ArrowRight') ? 1 : 0)) * T.def.tour : H.has(T.def.touche) ? 1 : 0;
+  const most = dt / (to ? R.elan : R.arret);
+  T.w += THREE.MathUtils.clamp(to - T.w, -most, most);
+  T.a += T.w * dt / T.def.tourne;
+}
+// Où en est la rotation ? n : tours entiers ; err : ° d'écart avec l'axe (négatif : pas fini) ; k : part des points ; rate : trop de travers.
+function trickAngle(T) {
+  const R = CONFIG.rotation, [good, most] = race.free && race.free.tuto ? CONFIG.freestyle.tuto.axe : R.axe[levelKey];
+  const n = Math.round(Math.abs(T.a)), err = (Math.abs(T.a) - n) * 360, off = Math.abs(err);
+  return { n, err, good, most, rate: off > most, k: off <= good ? 1 : THREE.MathUtils.lerp(1, R.travers, Math.min(1, (off - good) / (most - good))) };
+}
+// La figure à compter quand on retouche l'eau. Aucun tour : c'est un saut grab. Deux tours : 720, double salto, double rodéo.
+function trickDone(T) {
+  const grab = CONFIG.figures.find(f => f.touche === '');
+  if (!T) return { def: grab, k: 1, rate: false };
+  const A = trickAngle(T), R = CONFIG.rotation;
+  rider.settle = { def: T.def, a: T.a, n: Math.sign(T.a) * A.n, t0: simTime };   // la planche se remet dans l'axe
+  const base = T.a < 0 ? CONFIG.figures.find(f => f.tour === -T.def.tour && !f.salto) : T.def;   // tourné dans l'autre sens
+  const def = !A.n ? grab : A.n === 1 ? base
+    : { ...base, id: base.id + A.n, nom: base.salto ? `${A.n === 2 ? 'Double' : 'Triple'} ${base.nom.toLowerCase()}` : base.nom.replace('360', String(360 * A.n)), points: base.points * R.double * (A.n - 1) };
+  const why = `${base.nom} ${!A.n || A.err < 0 ? 'pas fini : garde la flèche plus longtemps' : 'tourné trop loin : lâche la flèche plus tôt'}`;
+  return { def, k: A.k, rate: A.rate, why };
 }
 function airLeft(r) { return (r.jumpVel + Math.sqrt(r.jumpVel * r.jumpVel + 2 * GRAVITY * r.jumpY)) / GRAVITY; }   // s avant l'eau
 // Retour sur l'eau. Renvoie faux si la figure n'était pas finie : chute.
 function freeLand() {
-  const S = race.free, T = rider.trick, J = S.jump || { high: 0, wave: false };
+  const F = CONFIG.freestyle, S = race.free, D = trickDone(rider.trick), def = D.def, J = S.jump || { high: 0, wave: false };
   rider.trick = null; S.jump = null;
-  if (T && !T.ok) {
+  if (D.rate) {
     S.score.chain = 0; S.score.lastTime = -99;
     rider.protect = 0;
-    fall(`${T.def.nom} : lancé trop tard. Appuie sur la flèche dès que tu es en l'air`);
+    if (!S.gone && !S.tuto && !S.over) S.back = { t: simTime + F.retourFigure, n: Math.min(Math.max(1, S.n + (J.wave ? 1 : 0)), F.vagues - 1) };   // v2-65 : le bateau le ramène (freeBoat)
+    fall(D.why);
     return false;
   }
+  S.landed = simTime;
   if (S.over) return true;
   if (!J.wave) { toast('Saute quand tu es sur la vague du bateau : sinon, pas de points', 2.5); return true; }
-  const def = T ? T.def : CONFIG.figures.find(f => f.touche === ''), R = figurePoints(S.score, def, J.high, simTime);
+  const R = figurePoints(S.score, def, J.high, simTime, D.k);
+  if (toastUntil) { toastUntil = 0; hud.astuce.classList.remove('visible'); }   // v2-65 : le conseil laisse la place aux points
   S.points += R.points;
   S.list.push({ id: def.id, points: R.points });
   S.bestChain = Math.max(S.bestChain, R.chain);
   if (!S.best || R.points > S.best.points) S.best = { nom: def.nom, points: R.points };
-  const why = [R.chain > 1 ? `Enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', J.high > 0.6 ? 'depuis la crête' : ''].filter(Boolean).join(' · ');
+  const why = [D.k < 1 ? `un peu de travers : × ${fmt(D.k, 1)}` : '', R.chain > 1 ? `Enchaînement × ${fmt(R.chain, 1)}` : '', R.rep < 1 ? `déjà fait : × ${fmt(R.rep, 2)}` : '', J.high > 0.6 ? 'depuis la crête' : ''].filter(Boolean).join(' · ');
   showMessage(`${def.nom}  + ${R.points}`, why);
   hud.message.classList.add('figure');
   S.msgUntil = simTime + 1.6;
@@ -11661,16 +11713,54 @@ function freeLand() {
 // Rodéo : le salto part d'abord, puis le tour vient s'y mêler et finit la figure (« un salto arrière combiné à un 360 »).
 const _pivot = new THREE.Vector3(), _spin = new THREE.Quaternion(), _axis = new THREE.Vector3();
 function drawTrick(r, b) {
-  const T = r.trick, u = Math.min(1, (simTime - T.t0) / T.duree), both = T.def.salto && T.def.tour;
+  const T = r.trick || r.settle, both = T.def.salto && T.def.tour;
   const turn = (v) => { v = THREE.MathUtils.clamp(v, 0, 1); return 2 * Math.PI * (v - 0.35 * Math.sin(2 * Math.PI * v) / (2 * Math.PI)); };   // part et finit en douceur
-  if (T.def.tour) b.rotation.y += turn(both ? (u - 0.22) / 0.78 : u) * T.def.tour;
+  let yaw, flip;
+  if (T.a === undefined) {                                     // un adversaire : la figure dure un temps fixe
+    const u = Math.min(1, (simTime - T.t0) / T.duree);
+    yaw = turn(both ? (u - 0.22) / 0.78 : u); flip = turn(both ? u / 0.82 : u);
+  } else {                                                     // v2-65 : toi, l'angle où tu en es ; puis la planche revient dans l'axe sur l'eau
+    const a = r.trick ? T.a : THREE.MathUtils.lerp(T.a, T.n, THREE.MathUtils.smoothstep((simTime - T.t0) / CONFIG.rotation.remise, 0, 1));
+    const n = Math.floor(a), u = a - n;
+    yaw = both ? 2 * Math.PI * n + turn((u - 0.22) / 0.78) : 2 * Math.PI * a;
+    flip = both ? 2 * Math.PI * n + turn(u / 0.82) : 2 * Math.PI * a;
+  }
+  if (T.def.tour) b.rotation.y += yaw * T.def.tour;
   if (T.def.salto) {   // autour du bassin, le nez de la planche passe par-dessus
-    _spin.setFromAxisAngle(_axis.set(0, 0, 1), turn(both ? u / 0.82 : u) * T.def.salto);
+    _spin.setFromAxisAngle(_axis.set(0, 0, 1), flip * T.def.salto);
     _pivot.set(0, CONFIG.freestyle.pivot, 0).applyQuaternion(b.quaternion);
     b.position.add(_pivot);
     b.quaternion.multiply(_spin);
     b.position.sub(_pivot.set(0, CONFIG.freestyle.pivot, 0).applyQuaternion(b.quaternion));
   }
+}
+// Le rond de la rotation : il se remplit pendant que ça tourne. Vert : lâche, tu es dans l'axe. Orange : tu tiens debout, avec moins de points.
+let spinEl = null;
+function spinHud() {
+  const T = rider.trick, on = !!T && T.a !== undefined && rider.state === 'vol' && rider.jumpY > 0 && Math.abs(T.a) > 0.01;
+  if (!on) { if (spinEl && spinEl.on) { spinEl.on = false; spinEl.box.classList.remove('visible'); } return; }
+  if (!spinEl) {
+    const box = document.createElement('div'), len = 2 * Math.PI * 38;
+    box.id = 'rotation'; box.className = 'hud';
+    box.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" class="fond"/><circle cx="50" cy="50" r="38" class="presque"/><circle cx="50" cy="50" r="38" class="bon"/><circle cx="50" cy="50" r="38" class="fait"/><line x1="50" y1="4" x2="50" y2="20"/></svg><b></b>';
+    uiRoot.append(box);
+    const q = (c) => box.querySelector(c);
+    spinEl = { box, len, on: false, fait: q('.fait'), aiguille: q('line'), txt: q('b'), presque: q('.presque'), bon: q('.bon') };
+  }
+  const E = spinEl, A = trickAngle(T), arc = (el, from, part) => { el.setAttribute('stroke-dasharray', `${part * E.len} ${E.len}`); el.setAttribute('transform', `rotate(${from * 360 - 90} 50 50)`); };
+  if (!E.on) {
+    E.on = true; E.box.classList.add('visible');
+    arc(E.presque, -A.most / 360, A.most / 180); arc(E.bon, -A.good / 360, A.good / 180);
+  }
+  // Juste à droite du coureur, où qu'il soit dans l'image.
+  _pivot.copy(board.position).project(camera);
+  E.box.style.left = `calc(${(THREE.MathUtils.clamp(_pivot.x * 0.5 + 0.5, 0.05, 0.78) * 100).toFixed(1)}% + 100px)`;
+  E.box.style.top = `calc(${(THREE.MathUtils.clamp(0.5 - _pivot.y * 0.5, 0.25, 0.7) * 100).toFixed(1)}% - 90px)`;
+  const a = Math.abs(T.a), u = a % 1;
+  arc(E.fait, 0, u); E.aiguille.setAttribute('transform', `rotate(${u * 360} 50 50)`);
+  E.box.className = 'hud visible' + (a < 0.5 ? '' : A.rate ? '' : A.k === 1 ? ' vert' : ' orange');
+  const txt = `${Math.round(a * 36) * 10}°`;
+  if (E.last !== txt) { E.last = txt; E.txt.textContent = txt; }
 }
 // Sangles aux pieds, seulement en freestyle. Créées à la première partie : les courses ne changent pas.
 let straps = null;
@@ -11752,7 +11842,7 @@ function freeRide(dt) {
     if (!S.ride) return;
     freeCaught();
   }
-  if (!air && d < -F.marge[levelKey]) { S.ride = false; freeLost(); return; }
+  if (!air && d < -F.marge[levelKey] && !(simTime - S.landed < F.apresSaut)) { S.ride = false; freeLost(); return; }
   const H = keyboard.held, input = air ? 0 : (H.has('ArrowRight') ? 1 : 0) - (H.has('ArrowLeft') ? 1 : 0);
   let side = input * F.glisse;                                 // m/s sur le côté
   if (P.lat * side > 0) side *= THREE.MathUtils.clamp((F.bord - lat) / 1.5, 0, 1);
@@ -11801,19 +11891,19 @@ function freeCaught() {
 }
 // Dans le tuto seulement (v2-59) : vague ratée ou perdue, on te remet dessus. L'image s'efface une demi-seconde.
 let fadeEl = null;
-function freeBack() {
+function freeBack(n = 0) {   // n : sur quelle vague (v2-65)
   const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z);
   if (!P) return;
-  const lat = THREE.MathUtils.clamp(S.side, -F.bord + 1, F.bord - 1), q = boatPoint(P, crestAt(lat) - 2.6, lat);
+  const lat = THREE.MathUtils.clamp(S.side, -F.bord + 1, F.bord - 1), q = boatPoint(P, crestOf(lat, n) - 2.6 * Math.pow(F.vague.resserre, n), lat);
   const keep = { energy: Math.max(rider.energy, 0.7), falls: rider.falls, x: rider.x };
   Object.assign(rider, { x: q.x, z: q.z, heading: P.cap, speed: wakeShape.V, state: 'vol', stateTime: 5, height: CONFIG.glisse.hauteurCroisiere, heightVel: 0,
     jumpY: 0, jumpVel: 0, trick: null, turn: 0, protect: 1, touchTime: 0, jumpCooldown: 0.4, burst: 0, rhythm: 'aucun', energy: keep.energy,
     waterY: waterHeight(q.x, q.z, simTime), prevSpeed: wakeShape.V });
-  Object.assign(S, { ride: true, caught: true, held: true, n: 0, v: wakeShape.V, lost: 0, push: 0, pumpSeen: rider.lastPumpTime, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
+  Object.assign(S, { ride: true, caught: true, held: true, n, gone: 0, back: null, v: wakeShape.V, lost: 0, push: 0, pumpSeen: rider.lastPumpTime, sideV: 0, aheadV: 0, cam: 1, jump: null, waveTime: simTime });
   camInit = false;
   if (!fadeEl) { fadeEl = document.createElement('div'); fadeEl.id = 'fondu'; uiRoot.prepend(fadeEl); }
   fadeEl.classList.remove('va'); void fadeEl.offsetWidth; fadeEl.classList.add('va');
-  showMessage('De retour !', '');
+  showMessage('De retour !', S.tuto ? '' : 'Sur une vague plus petite');
   hud.message.classList.add('figure');
   S.msgUntil = simTime + 1.1;
 }
@@ -11823,6 +11913,7 @@ function freeBoat(dt) {
   if (S.ride && rider.state !== 'vol') S.ride = false;
   const P = boatSpot(rider.x, rider.z), wet = !['ponton', 'course', 'saut'].includes(rider.state);
   if (S.ride) { S.waveTime = simTime; S.lost = 0; if (P) S.side = P.lat; }
+  else if (S.back && P && !S.over) { if (simTime >= S.back.t) freeBack(S.back.n); }   // v2-65 : figure ratée, le bateau le ramène
   else if (P && !S.over && P.ab - P.xb > F.debutVague) {
     // Tombé, ou encore sur le ponton : les vagues passent quand même.
     if (rider.state !== 'vol') while (S.n < F.vagues && P.xb > crestOf(P.lat, S.n) + 0.3) freeLost();
@@ -11846,6 +11937,12 @@ function freeOpponent(o, dt) {
   o.stateTime += dt; o.pumpAnim += dt;
   o.waterY = waterHeight(o.x, o.z, simTime);
   const P = boatSpot(o.x, o.z), V = wakeShape.V;
+  if (f.back && simTime >= f.back && P && !S.over) {             // v2-65 : figure ratée, lui aussi revient sur la vague suivante
+    f.back = 0; f.n = Math.min(f.n + 1, F.vagues - 1);
+    const q = boatPoint(P, crestOf(A.cote, f.n) - 2, A.cote);
+    Object.assign(o, { x: q.x, z: q.z, heading: P.cap, speed: V, state: 'vol', stateTime: 5, height: g.hauteurCroisiere, jumpY: 0, jumpVel: 0, trick: null, turn: 0, waterY: waterHeight(q.x, q.z, simTime) });
+    Object.assign(f, { vs: 0, va: 0, next: simTime + 1.5 });
+  }
   if (o.state === 'chute') {
     o.speed = Math.max(0, o.speed - 6 * dt); o.x += Math.cos(o.heading) * o.speed * dt; o.z += Math.sin(o.heading) * o.speed * dt;
     if (o.stateTime >= g.dureeEau) { o.state = 'remontee'; o.stateTime = 0; o.speed = 0; }   // v2-59 : tombé = vague perdue, il reste derrière
@@ -11891,7 +11988,7 @@ function freeOpponent(o, dt) {
     if (o.jumpY <= 0) {
       o.jumpY = 0; o.jumpVel = 0; o.trick = null;
       const p = new THREE.Vector3(o.x, o.waterY, o.z);
-      if (f.fail) { o.state = 'chute'; o.stateTime = 0; f.out = true; particles.splash(p, 120); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute); f.score.lastTime = -99; }
+      if (f.fail) { o.state = 'chute'; o.stateTime = 0; f.back = simTime + F.retourFigure; particles.splash(p, 120); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeChute); f.score.lastTime = -99; }
       else {
         particles.splash(p, 20, 0.5); foamAt2(o.x, o.z, CONFIG.eclaboussures.ecumeSaut);
         if (!S.over) f.points += figurePoints(f.score, f.def, f.high, simTime).points;
@@ -11921,7 +12018,7 @@ function freeRanking() {
 
 // ----- La partie -----
 const FREE_HINTS = [
-  { id: 'saute', quand: (S) => S.ride && !S.msgUntil, texte: 'Ctrl, puis en l\'air : ← → 360, ↑ salto, ↓ rodéo' },
+  { id: 'saute', quand: (S) => S.ride && !S.msgUntil, texte: 'Ctrl, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo' },
   { id: 'varie', quand: (S) => S.list.length >= 2 && S.ride && !S.msgUntil, texte: 'Change de figure à chaque saut : les points montent' },
 ];
 function freeUpdate(dt) {
@@ -11962,9 +12059,9 @@ const TUTO_STEPS = [   // touches : ce qu'on montre ; en l'air, c'est la derniè
   { mot: 'Rester dessus', dit: 'La vague va plus vite que toi. Redescends dans sa pente, sinon tu la perds', touches: () => [keyName('avant')], fini: (S) => S.stay > 1.2 },   // v2-59
   { mot: 'Glisser', dit: 'Va d\'un côté à l\'autre, même sur l\'autre vague', touches: () => [keyName('gauche'), '|', keyName('droite')], fini: (S) => S.slide > 4 },
   { mot: 'Saut grab', dit: 'Saute : il attrape sa planche tout seul', touches: () => [keyName('sauter')], fini: (S) => S.list.length > S.tuto.from },
-  { mot: '360', dit: 'Saute, puis la flèche quand tu es en l\'air', touches: () => [keyName('sauter'), 'puis', keyName('droite')], id: '360', air: true },
-  { mot: 'Salto arrière', dit: 'Saute, puis la flèche quand tu es en l\'air', touches: () => [keyName('sauter'), 'puis', keyName('arriere')], id: 'salto', air: true },
-  { mot: 'Rodéo', dit: 'Un salto et un 360 en même temps : le plus de points', touches: () => [keyName('sauter'), 'puis', keyName('avant')], id: 'rodeo', air: true },
+  { mot: '360', dit: 'Saute, puis garde la flèche : ça tourne. Lâche-la dans le vert', touches: () => [keyName('sauter'), 'puis', keyName('droite')], id: '360', air: true },
+  { mot: 'Salto arrière', dit: 'Saute, puis garde la flèche. Lâche-la dans le vert', touches: () => [keyName('sauter'), 'puis', keyName('arriere')], id: 'salto', air: true },
+  { mot: 'Rodéo', dit: 'Un salto et un 360 en même temps. Garde la flèche, lâche-la dans le vert', touches: () => [keyName('sauter'), 'puis', keyName('avant')], id: 'rodeo', air: true },
 ];
 function tutoDone(S, step) { return step.fini ? step.fini(S) : S.list.slice(S.tuto.from).some(f => f.id.startsWith(step.id)); }
 function tutoUpdate(dt) {
@@ -12005,6 +12102,7 @@ function freeHud(t) {
   const P = boatSpot(rider.x, rider.z);
   let rot = 'rotate(0rad)', txt = 'Le bateau arrive';
   if (P && S.ride) txt = 'Sur la vague';
+  else if (S.back) txt = 'Le bateau te ramène';
   else if (S.gone) txt = 'Plus de vague pour toi';
   else if (P && P.ab > 0) {                                     // tout droit, dans le sens de la vague ; ou vers elle si on est trop au milieu ou trop loin
     const lat = Math.sign(P.lat || 1) * THREE.MathUtils.clamp(Math.abs(P.lat), 3, 9), q = boatPoint(P, P.xb - 12, lat);
@@ -12067,6 +12165,7 @@ function freeSheet() {
     line('360g', `${j}, puis ${keyName('gauche')} ou ${keyName('droite')}`),
     line('salto', `${j}, puis ${keyName('arriere')}`),
     line('rodeo', `${j}, puis ${keyName('avant')}`),
+    ['Rotation', 'Garde la flèche pour tourner. Lâche-la quand le rond est vert.'],
     ['Bonus', 'Change de figure à chaque saut.'],
     ['Les vagues', `Trois chances, de la plus grosse à la plus petite. ${keyName('avant')} ou pompe pour rester dessus. La troisième perdue, tu tombes à l'eau.`],
     ['Météo', `${W.nom}${lightText(key)}`],
@@ -18999,7 +19098,7 @@ function update(dt) {
   if (race && race.surf) { surfUpdate(dt); return; }   // v2-55a : mode surf (src/surf.js)
   if (race && race.drone) { droneUpdate(dt); return; }   // v2-18 : vue de drone avant le compte à rebours
   if (race && race.replay && race.replay.on) { replayUpdate(dt); return; }   // v2-19 : ralenti de l'arrivée
-  if (race && race.free && race.free.tuto && rider.jumpY > 0 && !rider.trick && TUTO_STEPS[race.free.tuto.k].air) dt *= CONFIG.freestyle.tuto.ralenti;   // v2-54b
+  if (race && race.free && race.free.tuto && rider.jumpY > 0 && TUTO_STEPS[race.free.tuto.k].air) dt *= CONFIG.freestyle.tuto.ralenti;   // v2-54b
   if (game.demo && !demoUpdate()) return;   // v2-41 : le pilote automatique de la démo (false = démo finie, retour à l'accueil)
   simTime += dt;
   const g = CONFIG.glisse;
@@ -19163,7 +19262,9 @@ function animateRacer(r, vis, dt) {
   }
   vis.board.position.set(r.x, boardY, r.z);
   vis.board.rotation.set(roll, -r.heading, pitch, 'YXZ');
-  if (r.trick && r.state === 'vol' && r.jumpY > 0) drawTrick(r, vis.board);   // v2-54a
+  if (r.settle && (r.trick || simTime - r.settle.t0 > CONFIG.rotation.remise)) r.settle = null;   // v2-65
+  if (r.state === 'vol' && (r.trick ? r.jumpY > 0 : r.settle)) drawTrick(r, vis.board);   // v2-54a
+  if (r === rider) spinHud();
 
   // Personnage : genoux toujours fléchis, qui plient au coup de pompe et se redressent ; dans l'eau après une chute.
   const P = vis.parts.group;
@@ -19330,185 +19431,6 @@ function start() {
 }
 
 start();
-</script>
-<script>
-// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
-// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
-// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
-// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
-// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
-(() => {
-  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
-  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
-  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
-  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
-  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
-  let rr = null, mat = null, simple = null;
-  const VAR = {
-    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
-    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
-    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
-    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
-    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
-    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
-    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
-    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
-                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
-    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
-    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
-    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
-    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
-    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
-    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
-    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
-    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
-    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
-    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
-    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
-    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
-                   undo() { quality = this.q; applyReflectionQuality(); } },
-    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
-                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
-    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
-    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
-    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
-    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
-    fondAvant:   { nom: 'Comme avant la v2-44b : fond du lagon recalculé à chaque image', do() { def({ FLOOR_TEX: 0 }); }, undo() { undef(); } },
-    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
-    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
-                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
-  };
-  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
-  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
-  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
-  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
-  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
-  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
-  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
-  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
-  // v2-44b : 5e banc. Photo de Sam du 16.12 (v2-44a, 1920 × 1200) : lagon 14,3 ms (avant 17,4), lac 11,3, port 11,3 ; fond du lagon sans
-  // calcul − 1,6 ; rides fines + 0,4 / + 0,9 / + 0,7 ; vagues plus rondes + 2,1 / + 1,7 / + 1,4. Ici : ce que gagne le fond préparé (lagon)
-  // et ce que coûtent encore les rides fines.
-  const PLUS = ['base', 'detail3'];
-  const PLAN = [['course1', [...PLUS, 'fondAvant']], ['lac1', PLUS], ['port1', PLUS]];
-  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
-  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
-  let saved = null;
-  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
-  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
-
-  let banc = null;
-  const gl = () => renderer.getContext();
-  const ext = () => gpuTimer.ext;
-
-  function prepare(course) {
-    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
-    game.meteoLibre = {}; game.lumiereLibre = {};
-    startRace(course, { rejouer: true });
-    if (race.drone) droneEnd(true);
-    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
-    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
-    for (let i = 0; i < 120; i++) update(1 / 60);
-  }
-  function hold(course, cap) {
-    const [x, z] = POS[course];
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
-    update(1 / 60);
-    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
-  }
-
-  function bancFrame(now) {
-    requestAnimationFrame(frame);
-    const b = banc, step = b.steps[b.i];
-    if (!step) return finish();
-    if (b.n === 0) {
-      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
-      VAR[step.v].do();
-    }
-    hold(step.course, step.cap);
-    updateFarDetails();
-    let q = null;
-    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
-    const t0 = performance.now();
-    renderReflection();
-    renderer.render(scene, camera);
-    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
-    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
-      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
-      add(step.key, performance.now() - t0);
-    }
-    poll();
-    b.n++;
-    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
-    show();
-  }
-  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
-  function poll() {
-    const g = gl();
-    if (!ext()) return;
-    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
-    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
-      const { q, key } = banc.queries.shift();
-      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
-      g.deleteQuery(q);
-    }
-  }
-  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
-  function summary() {
-    const out = [];
-    for (const [course, vars] of PLAN) for (const v of vars) {
-      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
-      const ok = per.filter(x => x !== null);
-      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
-    }
-    return out;
-  }
-  function show(final) {
-    const b = banc, total = b.steps.length;
-    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
-    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
-    if (final || b.i % 6 === 0) {
-      const s = summary();
-      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
-      for (const r of s) {
-        const base = s.find(x => x.course === r.course && x.v === 'base');
-        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
-        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
-        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
-      }
-      html += '</table>';
-    }
-    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
-    b.box.innerHTML = html;
-  }
-  function finish() {
-    if (banc.done) return;
-    poll();
-    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
-    banc.done = true;
-    show(true);
-    frame = banc.orig;
-  }
-  function start() {
-    if (banc || typeof frame !== 'function' || !renderer) return;
-    CONFIG.resolutionAuto.actif = false;
-    autoRes.scale = 1; autoRes.apply();
-    const steps = [];
-    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
-    const st = document.createElement('style');
-    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
-    box.id = 'bancgpu';
-    document.head.appendChild(st); document.body.appendChild(box);
-    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
-    frame = bancFrame;
-  }
-  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
-  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
-})();
-
 </script>
 </body>
 </html>

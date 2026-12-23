@@ -114,3 +114,8 @@ Critère tenu (≥ 58 i/s, ≤ 12 ms), mais grâce à la finesse automatique : i
 
 – Fait : ramer en gardant une flèche, vitesse jamais négative.
 – Mesure de Sam sur la v2-63 : 60,0 i/s, 8,4 ms, hors plein écran. Reste la mesure dans le tube, en plein écran.
+
+## État au 23.12.2026 (v2-66)
+
+– Fait : sept sortes de vagues, la géante façon Nazaré.
+– Reste : avis de Sam sur le dosage de la géante ; mesure en plein écran.

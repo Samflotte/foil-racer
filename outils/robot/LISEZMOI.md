@@ -54,3 +54,4 @@
 – v2-59 : `freestyle.cjs` a deux options de plus, `retard` (s : part en retard) et `passif` (ne fait rien pour rester sur la vague). Attention : `build.mjs` ne range pas `surf.js` ni `chutes.js` dans le fichier ; pour un essai, utiliser `outils/assembler.mjs`.
 – v2-62 : `vague-ratee.cjs` écrit aussi quelle vague (1, 2 ou 3) a été prise. La partie s'arrête toute seule après la troisième vague perdue.
 – v2-64 : `node surf-rame.cjs /chemin/ABSOLU/index.html normal` : la vague est-elle prise selon la façon de tenir les flèches (gardée, changée, rien) ?
+– v2-65 : la flèche doit rester appuyée pendant la figure. `freestyle.cjs` et `surf.cjs` : option `lache` (tours faits quand le robot lâche ; 0.94 = dans l'axe, 0.8 = un peu de travers, 0.6 = chute) ; `freestyle.cjs` : `tours` (2 = deux tours).
