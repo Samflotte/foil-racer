@@ -1025,7 +1025,7 @@ function surfSlope(dt, X, q, input, lv) {
   const x0 = X + S.wave.av * dt / Z, dy = clamp(W.face(x0, q) - W.face(S.xs ?? x0, q), -0.5, 0.5), v = S.base + S.elan;
   S.xs = x0;
   S.climb += (dy / Math.max(dt, 1e-3) - S.climb) * Math.min(1, dt * 6);
-  const v1 = Math.sqrt(Math.max(1, v * v - 2 * GRAVITY * K.pente * lv.pente * S.go * dy));
+  const ve = Math.min(v, K.vive * fast), v1 = v - ve + Math.sqrt(Math.max(1, ve * ve - 2 * GRAVITY * K.pente[dy > 0 ? 0 : 1] * lv.pente * S.go * dy));   // v2-67 : ve
   // En appuyant sur la flèche dans la partie raide, le poids tire vers le bas : contre lui en montant, avec lui en descendant.
   const steep = THREE.MathUtils.smoothstep((W.face(X - 0.3, q) - W.face(X + 0.3, q)) / (0.6 * Z), 0.15, 1.1);
   const pull = input > 0 ? -steep * K.poids[0] : input < 0 ? (0.35 + 0.65 * steep) * K.poids[1] * clamp((3.4 - X) / 1.4, 0, 1) : 0;
@@ -1096,15 +1096,16 @@ function surfRide(dt, X, q, H, lv, slopeAt) {
   S.s = clamp(S.base + S.elan, 1.2, Math.max(18, 10 * w.fast));
   if (S.s < w.av * K.arret * (w.forme.facile && !w.tube ? 0.75 : 1) && !air && input > 0 && S.go > 0.6) { S.slow += dt; if (S.slow > lv.arret) { surfFall('Trop haut, plus de vitesse : redescends avec ← avant de t\'arrêter'); return; } }
   else S.slow = Math.max(0, S.slow - dt * 2);
+  const serre = carveStep(input, dt);   // v2-67 : flèche gardée = virage serré
   // Direction. Sans rien toucher : il garde sa hauteur sur la vague.
   let want;
-  if (input) { S.hold = X; want = null; S.turn += (input - S.turn) * Math.min(1, dt * 7); }
+  if (input) { S.hold = X; want = null; S.turn += (input - S.turn) * Math.min(1, dt * (7 + 7 * serre)); }
   else {
     const v = w.av + clamp((clamp(S.hold ?? X, 0.55, 2.3) - X) * 1.3 * W.Z, -1.6 * Math.max(1, w.fast), 1.6 * Math.max(1, w.fast));
     want = Math.asin(clamp(v / S.s, -0.9, 1));
     S.turn += (clamp((S.th - want) * 2.2, -1, 1) - S.turn) * Math.min(1, dt * 7);
   }
-  S.th = clamp(S.th - S.turn * K.rotation * dt, -0.75, Math.PI / 2);
+  S.th = clamp(S.th - S.turn * THREE.MathUtils.lerp(K.rotation, K.serre, serre) * dt, Math.min(S.th, -THREE.MathUtils.lerp(K.monte[0], K.monte[1], serre)), Math.PI / 2);
   const dX = S.s * Math.sin(S.th) / W.Z;   // la vague a déjà avancé (surfWaveStep) : X et q en tiennent compte
   // Paroi du tube : on la longe sans la traverser. Pousser contre elle trop longtemps : la planche décroche.
   let nX = X + dX * dt;
@@ -1215,6 +1216,7 @@ function surfCamera(dt) {
   let cx = S.X + lerp(V.couche[1], V.debout[1] + big[2], k) / Z, cy = Math.max(W.face(cx, cq), rider.waterY * 0.6) + lerp(V.couche[2], V.debout[2] * big[1], k);
   const roof = 2.7 * Z * W.shapeAt(W.section(cq).v).haut;
   cx = lerp(cx, lerp(1.05, S.X, 0.25), tube); cy = lerp(cy, lerp(0.42 * roof, rider.waterY + 1.15, Z > 1 ? 0.5 : 0.2), tube);
+  cq -= THREE.MathUtils.clamp(S.elan / S.wave.fast, -3, 6) * V.traine / Z * k * (1 - tube);   // v2-67 : la planche s'échappe en descendant, la caméra la rattrape en montant
   _scP.set(cx, cy, cq);
   const ahead = lerp(0, 4.5, k) / Z, turn = lerp(0, V.versCote, k * (1 - 0.75 * tube)) / Z;
   _scL.set(S.X + lerp(-1.2, 0, k) / Z + turn, rider.waterY + lerp(0.75, 0.95, k) + 0.5 * rider.jumpY, S.q + ahead);   // v2-57 : elle suit le saut
@@ -1228,7 +1230,7 @@ function surfCamera(dt) {
   W.toWorld(S.cp.x, S.cp.z, S.cp.y, camera.position); W.toWorld(S.cl.x, S.cl.z, S.cl.y, _scA);
   camera.position.y = Math.max(camera.position.y, waterHeight(camera.position.x, camera.position.z, simTime) + 0.3);
   camera.lookAt(_scA); camInit = true;
-  const push = S.step === 'surf' ? THREE.MathUtils.clamp(S.elan / S.wave.fast, -3, 4) : 0;   // v2-57 : la pente se voit, le champ s'ouvre en descendant et se referme en montant
+  const push = S.step === 'surf' ? THREE.MathUtils.clamp(S.elan / S.wave.fast, -4, 6) : 0;   // v2-57 : la pente se voit, le champ s'ouvre en descendant et se referme en montant
   const fov = lerp(V.champ[0], V.champ[1] + big[4], k) + 6 * tube + V.pente * push * k * (1 - 0.6 * tube);
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); if (particles.mat) particles.mat.uniforms.uScale.value = window.innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
 }
@@ -1323,7 +1325,7 @@ function surfSheet() {
   return `<p class="desc"><b>Une vague qui fait un tube</b>${surfCrewOn() ? 'Quatre surfeurs sur la même vague' : 'Seul sur ta vague'}, au récif de Bora Bora. Le plus de points en ${G.duree / 60} minutes.</p>` + sheet([
     ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
     ['Allongé', `${keyName('gauche')} puis ${keyName('droite')} : ramer. <b>Entrée</b> : se lever`],
-    ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère`],
+    ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère. Flèche gardée : virage serré`],
     ['Figures', `${keyName('sauter')}, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo. Lâche-la quand le rond est vert`],   // v2-57
     ['Le tube', `${keyName('arriere')} ralentir pour qu'il t'avale, ${keyName('avant')} gardé : à genoux, pour aller au fond`],
     ['Les vagues', `Sept sortes, jamais deux fois la même à la suite. Une fois par partie, <b>la géante</b> : 19 m, pas de tube, une immense pente à descendre`],   // v2-66

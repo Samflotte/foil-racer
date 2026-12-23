@@ -5035,7 +5035,7 @@ three/build/three.module.js:
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-66 Surf : sept vagues et la géante – 23.12.2026',
+  version: 'V2-67 Pente plus forte et virages serrés – 23.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -5170,14 +5170,18 @@ const CONFIG = {
     piedAvant: 2.0, piedArriere: 1.5,   // m/s : ↓ redescend dans la pente, ↑ remonte vers la crête
     // v2-62 (Sam, 22.12.2026 : « La sentir plus fort ») : la pente s'ajoute à tes pieds. Descendre fait nettement accélérer, monter
     // ralentit, surtout au milieu de la face, là où elle est la plus raide. [en descendant, en montant], 0 = v2-59.
-    pente: [2.6, 1],
+    // v2-67 (Sam, 23.12.2026 : « on doit plus sentir l'accélération avec la pente ») : [2.6, 1] avant.
+    pente: [4.6, 1.5],
+    reponse: { monte: 4, descend: 8 },   // la vitesse suit la pente plus vite quand on plonge (4 et 4 avant)
     hauteurMin: 0.14,         // m : sur la vague, ↓ ne pose pas la planche sur l'eau
     pousse: 0.9,              // m/s gagnés à chaque coup de pompe sur la vague
     molle: 1.6,               // m/s de recul en plus là où il n'y a pas de vague (milieu, bords) : à traverser vite
     reculSaut: 0.35,          // m/s de recul en l'air
-    fond: 2.4,                // à l'approche du bas, la vitesse gagnée s'éteint : plus grand = plus tard et plus sec
+    fond: 3.2,                // (2.4 avant la v2-67) à l'approche du bas, la vitesse gagnée s'éteint : plus grand = plus tard et plus sec
+    freinBas: 1.6,            // v2-67 : m/s perdus au plus tout en bas, à plat : elle ralentit sans s'arrêter net
     bas: 5.2,                 // m devant la crête au plus : tout en bas, la vague ne pousse plus
-    glisse: 3.4,              // m/s au plus sur le côté avec ← →
+    glisse: 3.4,              // m/s au plus sur le côté avec ← →, appui court
+    glisseSerree: 5.4,        // v2-67 : pareil, flèche gardée (virage serré)
     bord: 10.5,               // m du milieu au plus
     // Saut : plus haut depuis la crête (un peu exagéré, choix 4A de Sam). Hors de la vague : saut à plat, sans points.
     sautPlat: 1.0, sautVague: 1.95, sautCrete: 2.6,   // m
@@ -5194,7 +5198,8 @@ const CONFIG = {
     recommencer: 1.2,         // s après la dernière vague : Entrée relance aussitôt une partie
     // v2-59 (Sam : « l'image doit rester sur mon personnage ») : la caméra vise toujours ton coureur, d'un peu à l'extérieur
     // (cote : m) pour garder le bateau et les autres dans l'image. saut : m de recul et de hauteur en plus par m de saut.
-    camera: { recul: 4.6, hauteur: 3.4, cote: 1.8, regard: 1.0, saut: [0.6, 0.35] },
+    // pente (v2-67) : m de recul en plus par m/s gagné en descendant ; en montant, elle se rapproche. champ : ° au plus, pour ne pas rapetisser le coureur.
+    camera: { recul: 4.6, hauteur: 3.4, cote: 1.8, regard: 1.0, saut: [0.6, 0.35], pente: 0.1, champ: 84 },
     // Les adversaires : place sur le côté (m, négatif = vague de gauche). figures : poids de [grab, 360, salto, rodéo].
     // rate : part des figures ratées ; après une chute, la vague est perdue pour eux aussi. loupe : part des départs où ils ratent
     // la première vague et prennent la deuxième. pause : s entre deux sauts, au moins et au plus.
@@ -5267,7 +5272,11 @@ const CONFIG = {
       // m'arrêter, et quand je descends, plus j'accélère avec la pente »). pente : 1 = la vraie loi (v² = 2 × g × hauteur) ;
       // poids : m/s² tant qu'on appuie [vers le haut, vers le bas] ; frein : m/s² au plus ; oubli : l'effet s'efface (part par s) ; elanMax : m/s gagnés au plus ;
       // plat : m/s perdus par taille de vague, tout en bas ; arret : vitesse d'arrêt (part de l'avance de la vague).
-      pente: 0.9, poids: [2.4, 5.5], frein: 5.5, oubli: 0.45, elanMax: 5, plat: 0.6, arret: 1.12,
+      // v2-67 (Sam, 23.12.2026 : « on doit plus sentir l'accélération avec la pente ») : avant, pente 0.9, poids [2.4, 5.5], frein 5.5, elanMax 5.
+      // Le frein de 5,5 m/s² cachait presque toute la pente dans une montée ou une descente rapide. vive : m/s ; plus vite que ça, la vraie loi
+      // se sent de moins en moins (à 10 m/s, 1 m de pente = 1 m/s) ; on calcule comme si on allait à cette vitesse, exprès un peu exagéré.
+      pente: [1.25, 1.1], vive: 5, poids: [4.5, 6.5], frein: 13, oubli: 0.45, elanMax: 7.5, plat: 0.6, arret: 1.12,
+      serre: 3.9, monte: [0.75, 1.05],   // v2-67 : virage (rad/s) flèche gardée ; angle le plus raide vers la crête (rad), [appui court, gardée]
       freinPied: 2.6, perteElan: 0.5, mur: -0.25, mousse: -8.6,
     },
     // v2-57 : ↓ gardé = à genoux. temps : s pour se baisser ; debout : au-delà de cette profondeur, le tube est trop bas pour rester
@@ -5308,7 +5317,7 @@ const CONFIG = {
     // dos et l'aileron dehors, dans la vague devant toi ou au large, puis replongent. profond : m sous la surface (moyenne) ; dos : m de
     // montée et descente ; nage : [s au moins, s au plus] ; choc : m ; enFace : part des groupes droit devant toi ; apres : s debout avant les premiers dans la vague ; pause : s entre deux groupes
     dauphins: { nombre: 6, choc: 0.6, apres: 4, partTube: 0.7, enFace: 0.15, pause: [3.5, 6], profond: 0.13, dos: 0.09, nage: [6, 8.5] },
-    camera: { couche: [7.2, 3.2, 1.5], debout: [6.2, 1.9, 1.7], fond: -7.2, versCote: 1.6, champ: [52, 62], pente: 2.2 },   // [m derrière, m vers la plage, m de haut]
+    camera: { couche: [7.2, 3.2, 1.5], debout: [6.2, 1.9, 1.7], fond: -7.2, versCote: 1.6, champ: [52, 62], pente: 2.4, traine: 0.16 },   // [m derrière, m vers la plage, m de haut]
     son: { volume: 0.22, tube: 0.2 },
   },
   // v2-54a : les figures et les points, communs aux modes freestyle. Les vrais juges ne donnent pas de points fixes par figure
@@ -5330,6 +5339,10 @@ const CONFIG = {
     elan: 0.1, arret: 0.05, travers: 0.4, double: 2.4, remise: 0.45,
     axe: { decouverte: [50, 110], normal: [38, 85], pratiquant: [25, 60] },
   },
+  // v2-67 (Sam, 23.12.2026 : « on aura la possibilité de faire des virages plus serrés »), derrière le bateau et en surf seulement.
+  // Un appui court tourne en douceur, une flèche gardée serre de plus en plus. attente : s d'appui avant de serrer ; montee : s pour serrer
+  // à fond ; retombe : s pour revenir en douceur ; penche : la planche penche plus (× l'angle d'un virage normal, en plus) ; gerbe : gouttes par image.
+  viragesSerres: { attente: 0.14, montee: 0.28, retombe: 0.3, penche: 0.35, gerbe: 3 },
   figuresScore: {
     repetition: [1, 0.5, 0.25], memoire: 3,      // la même figure refaite dans tes 3 dernières rapporte moins
     enchainement: { delai: 6, pas: 0.2, max: 2 },   // figure différente dans les 6 s : × 1,2 puis × 1,4… jusqu'à × 2
@@ -5924,7 +5937,7 @@ const CONFIG = {
       { id: 'port', lieu: 'Port d\'Annecy', titre: 'Coupe d\'Europe', pret: true },
       { id: 'lagon', lieu: 'Lagon de Bora Bora', titre: 'Coupe du monde', pret: true },
     ],
-    toutOuvert: false,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
+    toutOuvert: true,   // pour tester seulement : true ouvre toutes les étapes et toutes les courses
     // v2-45d (Sam, 16.12.2026 : « qu'on puisse tout de suite sélectionner sa course », choix « Course libre toute ouverte ») :
     // dans « Jouer », les 7 courses sont ouvertes dès le départ. La carrière garde sa règle (3 premiers des 2 courses d'un lieu).
     courseLibreOuverte: true,
@@ -7334,7 +7347,7 @@ applySettings();
 // Recommencer : retour au ponton, debout, planche dans les mains, compte à rebours.
 function resetRider() {
   const h = dockHold();
-  Object.assign(rider, { x: h.x, z: h.z, heading: 0, energy: 1, falls: 0, pumps: 0, speed: 0, turn: 0, foamRide: 0, foamCaught: false, foamState: '',
+  Object.assign(rider, { x: h.x, z: h.z, heading: 0, energy: 1, falls: 0, pumps: 0, speed: 0, turn: 0, carve: 0, foamRide: 0, foamCaught: false, foamState: '',
     state: 'ponton', stateTime: 0, blockedUntil: 0, dockMsg: '', protect: 0, touchTime: 0,
     height: CONFIG.glisse.hauteurDepart, heightVel: 0, jumpY: 0, jumpVel: 0, dolphin: 0,
     boardPitch: 0, boardHeave: 0, boardRoll: 0, pumpAnim: 9,
@@ -11089,7 +11102,7 @@ function surfSlope(dt, X, q, input, lv) {
   const x0 = X + S.wave.av * dt / Z, dy = clamp(W.face(x0, q) - W.face(S.xs ?? x0, q), -0.5, 0.5), v = S.base + S.elan;
   S.xs = x0;
   S.climb += (dy / Math.max(dt, 1e-3) - S.climb) * Math.min(1, dt * 6);
-  const v1 = Math.sqrt(Math.max(1, v * v - 2 * GRAVITY * K.pente * lv.pente * S.go * dy));
+  const ve = Math.min(v, K.vive * fast), v1 = v - ve + Math.sqrt(Math.max(1, ve * ve - 2 * GRAVITY * K.pente[dy > 0 ? 0 : 1] * lv.pente * S.go * dy));   // v2-67 : ve
   // En appuyant sur la flèche dans la partie raide, le poids tire vers le bas : contre lui en montant, avec lui en descendant.
   const steep = THREE.MathUtils.smoothstep((W.face(X - 0.3, q) - W.face(X + 0.3, q)) / (0.6 * Z), 0.15, 1.1);
   const pull = input > 0 ? -steep * K.poids[0] : input < 0 ? (0.35 + 0.65 * steep) * K.poids[1] * clamp((3.4 - X) / 1.4, 0, 1) : 0;
@@ -11160,15 +11173,16 @@ function surfRide(dt, X, q, H, lv, slopeAt) {
   S.s = clamp(S.base + S.elan, 1.2, Math.max(18, 10 * w.fast));
   if (S.s < w.av * K.arret * (w.forme.facile && !w.tube ? 0.75 : 1) && !air && input > 0 && S.go > 0.6) { S.slow += dt; if (S.slow > lv.arret) { surfFall('Trop haut, plus de vitesse : redescends avec ← avant de t\'arrêter'); return; } }
   else S.slow = Math.max(0, S.slow - dt * 2);
+  const serre = carveStep(input, dt);   // v2-67 : flèche gardée = virage serré
   // Direction. Sans rien toucher : il garde sa hauteur sur la vague.
   let want;
-  if (input) { S.hold = X; want = null; S.turn += (input - S.turn) * Math.min(1, dt * 7); }
+  if (input) { S.hold = X; want = null; S.turn += (input - S.turn) * Math.min(1, dt * (7 + 7 * serre)); }
   else {
     const v = w.av + clamp((clamp(S.hold ?? X, 0.55, 2.3) - X) * 1.3 * W.Z, -1.6 * Math.max(1, w.fast), 1.6 * Math.max(1, w.fast));
     want = Math.asin(clamp(v / S.s, -0.9, 1));
     S.turn += (clamp((S.th - want) * 2.2, -1, 1) - S.turn) * Math.min(1, dt * 7);
   }
-  S.th = clamp(S.th - S.turn * K.rotation * dt, -0.75, Math.PI / 2);
+  S.th = clamp(S.th - S.turn * THREE.MathUtils.lerp(K.rotation, K.serre, serre) * dt, Math.min(S.th, -THREE.MathUtils.lerp(K.monte[0], K.monte[1], serre)), Math.PI / 2);
   const dX = S.s * Math.sin(S.th) / W.Z;   // la vague a déjà avancé (surfWaveStep) : X et q en tiennent compte
   // Paroi du tube : on la longe sans la traverser. Pousser contre elle trop longtemps : la planche décroche.
   let nX = X + dX * dt;
@@ -11279,6 +11293,7 @@ function surfCamera(dt) {
   let cx = S.X + lerp(V.couche[1], V.debout[1] + big[2], k) / Z, cy = Math.max(W.face(cx, cq), rider.waterY * 0.6) + lerp(V.couche[2], V.debout[2] * big[1], k);
   const roof = 2.7 * Z * W.shapeAt(W.section(cq).v).haut;
   cx = lerp(cx, lerp(1.05, S.X, 0.25), tube); cy = lerp(cy, lerp(0.42 * roof, rider.waterY + 1.15, Z > 1 ? 0.5 : 0.2), tube);
+  cq -= THREE.MathUtils.clamp(S.elan / S.wave.fast, -3, 6) * V.traine / Z * k * (1 - tube);   // v2-67 : la planche s'échappe en descendant, la caméra la rattrape en montant
   _scP.set(cx, cy, cq);
   const ahead = lerp(0, 4.5, k) / Z, turn = lerp(0, V.versCote, k * (1 - 0.75 * tube)) / Z;
   _scL.set(S.X + lerp(-1.2, 0, k) / Z + turn, rider.waterY + lerp(0.75, 0.95, k) + 0.5 * rider.jumpY, S.q + ahead);   // v2-57 : elle suit le saut
@@ -11292,7 +11307,7 @@ function surfCamera(dt) {
   W.toWorld(S.cp.x, S.cp.z, S.cp.y, camera.position); W.toWorld(S.cl.x, S.cl.z, S.cl.y, _scA);
   camera.position.y = Math.max(camera.position.y, waterHeight(camera.position.x, camera.position.z, simTime) + 0.3);
   camera.lookAt(_scA); camInit = true;
-  const push = S.step === 'surf' ? THREE.MathUtils.clamp(S.elan / S.wave.fast, -3, 4) : 0;   // v2-57 : la pente se voit, le champ s'ouvre en descendant et se referme en montant
+  const push = S.step === 'surf' ? THREE.MathUtils.clamp(S.elan / S.wave.fast, -4, 6) : 0;   // v2-57 : la pente se voit, le champ s'ouvre en descendant et se referme en montant
   const fov = lerp(V.champ[0], V.champ[1] + big[4], k) + 6 * tube + V.pente * push * k * (1 - 0.6 * tube);
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); if (particles.mat) particles.mat.uniforms.uScale.value = window.innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
 }
@@ -11387,7 +11402,7 @@ function surfSheet() {
   return `<p class="desc"><b>Une vague qui fait un tube</b>${surfCrewOn() ? 'Quatre surfeurs sur la même vague' : 'Seul sur ta vague'}, au récif de Bora Bora. Le plus de points en ${G.duree / 60} minutes.</p>` + sheet([
     ['Ton record', best ? `<b>${fmt(best)}</b> points` : 'pas encore'],
     ['Allongé', `${keyName('gauche')} puis ${keyName('droite')} : ramer. <b>Entrée</b> : se lever`],
-    ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère`],
+    ['Debout', `${keyName('gauche')} descendre, ${keyName('droite')} monter, ${keyName('pomper')} pomper. Monter ralentit, descendre accélère. Flèche gardée : virage serré`],
     ['Figures', `${keyName('sauter')}, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo. Lâche-la quand le rond est vert`],   // v2-57
     ['Le tube', `${keyName('arriere')} ralentir pour qu'il t'avale, ${keyName('avant')} gardé : à genoux, pour aller au fond`],
     ['Les vagues', `Sept sortes, jamais deux fois la même à la suite. Une fois par partie, <b>la géante</b> : 19 m, pas de tube, une immense pente à descendre`],   // v2-66
@@ -11823,6 +11838,20 @@ function drawTrick(r, b) {
     b.position.sub(_pivot.set(0, CONFIG.freestyle.pivot, 0).applyQuaternion(b.quaternion));
   }
 }
+// v2-67 : virage serré. rider.carve va de 0 (appui court) à 1 (flèche gardée).
+function carveStep(input, dt) {
+  const C = CONFIG.viragesSerres;
+  rider.carveTime = input && input === rider.carveDir ? rider.carveTime + dt : 0;
+  rider.carveDir = input;
+  rider.carve = THREE.MathUtils.clamp((rider.carve || 0) + (input && rider.carveTime > C.attente ? dt / C.montee : -dt / C.retombe), 0, 1);
+  // Gerbe sur le bord de la planche, à l'extérieur du virage.
+  if (rider.carve > 0.5 && rider.jumpY === 0 && fxRand() < dt * 40) {
+    const p = boardWorldPos(-0.15), fx = Math.cos(rider.heading), fz = Math.sin(rider.heading);
+    p.x += fz * input * 0.25; p.z -= fx * input * 0.25;
+    fxSplash(p, CONFIG.viragesSerres.gerbe, 0.55);
+  }
+  return rider.carve;
+}
 // Le rond de la rotation : il se remplit pendant que ça tourne. Vert : lâche, tu es dans l'axe. Orange : tu tiens debout, avec moins de points.
 let spinEl = null;
 function spinHud() {
@@ -11910,6 +11939,7 @@ function crestOf(lat, n) {   // v2-59 : la crête n (0 = la première, la plus g
 // prendre la suivante, plus petite : S.n (le numéro de la vague) ne redescend jamais.
 function freeRide(dt) {
   const F = CONFIG.freestyle, S = race.free, P = boatSpot(rider.x, rider.z), V = wakeShape.V;
+  if (!S.ride) rider.carve = 0;
   if (!P || S.over) { S.ride = false; return; }
   const rel = wrapAngle(rider.heading - P.cap), air = rider.jumpY > 0, lat = Math.abs(P.lat), small = Math.pow(F.vague.resserre, S.n);
   // Dernière vague passée : le foil s'arrête et on tombe à l'eau. La partie s'arrête ensuite (freeUpdate).
@@ -11933,9 +11963,11 @@ function freeRide(dt) {
   }
   if (!air && d < -F.marge[levelKey] && !(simTime - S.landed < F.apresSaut)) { S.ride = false; freeLost(); return; }
   const H = keyboard.held, input = air ? 0 : (H.has('ArrowRight') ? 1 : 0) - (H.has('ArrowLeft') ? 1 : 0);
-  let side = input * F.glisse;                                 // m/s sur le côté
+  const serre = carveStep(input, dt);
+  let side = input * THREE.MathUtils.lerp(F.glisse, F.glisseSerree, serre);   // m/s sur le côté
   if (P.lat * side > 0) side *= THREE.MathUtils.clamp((F.bord - lat) / 1.5, 0, 1);
-  S.sideV = (S.sideV || 0) + (side - (S.sideV || 0)) * Math.min(1, dt * (air ? 1.5 : 5));
+  S.sideV = (S.sideV || 0) + (side - (S.sideV || 0)) * Math.min(1, dt * (air ? 1.5 : 5 + 5 * serre));
+  if (air && P.lat * S.sideV > 0 && lat > F.bord) S.sideV *= 1 - Math.min(1, dt * 6);   // v2-67 : un saut lancé vite sur le côté ne sort pas de la vague
   if (rider.lastPumpTime > S.pumpSeen) { S.pumpSeen = rider.lastPumpTime; if (rider.energy > CONFIG.glisse.seuilJambesLourdes) S.push = F.pousse; }
   S.push *= Math.exp(-dt / 0.7);
   let ahead = -F.reculSaut;
@@ -11944,13 +11976,13 @@ function freeRide(dt) {
     const steep = THREE.MathUtils.clamp(wakeProfile(F.vague, -d / small).d / 0.32, 0, 1) * wakeSide(F.vague, lat) * Math.pow(F.vague.suite, S.n / 2);
     const down = F.piedAvant * (1 + F.pente[0] * steep), up = F.piedArriere * (1 + F.pente[1] * steep);
     ahead = S.push - F.recule[levelKey] * (1 + 0.4 * S.n) - F.molle * (1 - Math.min(1, wakeSide(F.vague, lat) * 1.5)) + (H.has('ArrowDown') ? down : 0) - (H.has('ArrowUp') ? up : 0);
-    ahead = Math.min(ahead, (F.bas * small - d) * F.fond);
+    ahead = Math.min(ahead, Math.max(-F.freinBas, (F.bas * small - d) * F.fond));
   }
-  S.aheadV = (S.aheadV || 0) + (ahead - (S.aheadV || 0)) * Math.min(1, dt * 4);
+  S.aheadV = (S.aheadV || 0) + (ahead - (S.aheadV || 0)) * Math.min(1, dt * (ahead > S.aheadV ? F.reponse.descend : F.reponse.monte));
   // Le V de la vague recule quand on s'éloigne du milieu : on reste à la même place sur sa pente en glissant de côté.
   const al = V + S.aheadV - F.vague.ouverture * S.sideV * Math.sign(P.lat), want = P.cap + Math.atan2(S.sideV, al);
-  rider.heading += wrapAngle(want - rider.heading) * Math.min(1, dt * 9);
-  const grip = THREE.MathUtils.lerp(2.2, 4.5, Math.min(1, simTime - (S.flash || 0)));   // la première seconde, elle t'emporte en douceur
+  rider.heading += wrapAngle(want - rider.heading) * Math.min(1, dt * (9 + 6 * serre));
+  const grip = THREE.MathUtils.lerp(2.2, 7, Math.min(1, simTime - (S.flash || 0)));   // la première seconde, elle t'emporte en douceur
   S.v += (Math.hypot(al, S.sideV) - S.v) * Math.min(1, dt * grip);
   rider.speed = S.v;                                           // sur la vague, c'est elle qui donne la vitesse
   rider.height = Math.max(rider.height, F.hauteurMin);
@@ -12108,6 +12140,7 @@ function freeRanking() {
 // ----- La partie -----
 const FREE_HINTS = [
   { id: 'saute', quand: (S) => S.ride && !S.msgUntil, texte: 'Ctrl, puis garde une flèche : ← → 360, ↑ salto, ↓ rodéo' },
+  { id: 'serre', quand: (S) => S.ride && !S.msgUntil && S.list.length >= 1, texte: '← ou → gardée : virage serré. ↑ puis ↓ : monte et plonge' },   // v2-67
   { id: 'varie', quand: (S) => S.list.length >= 2 && S.ride && !S.msgUntil, texte: 'Change de figure à chaque saut : les points montent' },
 ];
 function freeUpdate(dt) {
@@ -12146,7 +12179,7 @@ const TUTO_STEPS = [   // touches : ce qu'on montre ; en l'air, c'est la derniè
   { mot: 'Partir', dit: 'À « Partez ! », saute sur ta planche', touches: () => ['Entrée'], fini: () => !['ponton', 'course', 'saut'].includes(rider.state) },
   { mot: 'Attraper la vague', dit: 'Le bateau arrive : tape 3 fois, laisse glisser, recommence. Assez vite, sa vague te prend', touches: () => [keyName('pomper')], fini: (S) => S.ride },
   { mot: 'Rester dessus', dit: 'La vague va plus vite que toi. Redescends dans sa pente, sinon tu la perds', touches: () => [keyName('avant')], fini: (S) => S.stay > 1.2 },   // v2-59
-  { mot: 'Glisser', dit: 'Va d\'un côté à l\'autre, même sur l\'autre vague', touches: () => [keyName('gauche'), '|', keyName('droite')], fini: (S) => S.slide > 4 },
+  { mot: 'Glisser', dit: 'Va d\'un côté à l\'autre. Garde la flèche : le virage se serre', touches: () => [keyName('gauche'), '|', keyName('droite')], fini: (S) => S.slide > 4 },
   { mot: 'Saut grab', dit: 'Saute : il attrape sa planche tout seul', touches: () => [keyName('sauter')], fini: (S) => S.list.length > S.tuto.from },
   { mot: '360', dit: 'Saute, puis garde la flèche : ça tourne. Lâche-la dans le vert', touches: () => [keyName('sauter'), 'puis', keyName('droite')], id: '360', air: true },
   { mot: 'Salto arrière', dit: 'Saute, puis garde la flèche. Lâche-la dans le vert', touches: () => [keyName('sauter'), 'puis', keyName('arriere')], id: 'salto', air: true },
@@ -12239,7 +12272,8 @@ function freeCamera(dt) {
   S.cam = THREE.MathUtils.clamp(S.cam + (on ? dt / 1.4 : -dt / 0.9), 0, 1);
   if (!P || S.cam <= 0) return 0;
   const k = THREE.MathUtils.smoothstep(S.cam, 0, 1), j = rider.jumpY;
-  const a = boatPoint(P, P.xb + V.recul + V.saut[0] * j, P.lat + V.cote * THREE.MathUtils.clamp(P.lat / 4, -1, 1));
+  S.camPente = (S.camPente || 0) + ((S.ride && !j ? THREE.MathUtils.clamp(S.aheadV || 0, -3, 8) : 0) - (S.camPente || 0)) * Math.min(1, dt * 3);
+  const a = boatPoint(P, P.xb + V.recul + V.pente * S.camPente + V.saut[0] * j, P.lat + V.cote * THREE.MathUtils.clamp(P.lat / 4, -1, 1));
   camTarget.lerp(_axis.set(a.x, V.hauteur + V.saut[1] * j, a.z), k);
   camLook.lerp(_axis.set(rider.x, V.regard + j, rider.z), k);
   return k;
@@ -19218,7 +19252,8 @@ function update(dt) {
   const flying = rider.state === 'vol' && !camSide;
   const dist = c.distance + rider.speed * c.reculVitesse + (flying ? c.reculAcceleration * rider.accelLisse : 0);
   // Champ de vision : plus large quand on va vite et quand on accélère (2a3).
-  const fovTarget = flying ? c.champ + c.champVitesse * Math.max(0, rider.speed * 3.6 - 11) + c.champAcceleration * Math.max(0, rider.accelLisse) : c.champ;
+  let fovTarget = flying ? c.champ + c.champVitesse * Math.max(0, rider.speed * 3.6 - 11) + c.champAcceleration * Math.max(0, rider.accelLisse) : c.champ;
+  if (race && race.free) fovTarget = Math.min(fovTarget, CONFIG.freestyle.camera.champ);   // v2-67
   const fov = camera.fov + (fovTarget - camera.fov) * Math.min(1, dt * 6);
   if (Math.abs(fov - camera.fov) > 0.005) {
     camera.fov = fov; camera.updateProjectionMatrix();
@@ -19346,7 +19381,7 @@ function animateRacer(r, vis, dt) {
     boardY = r.waterY + 0.03 + r.height + r.jumpY + dolphinWave * g.dauphinHauteur + r.boardHeave;
     pitch = r.heightVel * 0.35 + r.boardPitch + r.swellPitch + corrP + dolphinWave * g.dauphinTangage
           + (r.jumpY > 0 ? r.jumpVel * 0.03 : 0) + G.sautTangage * jumpGrab;
-    roll = r.turn * g.inclinaison * (1 + (g.virageSerre.inclinaison - 1) * (r.tight || 0)) * Math.min(1, r.speed / 3) + r.boardRoll + r.swellRoll + corrR
+    roll = r.turn * g.inclinaison * (1 + (g.virageSerre.inclinaison - 1) * (r.tight || 0) + CONFIG.viragesSerres.penche * (r.carve || 0)) * Math.min(1, r.speed / 3) + r.boardRoll + r.swellRoll + corrR
          + G.sautRoulis * jumpGrab * mir;    // saut : la planche penche côté orteils, vers la main qui l'attrape
   }
   vis.board.position.set(r.x, boardY, r.z);
@@ -19520,6 +19555,185 @@ function start() {
 }
 
 start();
+</script>
+<script>
+// Banc d'essai de la carte graphique (v2-21e ; v2-25a : essais pour monter la qualité). Ajouté SEULEMENT dans le fichier de test (index-test-lac-ouvert.html)
+// par outils/fichier-test.mjs ; le jeu livré à Maël ne le contient pas.
+// Touche B (à l'écran d'accueil) : le jeu vole tout seul au lagon, au lac puis au port (v2-22a), regarde dans 4 directions, et mesure combien de
+// millisecondes la carte graphique met pour chaque image, avec et sans chaque morceau du décor. Ensuite un tableau s'affiche :
+// il dit quel morceau coûte le plus. Durée ≈ 1 à 2 minutes. F5 pour revenir au jeu.
+(() => {
+  const POS = { course1: [100, 10], lac1: [90, -60], port1: [40, -100] };   // v2-22a : + le port              // un point au milieu de chaque parcours (m)
+  const CAPS = [0, 1.57, 3.14, 4.71];                               // 4 directions (rad)
+  const CHAUFFE = 30, MESURE = 40;                                  // images de mise en route, puis images mesurées
+  // Variantes : ce qu'on retire pour voir combien ça coûte. « do » retire, « undo » remet.
+  const lac = () => decor.lac, terrain = () => decor.lac.children[0], sapins = () => decor.lac.children[1];
+  let rr = null, mat = null, simple = null;
+  const VAR = {
+    base:        { nom: 'Tout (normal)', do() {}, undo() {} },
+    sansReflet:  { nom: 'Sans le reflet', do() { rr = window.renderReflection; window.renderReflection = () => {}; }, undo() { window.renderReflection = rr; } },
+    sansEau:     { nom: "Sans l'eau", do() { water.visible = false; }, undo() { water.visible = true; } },
+    montSimple:  { nom: 'Montagnes sans dessin fin', do() { mat = terrain().material; simple = simple || new THREE.MeshLambertMaterial({ color: 0x0a1a08 }); terrain().material = simple; }, undo() { terrain().material = mat; } },
+    sansSapins:  { nom: 'Sans les sapins', do() { sapins().visible = false; }, undo() { sapins().visible = true; } },
+    sansMont:    { nom: 'Sans montagnes ni village', do() { lac().visible = false; }, undo() { lac().visible = true; } },
+    sansVille:   { nom: 'Sans ville, montagnes ni jet d\'eau', do() { decor.port.visible = false; }, undo() { decor.port.visible = true; } },   // v2-22a
+    eauLegere:   { nom: 'Eau sans coraux ni poissons', do() { const d = water.material.defines; this.k = [d.FISH_COUNT, d.CORAIL_V2]; d.FISH_COUNT = 0; d.CORAIL_V2 = 0; water.material.needsUpdate = true; },
+                   undo() { const d = water.material.defines; [d.FISH_COUNT, d.CORAIL_V2] = this.k; water.material.needsUpdate = true; } },
+    // v2-21g : morceaux de l'eau (réglages « defines » du dessin de l'eau ; le jeu normal n'en change aucun)
+    poissons3:   { nom: 'Poissons : 3 bancs sans ombre', do() { def({ FISH_USE: 3, FISH_SHADOW: 0 }); }, undo() { undef(); } },
+    sansPoissons:{ nom: 'Sans poissons (coraux gardés)', do() { def({ FISH_USE: 0 }); }, undo() { undef(); } },
+    corauxSimples:{ nom: 'Coraux simples (poissons gardés)', do() { def({ CORAIL_V2: 0 }); }, undo() { undef(); } },
+    sansCaustiques:{ nom: 'Sans reflets du soleil au fond', do() { def({ CAUSTICS: 0 }); }, undo() { undef(); } },
+    fondSimple:  { nom: 'Fond calculé une fois (pas deux)', do() { def({ FLOOR2: 0 }); }, undo() { undef(); } },
+    finesse75:   { nom: 'Image à 75 %', do() { autoRes.scale = 0.75; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    finesse85:   { nom: 'Image à 85 % (comme la finesse auto)', do() { autoRes.scale = 0.85; autoRes.apply(); }, undo() { autoRes.scale = 1; autoRes.apply(); } },
+    // v2-25a (Sam, 10.12.2026 : « monter la qualité de l'image », marge ≈ 1,5 ms) : ce qu'on AJOUTE, pris dans la qualité « Ultra ».
+    detail3:     { nom: '+ Rides fines sur l\'eau (3 couches au lieu de 2)', do() { def({ DETAIL_LAYERS: 3 }); }, undo() { undef(); } },
+    caustFines:  { nom: '+ Reflets du soleil au fond plus fins', do() { def({ CAUSTICS_HQ: 1 }); }, undo() { undef(); } },
+    refletNet:   { nom: '+ Reflet du décor plus net (70 % au lieu de 40 %)', do() { this.q = quality; quality = Object.assign({}, quality, { refletDecor: 0.7 }); }, undo() { quality = this.q; } },
+    refletCour:  { nom: '+ Les coureurs se reflètent dans l\'eau', do() { this.q = quality; quality = Object.assign({}, quality, { refletCoureurs: true }); applyReflectionQuality(); },
+                   undo() { quality = this.q; applyReflectionQuality(); } },
+    eauFine:     { nom: '+ Vagues plus rondes (surface de l\'eau plus fine)', do() { this.g = water.geometry; water.geometry = makeWaterGeometry(CONFIG.niveaux.ultra.anneauxEau, CONFIG.niveaux.ultra.rayonsEau); },
+                   undo() { water.geometry.dispose(); water.geometry = this.g; } },
+    // v2-44a (Sam, 15.12.2026 : « plus belle image sur PC ») : ce que gagne la v2-44a (même image, moins de travail) et ce qu'on pourrait encore gagner.
+    avantAniso:  { nom: 'Comme avant : rides lues 16 fois au loin (au lieu de 8)', do() { aniso(renderer.capabilities.getMaxAnisotropy()); }, undo() { aniso(quality.anisoEau); } },
+    avantOrdre:  { nom: "Comme avant : l'eau dessinée avant le décor", do() { water.renderOrder = 0; }, undo() { water.renderOrder = 1; } },
+    avant:       { nom: 'Comme avant (les 2 ensemble = v2-43c)', do() { VAR.avantAniso.do(); VAR.avantOrdre.do(); }, undo() { VAR.avantAniso.undo(); VAR.avantOrdre.undo(); } },
+    fondAvant:   { nom: 'Comme avant la v2-44b : fond du lagon recalculé à chaque image', do() { def({ FLOOR_TEX: 0 }); }, undo() { undef(); } },
+    fondGratuit: { nom: 'Fond du lagon sans calcul (gain maximum possible)', do() { def({ FLOOR_FAST: 1 }); }, undo() { undef(); } },
+    ultra:       { nom: '+ Les 5 ensemble (comme « Ultra »)', do() { def({ DETAIL_LAYERS: 3, CAUSTICS_HQ: 1 }); VAR.refletNet.do(); quality.refletCoureurs = true; applyReflectionQuality(); VAR.eauFine.do(); },
+                   undo() { VAR.eauFine.undo(); VAR.refletNet.undo(); applyReflectionQuality(); undef(); } },
+  };
+  // v2-21g : 2e banc. Le 1er (v2-21e, photo de Sam du 09.12) a montré que l'eau coûte presque tout (lagon 13,6 ms sur 17,5,
+  // lac 9,1 sur 13,9) et que coraux + poissons coûtent 3,8 ms au lagon. Celui-ci découpe l'eau en morceaux.
+  // v2-21g : les poissons sont déjà à 3 bancs sans ombre dans le jeu.
+  // v2-25a : 3e banc, pour monter la qualité : combien coûte chaque morceau de « Ultra » ajouté à « Beau », dans les 3 lieux.
+  // (bancs précédents : v2-21e et v2-21g, ce qu'on retirait ; leurs essais restent dans VAR.)
+  // v2-44a : 4e banc. « avant » dit ce que gagne la v2-44a ; « fondGratuit » dit si préparer le fond du lagon vaut la peine (lagon seulement) ;
+  // detail3 et eauFine disent ce que coûtent les 2 embellissements prévus (v2-44b), avec le nouveau réglage.
+  // (bancs précédents : v2-21e, v2-21g, v2-25a ; leurs essais restent dans VAR.)
+  // v2-44b : 5e banc. Photo de Sam du 16.12 (v2-44a, 1920 × 1200) : lagon 14,3 ms (avant 17,4), lac 11,3, port 11,3 ; fond du lagon sans
+  // calcul − 1,6 ; rides fines + 0,4 / + 0,9 / + 0,7 ; vagues plus rondes + 2,1 / + 1,7 / + 1,4. Ici : ce que gagne le fond préparé (lagon)
+  // et ce que coûtent encore les rides fines.
+  const PLUS = ['base', 'detail3'];
+  const PLAN = [['course1', [...PLUS, 'fondAvant']], ['lac1', PLUS], ['port1', PLUS]];
+  function aniso(a) { for (const t of [water.material.uniforms.uDetail.value, water.material.uniforms.uCaustics.value]) { t.anisotropy = a; t.needsUpdate = true; } }
+  // Change des réglages du dessin de l'eau, puis les remet (Three.js prépare un nouveau programme la 1re fois : la mise en route l'absorbe).
+  let saved = null;
+  function def(o) { const d = water.material.defines; saved = {}; for (const k in o) { saved[k] = d[k]; d[k] = o[k]; } water.material.needsUpdate = true; }
+  function undef() { const d = water.material.defines; Object.assign(d, saved); water.material.needsUpdate = true; }
+
+  let banc = null;
+  const gl = () => renderer.getContext();
+  const ext = () => gpuTimer.ext;
+
+  function prepare(course) {
+    save.joueur.pseudo = save.joueur.pseudo || 'Maël';
+    game.meteoLibre = {}; game.lumiereLibre = {};
+    startRace(course, { rejouer: true });
+    if (race.drone) droneEnd(true);
+    for (let i = 0; i < 600 && simTime < race.goTime + 0.2; i++) update(1 / 60);
+    keyboard.queue.push('Enter'); keyboard.presses.Enter = (keyboard.presses.Enter || 0) + 1; handleKeys();
+    for (let i = 0; i < 120; i++) update(1 / 60);
+  }
+  function hold(course, cap) {
+    const [x, z] = POS[course];
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol'; rider.turn = 0;
+    update(1 / 60);
+    rider.x = x; rider.z = z; rider.heading = cap; rider.speed = 6; rider.state = 'vol';
+  }
+
+  function bancFrame(now) {
+    requestAnimationFrame(frame);
+    const b = banc, step = b.steps[b.i];
+    if (!step) return finish();
+    if (b.n === 0) {
+      if (step.course !== b.course) { prepare(step.course); b.course = step.course; }
+      VAR[step.v].do();
+    }
+    hold(step.course, step.cap);
+    updateFarDetails();
+    let q = null;
+    if (ext() && b.n >= CHAUFFE) { q = gl().createQuery(); gl().beginQuery(ext().TIME_ELAPSED_EXT, q); }
+    const t0 = performance.now();
+    renderReflection();
+    renderer.render(scene, camera);
+    if (q) { gl().endQuery(ext().TIME_ELAPSED_EXT); b.queries.push({ q, key: step.key }); }
+    else if (!ext() && b.n >= CHAUFFE) {   // pas de minuteur de la carte graphique (rendu logiciel) : temps total, à titre indicatif
+      const px = new Uint8Array(4); gl().readPixels(0, 0, 1, 1, gl().RGBA, gl().UNSIGNED_BYTE, px);
+      add(step.key, performance.now() - t0);
+    }
+    poll();
+    b.n++;
+    if (b.n >= CHAUFFE + MESURE) { VAR[step.v].undo(); b.n = 0; b.i++; }
+    show();
+  }
+  function add(key, ms) { const r = banc.res[key] = banc.res[key] || []; r.push(ms); }
+  function poll() {
+    const g = gl();
+    if (!ext()) return;
+    const disjoint = g.getParameter(ext().GPU_DISJOINT_EXT);
+    while (banc.queries.length && g.getQueryParameter(banc.queries[0].q, g.QUERY_RESULT_AVAILABLE)) {
+      const { q, key } = banc.queries.shift();
+      if (!disjoint) add(key, g.getQueryParameter(q, g.QUERY_RESULT) / 1e6);
+      g.deleteQuery(q);
+    }
+  }
+  function avg(a) { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.slice(Math.floor(s.length * 0.1), Math.ceil(s.length * 0.9)); return m.reduce((x, y) => x + y, 0) / m.length; }
+  function summary() {
+    const out = [];
+    for (const [course, vars] of PLAN) for (const v of vars) {
+      const per = CAPS.map(c => avg(banc.res[course + '|' + v + '|' + c]));
+      const ok = per.filter(x => x !== null);
+      out.push({ course, v, moy: ok.length ? ok.reduce((x, y) => x + y, 0) / ok.length : null, max: ok.length ? Math.max(...ok) : null, per });
+    }
+    return out;
+  }
+  function show(final) {
+    const b = banc, total = b.steps.length;
+    let html = `<h2>Banc d'essai de la carte graphique</h2><div>${final ? 'Terminé.' : `En cours… ${b.i + 1} / ${total} — ne touche à rien.`}</div>`;
+    html += `<div>Image calculée : ${renderer.domElement.width} × ${renderer.domElement.height} · ${ext() ? 'minuteur de la carte graphique' : 'pas de minuteur (rendu logiciel : temps total)'}</div>`;
+    if (final || b.i % 6 === 0) {
+      const s = summary();
+      html += '<table><tr><th>Lieu</th><th>Essai</th><th>Moyenne</th><th>Pire direction</th><th>4 directions</th></tr>';
+      for (const r of s) {
+        const base = s.find(x => x.course === r.course && x.v === 'base');
+        const d = r.v !== 'base' && base && base.moy && r.moy ? r.moy - base.moy : null;   // v2-25a : + quand ça coûte, − quand ça gagne
+        const gain = d === null ? '' : ` (${d >= 0 ? '+' : '−'} ${Math.abs(d).toFixed(1)})`;
+        html += `<tr><td>${r.course === 'lac1' ? 'Lac' : r.course === 'port1' ? 'Port' : 'Lagon'}</td><td>${VAR[r.v].nom}</td><td><b>${r.moy === null ? '…' : r.moy.toFixed(1) + ' ms'}</b>${gain}</td><td>${r.max === null ? '…' : r.max.toFixed(1) + ' ms'}</td><td>${r.per.map(x => x === null ? '…' : x.toFixed(1)).join(' · ')}</td></tr>`;
+      }
+      html += '</table>';
+    }
+    if (final) html += '<div>Prends une photo de ce tableau et envoie-la. F5 pour revenir au jeu.</div>';
+    b.box.innerHTML = html;
+  }
+  function finish() {
+    if (banc.done) return;
+    poll();
+    if (ext() && banc.queries.length && banc.wait++ < 30) return;   // les dernières mesures arrivent un peu après
+    banc.done = true;
+    show(true);
+    frame = banc.orig;
+  }
+  function start() {
+    if (banc || typeof frame !== 'function' || !renderer) return;
+    CONFIG.resolutionAuto.actif = false;
+    autoRes.scale = 1; autoRes.apply();
+    const steps = [];
+    for (const [course, vars] of PLAN) for (const cap of CAPS) for (const v of vars) steps.push({ course, cap, v, key: course + '|' + v + '|' + cap });
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:20px;top:20px;z-index:99;background:rgba(10,20,30,.92);color:#fff;font:15px system-ui;padding:14px 18px;border-radius:12px;max-width:95vw';
+    const st = document.createElement('style');
+    st.textContent = '#bancgpu table{border-collapse:collapse;margin-top:10px}#bancgpu td,#bancgpu th{padding:4px 12px;border-bottom:1px solid #456;text-align:left}#bancgpu h2{margin:0 0 6px}';
+    box.id = 'bancgpu';
+    document.head.appendChild(st); document.body.appendChild(box);
+    banc = { steps, i: 0, n: 0, res: {}, queries: [], box, orig: frame, course: null, wait: 0, done: false };
+    frame = bancFrame;
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'KeyB' && !banc && game.screen === 'accueil') { e.preventDefault(); start(); } }, true);
+  window.__bancGpu = { start, summary: () => banc && summary(), done: () => banc && banc.done };
+})();
+
 </script>
 </body>
 </html>

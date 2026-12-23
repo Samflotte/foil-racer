@@ -107,3 +107,5 @@ Différences avec le vrai wake foil : les vrais riders sont tirés par une corde
 **v2-62 (22.12.2026, retours de Sam)** : première vague un peu plus facile (`attente`), deuxième et troisième prenables après avoir loupé celle d'avant (`priseSuivantes`, `debutVague`, `devant`), chute puis fin de partie quand la troisième est perdue (`derniere`), pente plus forte (`pente`, `fond`, `piedAvant`).
 
 **v2-65 (23.12.2026, demande de Sam)** : la figure tourne tant que la flèche est gardée (`CONFIG.rotation`, `trickStep`), on retombe dans l'angle où l'on est (`trickAngle`, `trickDone`), rond d'aide (`spinHud`). Figure ratée derrière le bateau : retour sur la vague suivante (`retourFigure`, `S.back`), adversaires compris.
+
+**v2-67 (23.12.2026, demande de Sam)** : pente plus forte (`pente` [4.6, 1.5], `reponse`, `freinBas`) et virages serrés flèche gardée (`CONFIG.viragesSerres`, `glisseSerree`), communs avec le Surf foil.
