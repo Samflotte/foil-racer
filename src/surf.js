@@ -740,11 +740,13 @@ function surfUpdate(dt) {
     // ----- Allongé : ses bras, le frein de l'eau, et la pente de la vague qui pousse la planche vers la plage -----
     const sl = -slopeAt(X, q), push = GRAVITY * sl / (1 + sl * sl) * G.rame.pente;
     if (S.step === 'rame') {
+      // v2-64 : flèche gardée appuyée = il rame tout seul, un bras après l'autre, moins vite qu'en tapant
+      if ((H.has('ArrowLeft') || H.has('ArrowRight')) && S.time - S.armTime > G.rame.garde) surfPaddle(S.arm === 1 ? -1 : 1);
       S.v += (push - G.rame.frein * S.v * (sl > 0.12 ? 0.35 : 1)) * dt; S.v = clamp(S.v, -0.8, 9);
       if (S.v > S.wave.av * lv.prise && sl > 0.12 && S.wave.grow > 0.6) {
         S.step = 'pris'; S.stepTime = 0; S.caught = S.time; sons.vague();
         showMessage('Elle te prend !', 'Entrée : debout !'); hud.message.classList.add('figure'); S.msgUntil = S.time + 9;
-      } else if (X < -4.5 && S.wave.lost === undefined && S.wave.t > 4) { S.wave.lost = 0; toast('Elle est passée sans toi : rame plus tôt et plus vite', 3.5); }
+      } else if (X < -4.5 && S.wave.lost === undefined && S.wave.t > 4) { S.wave.lost = 0; toast(keysIn('Elle est passée sans toi : tape ← puis →, ou garde une flèche appuyée'), 4.5); }
       if (S.wave.lost > 2.4) { if (surfCrewOn()) surfAgain(); else surfNewWave(false); }   // v2-63 : les autres sont partis avec elle, on se retrouve tous au départ
     } else {
       S.v += (S.wave.av + (1.0 - X) * 0.9 * W.Z - S.v) * Math.min(1, dt * 3);
@@ -763,7 +765,7 @@ function surfUpdate(dt) {
     }
     if (S.step !== 'chute') {
       rider.x += (W.D.x * S.v + W.H.x * side) * dt; rider.z += (W.D.z * S.v + W.H.z * side) * dt;
-      rider.speed = S.v;
+      rider.speed = Math.max(0, S.v);                             // v2-64 : l'eau l'aspire un peu vers la vague ; on n'affiche pas « -1 km/h »
       if (S.step === 'rame') surfPaddleWake(dt);
     }
   } else if (S.step === 'surf') surfRide(dt, X, q, H, lv, slopeAt);
@@ -1227,7 +1229,7 @@ function surfPanel() {
   else if (S.step === 'rame') {
     const far = S.X * surfSea.Z > 16, next = S.arm === 1 ? -1 : 1;
     keys = k(keyName('gauche'), !far && next !== 1) + k(keyName('droite'), !far && next !== -1);
-    mot = far ? 'Prépare-toi' : 'Rame !'; dit = far ? 'La vague arrive : ← puis →, sans t\'arrêter' : 'Une main, puis l\'autre, de plus en plus vite';
+    mot = far ? 'Prépare-toi' : 'Rame !'; dit = far ? 'La vague arrive : ← puis →, sans t\'arrêter' : 'Tape ← puis →, ou garde une flèche appuyée';
   } else if (S.step === 'pris') { keys = k('Entrée'); mot = 'Debout !'; dit = 'La vague te porte : lève-toi'; }
   else if (S.step === 'surf' && S.n <= 2 && S.debout < 7 && !S.jump && !S.list.length) { keys = k(keyName('gauche')) + k(keyName('droite')) + k(keyName('pomper')); mot = 'Surfe !'; dit = '← descendre, → monter, Espace accélérer'; }
   const html = keys ? `<div class="touches${keys.split('<kbd').length > 3 ? ' trois' : ''}">${keys}</div><div class="mot">${mot}</div><div class="dit">${keysIn(dit)}</div>` : '';

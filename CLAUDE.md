@@ -52,6 +52,8 @@ Jeu vidéo de course en pump foil, conçu par Maël (fils de Sam) et Sam. La fic
 
 – **Surf foil à quatre, v2-63 livrée le 22.12.2026** (Sam : « Et ajoute trois autres surfeurs sur la même vague. Si les surfeurs se touchent, ils tombent tous les deux. ») : `CONFIG.surf.surfeurs` (`actif: false` = seul), `surfCrew`, `surfCrewRide`, `surfCrewTouch`, `surfRanking` ; Tom, Nina et Max = 3 des `opponents`, leur état du surf est dans `o.sf`, leur place est comptée dans le repère de la vague. Ils ne rentrent pas tout seuls dans le joueur (`garde`, `cote`) : il y a choc quand on les rattrape. Hasard : `fxRand`. Tube allégé (`CONFIG.surf.reflet`, `finesseMin`, `lighten`, passe de profondeur d'abord), rouleaux du récif cachés dans ce mode (voile blanc). Rien n'agit hors de `race.surf`. Pas mesurée sur le PC de Sam. Essai : `outils/robot/surf.cjs`.
 
+– **Ramer en gardant la flèche, v2-64 livrée le 23.12.2026** (mesure de Sam du 23.12 sur la v2-63 : « -1 km/h » et vague ratée) : `CONFIG.surf.rame.garde` (un coup de bras toutes les 0,6 s tant que ← ou → est appuyée ; taper reste plus rapide), vitesse affichée jamais négative. Mesure de Sam : 60,0 i/s, 8,4 ms, hors plein écran, tube pas forcément mesuré. Essai : `outils/robot/surf-rame.cjs`.
+
 – Ne jamais trancher seul un point marqué « décision en attente » ou « à préciser » : poser la question à Sam, une question à la fois.
 
 – Rester dans le périmètre V1 (§ 7). Toute idée hors fiche est proposée, jamais codée d'office.

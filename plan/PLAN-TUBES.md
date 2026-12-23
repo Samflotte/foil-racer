@@ -109,3 +109,8 @@ Critère tenu (≥ 58 i/s, ≤ 12 ms), mais grâce à la finesse automatique : i
 
 – Fait : tube allégé, trois autres surfeurs, chute à deux au contact, points à quatre.
 – Reste : mesure plein écran de Sam ; son avis sur la pente et sur « à genoux obligatoire au fond du tube » ; rejoindre la vague suivante en pompant ; vrai téléphone.
+
+## État au 23.12.2026 (v2-64)
+
+– Fait : ramer en gardant une flèche, vitesse jamais négative.
+– Mesure de Sam sur la v2-63 : 60,0 i/s, 8,4 ms, hors plein écran. Reste la mesure dans le tube, en plein écran.

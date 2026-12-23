@@ -53,3 +53,4 @@
 – v2-56 : `node chutes.cjs /chemin/ABSOLU/index.html /chemin/prefixe [types] [instants] [course] [largeur hauteur]` : les chutes rigolotes image par image et leur durée (5 s). `JOUEUR=0` : la chute d'un adversaire ; `UI=0` : sans l'affichage.
 – v2-59 : `freestyle.cjs` a deux options de plus, `retard` (s : part en retard) et `passif` (ne fait rien pour rester sur la vague). Attention : `build.mjs` ne range pas `surf.js` ni `chutes.js` dans le fichier ; pour un essai, utiliser `outils/assembler.mjs`.
 – v2-62 : `vague-ratee.cjs` écrit aussi quelle vague (1, 2 ou 3) a été prise. La partie s'arrête toute seule après la troisième vague perdue.
+– v2-64 : `node surf-rame.cjs /chemin/ABSOLU/index.html normal` : la vague est-elle prise selon la façon de tenir les flèches (gardée, changée, rien) ?

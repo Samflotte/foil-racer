@@ -540,7 +540,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-63 Surf : quatre sur la vague – 22.12.2026',
+  version: 'V2-64 Surf : ramer en gardant la flèche – 23.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -745,7 +745,8 @@ const CONFIG = {
     // qui pousse la planche.
     // v2-57 (Sam, 22.12.2026 : « le rameur rame un bras devant l'autre, pas les deux bras en même temps, et lorsqu'il rame, il doit
     // avancer ») : un bras tire pendant que l'autre revient devant ; plus de poussée, sillage, et la planche prend de l'avance sur la caméra.
-    rame: { poussee: 0.6, vitesseMax: 2.4, frein: 0.5, geste: 0.42, pente: 0.4, elanVu: 1.1 },
+    // garde (v2-64) : flèche gardée appuyée, un coup de bras toutes les 0,6 s.
+    rame: { poussee: 0.6, vitesseMax: 2.4, frein: 0.5, geste: 0.42, pente: 0.4, elanVu: 1.1, garde: 0.6 },
     lever: 0.75,                  // s pour se mettre debout
     // prise : part de la vitesse de la vague à atteindre. seLever : s pour appuyer sur Entrée. parfait : s pour le départ parfait.
     // aide : la vague te garde devant la mousse (m/s). mur : s contre la paroi avant de tomber.
