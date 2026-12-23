@@ -1,5 +1,5 @@
 // v2-55a : node surf.cjs /chemin/ABSOLU/index.html [préfixe d'images] ['options JSON'] : un robot joue le mode Surf (rame, se lève,
-// reste dans le tube) et photographie. Options : size 0 à 3 (null = au hasard), level, brake 2 (cherche le tube), pump, shots [s], light, fast 1.
+// reste dans le tube) et photographie. Options : size 0 à 6 (null = au hasard), zig [haut, bas], level, brake 2 (cherche le tube), pump, shots [s], light, fast 1.
 const { open } = require('./harness.cjs');
 (async () => {
   const O = Object.assign({ size: 1, w: 960, h: 540, shots: [], max: 60, level: 'normal', tag: 'a', brake: 0, pump: 0, light: 'jour', seed: 1 }, JSON.parse(process.argv[4] || '{}'));
@@ -29,6 +29,7 @@ const { open } = require('./harness.cjs');
           else if (S.time > B.at && S.sec > (O.near || 4.2)) { if (S.time < B.at + (O.up || 0)) H.add('ArrowRight'); else { press('ControlLeft'); step(1); if (rider.jumpY > 0) { B.air = true; B.done = false; B.t0 = S.time; } else { B.at = S.time + 0.5; B.down = S.time + 0.3; press('Space'); } } }
           if (S.time < B.down) { H.delete('ArrowRight'); H.add('ArrowLeft'); }
         }
+        if (O.zig) { if (S.X > O.zig[1]) S.robotUp = 1; if (S.X < O.zig[0] || S.elan < -4 * S.wave.fast) S.robotUp = 0; H.add(S.robotUp ? 'ArrowRight' : 'ArrowLeft'); }   // v2-65 : [en haut, en bas] : il monte et descend sans arrêt
         if (O.pump && S.time - S.pumpTime > O.pump) press('Space');
       }
       const key = S.n + S.step; if (key !== last) { last = key; log.push([+S.time.toFixed(1), S.step, S.wave.forme.nom, 'X' + S.X.toFixed(1), 'q' + S.q.toFixed(1), 'sec' + S.sec.toFixed(1), S.points, S.step === 'chute' ? hud.message.textContent : '']); }

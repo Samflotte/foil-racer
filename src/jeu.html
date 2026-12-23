@@ -540,7 +540,7 @@ body.tactile .scene-accueil { --w: min(max(calc(100 * var(--vw, 1vw)), calc(calc
    Toutes les valeurs à ajuster sont ici. Unités : mètres et secondes.
    ===================================================================== */
 const CONFIG = {
-  version: 'V2-64 Surf : ramer en gardant la flèche – 23.12.2026',
+  version: 'V2-65 Surf : sept vagues et la géante – 23.12.2026',
 
   // Mode test (A1) : panneau avec images par seconde et infos techniques. false dans la version de Maël.
   modeTest: true,
@@ -732,14 +732,21 @@ const CONFIG = {
       // jetée plus ou moins loin, endroit où elle tombe (m).
       varie: { largeur: 0.26, hauteur: 0.17, levre: 0.16, irregulier: 2.2 },
     },
-    // Une taille différente à chaque vague (Sam : « de petites, moyennes, grandes à gigantesques »). La première est petite ou
-    // moyenne, les suivantes au hasard. taille 1 = crête à ≈ 3 m. La vitesse suit la racine de la taille, comme une vraie vague.
-    // points : multiplie tout ce qu'on gagne sur cette vague. duree : s de tube avant qu'elle s'éteigne.
+    // Une vague différente à chaque fois (Sam, 22.12.2026 : « de petites, moyennes, grandes à gigantesques » ; 23.12.2026, v2-65 : « chaque
+    // vague soit différente […] plus de différences. Avec aussi des vagues gigantesques comme à Nazaré »).
+    // taille 1 = crête à ≈ 3 m. La vitesse suit la racine de la taille, comme une vraie vague. points : multiplie tout ce qu'on gagne.
+    // coupe : 'tube', ou 'pic' (pas de tube : une pente, et la crête qui s'écroule en mousse). duree : s avant qu'elle s'éteigne.
+    // forme : largeur et hauteur du tube (part en plus ou en moins), levre : jetée plus loin, epaule : > 1 = la vague monte d'un coup, < 1 = long mur.
+    // defile : × la vitesse le long de la vague ; rythme : × les accélérations du tube ; varie : × les changements en route ; naissance : × son temps.
+    // facile : peut être la première. geante : une fois par partie ; large : m plus loin de la plage ; arrive : elle arrive sur toi plus tard, déjà raide ; pousse : × sa force sur la planche ; camera : × le recul, × la hauteur, m vers la plage, m de regard vers la crête, degrés de champ en plus ; teinte : × la couleur de l'eau.
     tailles: [
-      { nom: 'Petite vague', dit: '2 m : idéale pour apprendre', taille: 0.68, points: 0.7, duree: 11 },
-      { nom: 'Vague moyenne', dit: '3 m', taille: 1.0, points: 1, duree: 11 },
-      { nom: 'Grande vague', dit: '4 m : elle va vite', taille: 1.4, points: 1.5, duree: 11 },
-      { nom: 'Vague gigantesque !', dit: '6 m : accroche-toi', taille: 2.05, points: 2.5, duree: 11 },
+      { nom: 'Vague douce', dit: '2 m, sans tube : idéale pour apprendre', taille: 0.72, points: 0.7, duree: 11, coupe: 'pic', forme: { large: 0.1, haut: 0, levre: 0, epaule: 0.75 }, defile: 1, teinte: [1.5, 1.25, 1.1], facile: true },
+      { nom: 'Tube rond', dit: '3 m : un tube régulier', taille: 1.0, points: 1, duree: 12, coupe: 'tube', forme: { large: 0, haut: 0.02, levre: 0, epaule: 1 }, varie: 0.6, facile: true },
+      { nom: 'Long mur rapide', dit: '3 m : tube étroit, elle file', taille: 1.1, points: 1.3, duree: 12, coupe: 'tube', forme: { large: -0.34, haut: -0.13, levre: -0.05, epaule: 0.6 }, defile: 1.28, rythme: 0.7, varie: 0.6, teinte: [1.8, 1.45, 1.15] },
+      { nom: 'Vague à surprises', dit: '4 m : le tube s\'ouvre et se referme', taille: 1.25, points: 1.5, duree: 13, coupe: 'tube', forme: { large: 0.05, haut: 0, levre: 0.05, epaule: 1 }, rythme: 2.4, varie: 1.7, teinte: [0.9, 1.2, 0.75] },
+      { nom: 'La caverne', dit: '5 m : un tube énorme', taille: 1.5, points: 1.8, duree: 10, coupe: 'tube', forme: { large: 0.55, haut: 0.16, levre: 0.16, epaule: 1.9 }, defile: 0.92, varie: 0.5, teinte: [0.6, 0.72, 1.35] },
+      { nom: 'Très grande vague', dit: '6 m : accroche-toi', taille: 2.05, points: 2.5, duree: 11, coupe: 'tube', forme: { large: 0, haut: 0, levre: 0, epaule: 1 }, teinte: [0.8, 0.75, 0.85] },
+      { nom: 'LA GÉANTE !', dit: '19 m, comme à Nazaré : descends la pente !', taille: 6.2, points: 3, duree: 10, coupe: 'pic', forme: { large: -0.08, haut: 0, levre: 0, epaule: 1 }, varie: 0.5, defile: 0.85, naissance: 0.75, arrive: 1.4, pousse: 2.4, geante: true, large: 90, camera: [1.35, 1.5, 7, 4.5, 8] },
     ],
     // Ramer : chaque coup de bras pousse (m/s), l'eau freine. geste : s pour un coup de bras. pente : part de la pente de la vague
     // qui pousse la planche.
@@ -770,7 +777,8 @@ const CONFIG = {
     // debout (0 = l'entrée) ; taille : bien plus loin dans une grande vague ; hauteur : selon la hauteur du tube à cet instant.
     genoux: { temps: 0.3, debout: -2.2, taille: 5, hauteur: 6 },
     pompe: { poussee: 0.75, max: 3.2, energie: 0.045, repos: 0.05 },
-    points: { tube: 250 },        // points par seconde dans le tube (100 avant les figures, v2-57 : le tube reste ce qui rapporte le plus), jusqu'au double tout au fond ; gagnés si on en sort debout
+    points: { tube: 250, descente: { base: 60, metre: 35, mini: 0.9 } },        // points par seconde dans le tube (100 avant les figures, v2-57 : le tube reste ce qui rapporte le plus), jusqu'au double tout au fond ; gagnés si on en sort debout
+    // v2-65 : sur une vague sans tube, une descente rapporte. base, puis metre : points par m descendu ; mini : part de la taille de la vague à descendre au moins.
     // v2-57 (Sam, 22.12.2026 : « Le but du jeu, c'est aussi de faire des figures, et tout ça donne des points ») : Ctrl puis une flèche,
     // mêmes figures et même calcul de points que derrière le bateau (CONFIG.figures, CONFIG.figuresScore), × la taille de la vague.
     // bas, haut : m de saut depuis le bas et depuis le haut de la vague ; taille : m de plus pour chaque m/s de vague au-dessus de la moyenne.
